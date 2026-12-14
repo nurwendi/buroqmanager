@@ -411,20 +411,6 @@ export default function ChatPage() {
         return new Date(readAt).getTime() >= new Date(msgCreatedAt).getTime();
     };
 
-    const getRoleBadge = (role, isTechnician) => {
-        if (isTechnician) return { label: 'Teknisi', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/20' };
-        switch ((role || '').toLowerCase()) {
-            case 'superadmin':
-                return { label: 'Superadmin', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/20' };
-            case 'admin':
-                return { label: 'Admin', cls: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/20' };
-            case 'manager':
-                return { label: 'Manager', cls: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/20' };
-            default:
-                return { label: role || 'Staff', cls: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/20' };
-        }
-    };
-
     return (
         <div className="w-full space-y-6">
             <HeaderBanner showActionsOnMobile
@@ -520,7 +506,6 @@ export default function ChatPage() {
                                 </div>
                             ) : (
                                 filteredContacts.map((member) => {
-                                    const badge = getRoleBadge(member.role, member.isTechnician);
                                     const name = member.fullName || member.username;
                                     return (
                                         <motion.button
@@ -546,11 +531,6 @@ export default function ChatPage() {
                                                     <p className="font-semibold text-sm text-gray-900 dark:text-slate-100 truncate">
                                                         {name}
                                                     </p>
-                                                    <span
-                                                        className={`text-xs font-bold px-2 py-0.5 rounded-full border capitalize shrink-0 ${badge.cls}`}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
                                                 </div>
                                                 <p className="text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
                                                     {member.username}
@@ -771,9 +751,7 @@ export default function ChatPage() {
                                                 ? (selectedRoom.members || [])
                                                       .map((m) => m.fullName || m.username)
                                                       .join(', ')
-                                                : selectedRoom.otherUser?.isTechnician
-                                                ? 'Teknisi'
-                                                : selectedRoom.otherUser?.role || 'Tim Internal'}
+                                                : selectedRoom.otherUser?.username || (isEn ? 'Internal team' : 'Tim Internal')}
                                         </p>
                                     </div>
                                 </div>
@@ -896,12 +874,6 @@ export default function ChatPage() {
                                                             >
                                                                 <span>
                                                                     {msg.sender?.fullName || msg.sender?.username}
-                                                                </span>
-                                                                <span className="text-xs font-medium opacity-75 capitalize">
-                                                                    •{' '}
-                                                                    {msg.sender?.isTechnician
-                                                                        ? 'Teknisi'
-                                                                        : msg.sender?.role}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -1145,16 +1117,13 @@ export default function ChatPage() {
                                     ? `${selectedRoom.memberCount} ${
                                           isEn ? 'team members' : 'anggota tim internal'
                                       }`
-                                    : selectedRoom.otherUser?.isTechnician
-                                    ? 'Teknisi'
-                                    : selectedRoom.otherUser?.role}
+                                    : selectedRoom.otherUser?.username}
                             </p>
                         </div>
                         {selectedRoom.isGroup && (
                             <div className="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
                                 {(selectedRoom.members || []).map((m) => {
                                     const isSelf = currentUser && m.id === currentUser.id;
-                                    const badge = getRoleBadge(m.role, m.isTechnician);
                                     return (
                                         <div
                                             key={m.id}
@@ -1187,11 +1156,6 @@ export default function ChatPage() {
                                                     <p className="text-xs text-gray-500">{m.username}</p>
                                                 </div>
                                             </div>
-                                            <span
-                                                className={`text-xs font-bold px-2.5 py-0.5 rounded-full border capitalize ${badge.cls}`}
-                                            >
-                                                {badge.label}
-                                            </span>
                                         </div>
                                     );
                                 })}
