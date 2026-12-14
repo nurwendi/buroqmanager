@@ -10,3 +10,13 @@ export async function register() {
     }
 }
 
+/** Semua error request di server (route/API/render) dilaporkan ke log + Sentry (jika SENTRY_DSN diisi). */
+export async function onRequestError(error, request, context) {
+    if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+    const { reportError } = await import('./lib/error-report');
+    await reportError(error, {
+        source: 'server',
+        url: request?.path,
+        extra: { method: request?.method, routePath: context?.routePath, routeType: context?.routeType },
+    });
+}

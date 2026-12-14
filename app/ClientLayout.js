@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import BottomDock from '@/components/BottomDock';
 import SessionTimeoutHandler from "@/components/SessionTimeoutHandler";
 import ConfirmHost from '@/components/ConfirmHost';
+import ErrorReporter from '@/components/ErrorReporter';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { DashboardProvider } from '@/contexts/DashboardContext';
 
@@ -35,6 +36,7 @@ export default function ClientLayout({ children }) {
                 <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
                     <SessionTimeoutHandler />
                     <ConfirmHost />
+                    <ErrorReporter />
 
                     {!isPublicPage && (
                         <>
