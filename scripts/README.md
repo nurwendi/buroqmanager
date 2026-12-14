@@ -24,6 +24,7 @@ Jalankan dari folder `billing/`, misalnya `node scripts/check-db-sync.js`.
 | Skrip | Fungsi |
 |---|---|
 | `merge-staff-roles.js` | Satukan Sales & Staff menjadi Teknisi (tanpa `--apply` = laporan saja) |
+| `dedupe-push-tokens.js` | Bersihkan kode notifikasi HP yang tercatat di lebih dari satu akun (tanpa `--apply` = laporan saja) |
 | `move-chat-uploads.js` | Pindahkan gambar chat lama ke folder privat `storage/chat` |
 | `migrate-customer-ids.js` / `migrate-batch-prefixes.js` | Format ulang ID pelanggan lama |
 
