@@ -79,6 +79,7 @@ export default function DashboardContent() {
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((data) => {
+        if (!data?.user) return; // sesi habis / tidak valid
         setUserRole(data.user.role);
         setUsername(data.user.fullName || data.user.username);
         setAvatar(data.user.avatar || null);

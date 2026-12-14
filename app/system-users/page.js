@@ -39,6 +39,7 @@ export default function SystemUsersPage() {
         fetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
+                if (!data?.user) return; // sesi habis / tidak valid
                 setCurrentUserRole(data.user.role);
                 setUserSuffix(data.user.suffix || '');
             })

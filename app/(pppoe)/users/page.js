@@ -423,6 +423,7 @@ export default function UsersPage() {
         fetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
+                if (!data?.user) return; // sesi habis / tidak valid
                 setUserRole(data.user.role);
                 setCurrentUserId(data.user.id);
                 setCurrentUser(data.user);

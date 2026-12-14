@@ -44,7 +44,7 @@ export default function ProfilesPage() {
     const [userRole, setUserRole] = useState(null);
 
     useEffect(() => {
-        fetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data.user.role));
+        fetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data?.user?.role || '')).catch(() => setUserRole(''));
         fetchData();
     }, []);
 
