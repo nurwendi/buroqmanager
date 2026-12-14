@@ -6,6 +6,7 @@ import { ArrowUpDown, Edit, Plus, Layers } from 'lucide-react';
 import { AnimatePresence, motion } from '@/lib/motion';
 import { useDashboard } from '@/contexts/DashboardContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function ProfilesPage() {
     const [profiles, setProfiles] = useState([]);
@@ -341,7 +342,7 @@ export default function ProfilesPage() {
                                         </label>
                                     </div>
                                     {usePoolForRemote ? (
-                                        <select
+                                        <Select
                                             className="w-full border border-gray-300 dark:border-gray-600 rounded p-2 text-gray-900 dark:text-white bg-white/50 dark:bg-gray-700/50 focus:ring-2 focus:ring-blue-500 outline-none"
                                             value={formData.remoteAddress}
                                             onChange={(e) => setFormData({ ...formData, remoteAddress: e.target.value })}
@@ -356,7 +357,7 @@ export default function ProfilesPage() {
                                                     </option>
                                                 ))
                                             )}
-                                        </select>
+                                        </Select>
                                     ) : (
                                         <input
                                             type="text"

@@ -14,6 +14,7 @@ const StaffPerformanceChart = dynamic(() => import('@/components/billing/StaffPe
 });
 
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function StaffBillingPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -145,7 +146,7 @@ export default function StaffBillingPage() {
                     <div className="p-1 px-2 text-xs font-bold uppercase tracking-widest opacity-80 border-r border-white/20">
                         {selectedYear}
                     </div>
-                    <select
+                    <Select
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                         className="bg-transparent outline-none font-bold cursor-pointer text-sm appearance-none pr-1"
@@ -153,7 +154,7 @@ export default function StaffBillingPage() {
                         {months.map((m, i) => (
                             <option key={i} value={i} className="text-gray-900 dark:text-white dark:bg-gray-800">{m}</option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
             </HeaderBanner>
 

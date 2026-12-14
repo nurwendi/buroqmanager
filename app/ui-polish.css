@@ -1,0 +1,153 @@
+
+/* ==========================================================================
+   Kontrol kustom: dropdown, pop-up, scroll, checkbox/radio
+   Semua warna mengikuti --brand-* sehingga ikut berubah bila palet diganti.
+   ========================================================================== */
+
+/* --- Dropdown (components/ui/Select.js) --- */
+.ui-select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  margin-top: -1px;
+}
+.ui-select-trigger {
+  min-height: 2.25rem;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.ui-select-trigger:focus-visible,
+.ui-select-trigger[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--brand-500) 22%, transparent);
+}
+.ui-select-panel {
+  position: fixed;
+  z-index: 1000;
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in oklch, white 94%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid color-mix(in oklch, var(--brand-500) 14%, #e5e7eb);
+  box-shadow: 0 18px 40px -12px rgb(15 23 42 / .28), 0 4px 10px -4px rgb(15 23 42 / .12);
+  animation: ui-pop-in .14s cubic-bezier(.2,.9,.3,1.2);
+  color: #0f172a;
+}
+.dark .ui-select-panel {
+  background: color-mix(in oklch, #0f172a 92%, transparent);
+  border-color: rgb(255 255 255 / .1);
+  color: #f1f5f9;
+}
+.ui-select-search {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .75rem;
+  border-bottom: 1px solid rgb(148 163 184 / .2);
+}
+.ui-select-list {
+  overflow-y: auto;
+  padding: .3rem;
+  overscroll-behavior: contain;
+}
+.ui-select-group {
+  padding: .5rem .65rem .25rem;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .55;
+}
+.ui-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .65rem;
+  border-radius: 9px;
+  font-size: .875rem;
+  cursor: pointer;
+  user-select: none;
+}
+.ui-select-option.is-active { background: color-mix(in oklch, var(--brand-500) 10%, transparent); }
+.dark .ui-select-option.is-active { background: color-mix(in oklch, var(--brand-400) 16%, transparent); }
+.ui-select-option.is-selected { color: var(--brand-700); font-weight: 600; }
+.dark .ui-select-option.is-selected { color: var(--brand-300); }
+.ui-select-option.is-disabled { opacity: .4; cursor: not-allowed; }
+
+/* --- Pop-up: semua overlay "fixed inset-0" dengan latar gelap mendapat blur + animasi --- */
+.fixed.inset-0[class*="bg-black"],
+.fixed.inset-0[class*="bg-gray-900"],
+.fixed.inset-0[class*="bg-slate-900"] {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: ui-fade-in .18s ease-out;
+}
+.fixed.inset-0[class*="bg-black"] > div:first-child,
+.fixed.inset-0[class*="bg-gray-900"] > div:first-child,
+.fixed.inset-0[class*="bg-slate-900"] > div:first-child {
+  animation: ui-pop-in .22s cubic-bezier(.2,.9,.3,1.15);
+}
+
+@keyframes ui-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ui-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(.98) }
+  to { opacity: 1; transform: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-select-panel,
+  .fixed.inset-0[class*="bg-black"],
+  .fixed.inset-0[class*="bg-black"] > div:first-child { animation: none !important; }
+}
+
+/* --- Checkbox & radio --- */
+input[type="checkbox"]:not(.peer):not(.sr-only),
+input[type="radio"]:not(.peer):not(.sr-only) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
+  vertical-align: middle;
+}
+input[type="checkbox"]:not(.peer):not(.sr-only) { border-radius: 5px; }
+input[type="radio"]:not(.peer):not(.sr-only) { border-radius: 999px; }
+.dark input[type="checkbox"]:not(.peer):not(.sr-only),
+.dark input[type="radio"]:not(.peer):not(.sr-only) { background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .25); }
+input[type="checkbox"]:not(.peer):not(.sr-only):checked,
+input[type="radio"]:not(.peer):not(.sr-only):checked { background: var(--brand-600); border-color: var(--brand-600); }
+input[type="checkbox"]:not(.peer):not(.sr-only):checked::after {
+  content: "";
+  width: .55rem;
+  height: .32rem;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+input[type="radio"]:not(.peer):not(.sr-only):checked::after {
+  content: "";
+  width: .4rem;
+  height: .4rem;
+  border-radius: 999px;
+  background: #fff;
+}
+input[type="checkbox"]:not(.peer):not(.sr-only):focus-visible,
+input[type="radio"]:not(.peer):not(.sr-only):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--brand-500) 25%, transparent);
+}
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cursor: not-allowed; }
+
+/* --- Input angka tanpa panah bawaan yang kaku, range & warna aksen --- */
+input[type="number"]::-webkit-inner-spin-button { opacity: .4; }
+:root { accent-color: var(--brand-600); }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Save, Lock, CreditCard, RefreshCw, Key, ShieldCheck, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import Select from '@/components/ui/form-select';
 
 export default function PaymentGatewaySettings() {
     const [config, setConfig] = useState({
@@ -94,14 +95,14 @@ export default function PaymentGatewaySettings() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('appSettings.provider')}</label>
-                        <select
+                        <Select
                             value={config.provider}
                             onChange={(e) => setConfig({ ...config, provider: e.target.value })}
                             className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-medium"
                         >
                             <option value="tripay">Tripay (QRIS Realtime, Mandiri, BCA, BRI, Alfamart)</option>
                             <option value="midtrans">Midtrans (GoPay, VA, QRIS, Indomaret)</option>
-                        </select>
+                        </Select>
                     </div>
 
                     <div className="flex flex-col justify-end">

@@ -6,6 +6,7 @@ import { Server, Plus, Trash2, Edit2, CheckCircle, Power, X, Settings, Copy, Che
 import { useLanguage } from '@/contexts/LanguageContext';
 
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function SettingsPage() {
     const { t } = useLanguage();
@@ -844,7 +845,7 @@ export default function SettingsPage() {
 
                             <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col sm:flex-row justify-between items-center gap-4">
                                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                                    <select
+                                    <Select
                                         value={targetIsolirRouterId}
                                         onChange={(e) => setTargetIsolirRouterId(e.target.value)}
                                         className="px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700 text-gray-800 dark:text-gray-200"
@@ -854,7 +855,7 @@ export default function SettingsPage() {
                                         {settings.connections.map(c => (
                                             <option key={c.id} value={c.id}>{c.name} ({c.host})</option>
                                         ))}
-                                    </select>
+                                    </Select>
                                     <button
                                         type="button"
                                         onClick={handleApplyIsolirToRouter}

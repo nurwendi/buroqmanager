@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function FinancialReportPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -94,7 +95,7 @@ export default function FinancialReportPage() {
                     </Link>
                 )}
             >
-                <select
+                <Select
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                     className="px-3 py-1.5 border border-white/30 rounded-lg bg-black/40 backdrop-blur-md text-white font-semibold focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm outline-none cursor-pointer"
@@ -102,8 +103,8 @@ export default function FinancialReportPage() {
                     {months.map((m, i) => (
                         <option key={i} value={i} className="text-gray-900 bg-white">{m}</option>
                     ))}
-                </select>
-                <select
+                </Select>
+                <Select
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                     className="px-3 py-1.5 border border-white/30 rounded-lg bg-black/40 backdrop-blur-md text-white font-semibold focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm outline-none cursor-pointer"
@@ -111,7 +112,7 @@ export default function FinancialReportPage() {
                     {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(y => (
                         <option key={y} value={y} className="text-gray-900 bg-white">{y}</option>
                     ))}
-                </select>
+                </Select>
                 <button
                     onClick={handlePrint}
                     className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
@@ -127,7 +128,7 @@ export default function FinancialReportPage() {
                     {t('common.actions') || 'Aksi Cepat'}
                 </div>
                 <div className="grid grid-cols-2 gap-2 w-full mb-2">
-                    <select
+                    <Select
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
@@ -135,8 +136,8 @@ export default function FinancialReportPage() {
                         {months.map((m, i) => (
                             <option key={i} value={i} className="text-gray-900 bg-white">{m}</option>
                         ))}
-                    </select>
-                    <select
+                    </Select>
+                    <Select
                         value={selectedYear}
                         onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-xs font-semibold outline-none cursor-pointer"
@@ -144,7 +145,7 @@ export default function FinancialReportPage() {
                         {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(y => (
                             <option key={y} value={y} className="text-gray-900 bg-white">{y}</option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
                 <button
                     onClick={handlePrint}

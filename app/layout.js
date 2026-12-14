@@ -1,6 +1,7 @@
 // Font disimpan di proyek (tanpa unduh dari Google saat build)
 import '@fontsource-variable/plus-jakarta-sans';
 import './globals.css'
+import './ui-polish.css'
 export const dynamic = 'force-dynamic';
 
 // Viewport standar Next.js (hindari duplikasi meta manual)

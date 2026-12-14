@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
 import { useLanguage } from '@/contexts/LanguageContext';
+import Select from '@/components/ui/form-select';
 
 export default function AgentBillingPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -52,7 +53,7 @@ export default function AgentBillingPage() {
             >
                 <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/30 text-white">
                     <Calendar size={16} className="text-white/80" />
-                    <select
+                    <Select
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
                         className="bg-transparent outline-none text-xs sm:text-sm font-semibold text-white cursor-pointer"
@@ -60,8 +61,8 @@ export default function AgentBillingPage() {
                         {months.map((m, i) => (
                             <option key={i} value={i} className="text-gray-900">{m}</option>
                         ))}
-                    </select>
-                    <select
+                    </Select>
+                    <Select
                         value={selectedYear}
                         onChange={(e) => setSelectedYear(e.target.value)}
                         className="bg-transparent outline-none text-xs sm:text-sm font-semibold text-white cursor-pointer ml-2"
@@ -69,7 +70,7 @@ export default function AgentBillingPage() {
                         {[2024, 2025, 2026].map(y => (
                             <option key={y} value={y} className="text-gray-900">{y}</option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
             </HeaderBanner>
 
@@ -77,7 +78,7 @@ export default function AgentBillingPage() {
             <div className="flex flex-col gap-3 p-4 bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-xl border border-white/20 dark:border-white/5 md:hidden mb-6 print:hidden">
                 <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-2 rounded-lg border border-gray-200 dark:border-gray-700">
                     <Calendar className="text-gray-500" size={16} />
-                    <select
+                    <Select
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
                         className="bg-transparent outline-none text-xs text-gray-700 dark:text-gray-300 font-medium flex-1 cursor-pointer"
@@ -85,8 +86,8 @@ export default function AgentBillingPage() {
                         {months.map((m, i) => (
                             <option key={i} value={i} className="text-gray-900 dark:text-white">{m}</option>
                         ))}
-                    </select>
-                    <select
+                    </Select>
+                    <Select
                         value={selectedYear}
                         onChange={(e) => setSelectedYear(e.target.value)}
                         className="bg-transparent outline-none text-xs text-gray-700 dark:text-gray-300 font-medium ml-2 cursor-pointer"
@@ -94,7 +95,7 @@ export default function AgentBillingPage() {
                         {[2024, 2025, 2026].map(y => (
                             <option key={y} value={y} className="text-gray-900 dark:text-white">{y}</option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
             </div>
 
