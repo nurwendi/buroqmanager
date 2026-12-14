@@ -107,7 +107,7 @@ export async function POST(request, { params }) {
         } else if (user.role === 'technician') {
             senderType = 'technician';
             // Only allow assigned technician or admin/superadmin to chat (or unassigned if customer belongs to them)
-            if (ticket.technicianId !== user.id && !(ticket.technicianId === null && ticket.customer?.technicianId === user.id)) {
+            if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.technicianId === user.id || ticket.customer?.agentId === user.id))) {
                 return NextResponse.json({ error: 'Ticket not assigned to you' }, { status: 403 });
             }
         } else if (user.role === 'agent' || user.role === 'partner') {

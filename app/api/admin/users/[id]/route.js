@@ -16,7 +16,17 @@ export async function PUT(request, { params }) {
         }
 
         if (body.role === 'viewer') {
-            return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager, editor, atau staff.' }, { status: 400 });
+            return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager, editor, atau teknisi.' }, { status: 400 });
+        }
+
+        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif komisi
+        if (['agent', 'staff', 'technician'].includes(body.role)) {
+            body.role = 'technician';
+            body.isAgent = true;
+            body.isTechnician = true;
+            const rate = Number(body.technicianRate || body.agentRate || 0);
+            body.agentRate = rate;
+            body.technicianRate = rate;
         }
 
         if (currentUser.role !== 'superadmin' && currentUser.role !== 'admin') {

@@ -19,7 +19,7 @@ export default function SystemUsersPage() {
     const [formData, setFormData] = useState({
         username: '',
         password: '',
-        role: 'staff',
+        role: 'technician',
         isAgent: false,
         isTechnician: false,
         agentRate: 0,
@@ -99,7 +99,7 @@ export default function SystemUsersPage() {
         setFormData({
             username: user.username || '',
             password: '',
-            role: (!user.role || user.role === 'viewer') ? 'staff' : user.role,
+            role: (!user.role || ['viewer', 'staff', 'agent'].includes(user.role)) ? 'technician' : user.role,
             isAgent: user.isAgent || false,
             isTechnician: user.isTechnician || false,
             agentRate: user.agentRate || 0,
@@ -144,7 +144,7 @@ export default function SystemUsersPage() {
         setFormData({
             username: '',
             password: '',
-            role: 'staff',
+            role: 'technician',
             isAgent: false,
             isTechnician: false,
             agentRate: 0,
@@ -195,7 +195,7 @@ export default function SystemUsersPage() {
             case 'admin': return 'bg-purple-100 text-purple-800';
             case 'manager': return 'bg-teal-100 text-teal-800';
             case 'editor': return 'bg-blue-100 text-blue-800';
-            case 'staff': return 'bg-orange-100 text-orange-800';
+            case 'staff': case 'agent': case 'technician': return 'bg-orange-100 text-orange-800';
             default: return 'bg-gray-100 text-gray-800';
         }
     };
@@ -225,8 +225,8 @@ export default function SystemUsersPage() {
                                 username: '', 
                                 password: '', 
                                 role: defaultRole, 
-                                isAgent: defaultRole === 'staff', 
-                                isTechnician: defaultRole === 'staff', 
+                                isAgent: defaultRole === 'technician', 
+                                isTechnician: defaultRole === 'technician', 
                                 agentRate: 0, 
                                 technicianRate: 0, 
                                 prefix: '',
@@ -254,8 +254,8 @@ export default function SystemUsersPage() {
                             username: '', 
                             password: '', 
                             role: defaultRole, 
-                            isAgent: defaultRole === 'staff', 
-                            isTechnician: defaultRole === 'staff', 
+                            isAgent: defaultRole === 'technician', 
+                            isTechnician: defaultRole === 'technician', 
                             agentRate: 0, 
                             technicianRate: 0, 
                             prefix: '',
@@ -334,7 +334,7 @@ export default function SystemUsersPage() {
                                         {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                             user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                 user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                    user.role === 'staff' ? t('systemUsers.staffAgentTech') : user.role}
+                                                    ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
                                     </span>
                                     {user.isAgent && (
                                         <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
@@ -443,7 +443,7 @@ export default function SystemUsersPage() {
                                                 {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                                     user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                         user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                            user.role === 'staff' ? t('systemUsers.staffAgentTech') : user.role}
+                                                            ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
@@ -623,8 +623,8 @@ export default function SystemUsersPage() {
                                 <div>
                                     <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('systemUsers.systemRole')}</label>
                                     <select
-                                        value={formData.role ?? (currentUserRole === 'superadmin' ? 'admin' : 'staff')}
-                                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                        value={formData.role ?? (currentUserRole === 'superadmin' ? 'admin' : 'technician')}
+                                        onChange={(e) => { const role = e.target.value; const field = role === 'technician'; setFormData({ ...formData, role, isAgent: field || formData.isAgent, isTechnician: field || formData.isTechnician }); }}
                                         className="w-full border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                                         disabled={currentUserRole === 'superadmin'} // Superadmin only creates Admin, so lock it? Or just show 1 option.
                                     >
@@ -634,16 +634,20 @@ export default function SystemUsersPage() {
                                             </>
                                         ) : (
                                             <>
+                                                <option value="technician">Teknisi — pasang, tagih & tangani pelanggan</option>
                                                 <option value="manager">{t('systemUsers.managerNoUsers')}</option>
                                                 <option value="editor">{t('systemUsers.editorCanEdit')}</option>
-                                                <option value="staff">{t('systemUsers.staffAgentTech')}</option>
                                             </>
                                         )}
                                     </select>
                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                         {currentUserRole === 'superadmin'
                                             ? t('systemUsers.superadminInfo')
-                                            : t('systemUsers.adminInfo')}
+                                            : formData.role === 'manager'
+                                                ? 'Manager: melihat semua data & laporan, tidak bisa menambah user.'
+                                                : formData.role === 'editor'
+                                                    ? 'Editor: bisa mengubah data pelanggan & tagihan.'
+                                                    : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat komisi.'}
                                     </p>
                                 </div>
 
@@ -670,7 +674,7 @@ export default function SystemUsersPage() {
                                         </div>
                                         <div className="flex-1">
                                             <label htmlFor="isUnifiedStaff" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                                Aktifkan sebagai Petugas Lapangan (Sales & Teknisi)
+                                                Terima komisi & bisa dipilih pelanggan
                                             </label>
                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                                 Dapat dipilih oleh pelanggan menggunakan ID Staf ({formData.agentNumber || 'OwnerID+3 digit'}) saat aktivasi mandiri.
@@ -678,7 +682,7 @@ export default function SystemUsersPage() {
                                             {(formData.isAgent || formData.isTechnician) && (
                                                 <div className="mt-3">
                                                     <label className="block text-xs font-medium mb-1 text-gray-600 dark:text-gray-400">
-                                                        Persentase Komisi Petugas (%)
+                                                        Komisi per pembayaran (%)
                                                     </label>
                                                     <input
                                                         type="number"

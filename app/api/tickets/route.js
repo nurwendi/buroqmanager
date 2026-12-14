@@ -16,16 +16,17 @@ export async function GET(request) {
         const category = searchParams.get('category');
 
         const where = {};
-        console.log('[DEBUG GET TICKETS] User:', { id: user.id, username: user.username, role: user.role, ownerId: user.ownerId });
 
         // Role-based filtering
         if (user.role === 'customer') {
             where.customerId = user.id;
         } else if (user.role === 'technician') {
+            // Teknisi (gabungan sales + teknisi): tiket miliknya, pelanggannya, dan tiket belum diambil
             where.OR = [
                 { technicianId: user.id },
                 { customer: { technicianId: user.id } },
-                { AND: [{ category: 'teknis' }, { technicianId: null }, user.ownerId ? { ownerId: user.ownerId } : {}] }
+                { customer: { agentId: user.id } },
+                { AND: [{ technicianId: null }, user.ownerId ? { ownerId: user.ownerId } : {}] }
             ];
             if (user.ownerId) where.ownerId = user.ownerId;
         } else if (user.role === 'agent' || user.role === 'partner') {

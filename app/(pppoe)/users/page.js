@@ -429,7 +429,7 @@ export default function UsersPage() {
                 setCurrentUserId(data.user.id);
                 setCurrentUser(data.user);
 
-                let isAgent = data.user.isAgent || data.user.role === 'agent';
+                let isAgent = data.user.isAgent || ['agent', 'staff', 'technician'].includes(data.user.role);
                 let isTech = data.user.isTechnician || data.user.role === 'technician';
                 if (data.user.role === 'partner' && data.user.isAgent && data.user.isTechnician) {
                     isAgent = true;
@@ -756,7 +756,7 @@ export default function UsersPage() {
 
         if (missingFields.length === 0) {
             if (!selectedStaffId && ['superadmin', 'admin', 'manager', 'staff', 'agent', 'technician'].includes(userRole)) {
-                missingFields.push('Petugas Penanggung Jawab (Sales / Teknisi)');
+                missingFields.push('Teknisi Penanggung Jawab');
             }
         }
 
@@ -1117,7 +1117,7 @@ export default function UsersPage() {
         setEditMode(false);
         setEditingUserId(null);
 
-        let isAgent = currentUser?.isAgent || currentUser?.role === 'agent';
+        let isAgent = currentUser?.isAgent || ['agent', 'staff', 'technician'].includes(currentUser?.role);
         let isTech = currentUser?.isTechnician || currentUser?.role === 'technician';
         if (currentUser?.role === 'partner' && currentUser?.isAgent && currentUser?.isTechnician) {
             isAgent = true;
@@ -2411,7 +2411,7 @@ export default function UsersPage() {
                                 {['superadmin', 'admin', 'manager'].includes(userRole) && (
                                     <div className="mt-4">
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                            Petugas Penanggung Jawab (Sales / Teknisi) <span className="text-red-500">*</span>
+                                            Teknisi Penanggung Jawab <span className="text-red-500">*</span>
                                         </label>
                                         <select
                                             required
@@ -2716,10 +2716,10 @@ export default function UsersPage() {
 
                                     <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
                                         <h3 className="text-sm font-bold text-gray-500 uppercase mb-3">{t('pppoe.registrationInfo')}</h3>
-                                        {selectedRegistration.type === 'activation' ? (
+                                        {(
                                             <div>
                                                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-                                                    Petugas Penanggung Jawab (Sales / Teknisi) <span className="text-red-500">*</span>
+                                                    Teknisi Penanggung Jawab <span className="text-red-500">*</span>
                                                 </label>
                                                 <select
                                                     value={reviewFormData.technicianId || reviewFormData.agentId || ''}
@@ -2735,7 +2735,7 @@ export default function UsersPage() {
                                                             : 'border-emerald-500 focus:ring-emerald-500'
                                                     }`}
                                                 >
-                                                    <option value="">-- Pilih Petugas (Wajib Diisi) --</option>
+                                                    <option value="">-- Pilih teknisi --</option>
                                                     {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
                                                         <option key={user.id} value={user.id}>
                                                             {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
@@ -2744,42 +2744,9 @@ export default function UsersPage() {
                                                 </select>
                                                 {!(reviewFormData.technicianId || reviewFormData.agentId) && (
                                                     <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">
-                                                        ⚠️ Wajib dipilih! Aktivasi tidak dapat disetujui tanpa Petugas (Sales / Teknisi) penanggung jawab.
+                                                        ⚠️ Wajib dipilih! Pilih teknisi yang menangani pelanggan ini sebelum menyetujui.
                                                     </p>
                                                 )}
-                                            </div>
-                                        ) : (
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div>
-                                                    <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">{t('pppoe.registeredBy')}</label>
-                                                    <select
-                                                        value={reviewFormData.agentId}
-                                                        onChange={(e) => setReviewFormData({ ...reviewFormData, agentId: e.target.value })}
-                                                        className="w-full px-2 py-1 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white"
-                                                    >
-                                                        <option value="">{t('pppoe.noAgent')}</option>
-                                                        {systemUsers.filter(u => u.isAgent).map(user => (
-                                                            <option key={user.id} value={user.id}>
-                                                                {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-                                                <div>
-                                                    <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">{t('users.technician')}</label>
-                                                    <select
-                                                        value={reviewFormData.technicianId}
-                                                        onChange={(e) => setReviewFormData({ ...reviewFormData, technicianId: e.target.value })}
-                                                        className="w-full px-2 py-1 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white"
-                                                    >
-                                                        <option value="">{t('users.selectTechnician')}</option>
-                                                        {systemUsers.filter(u => u.isTechnician).map(user => (
-                                                            <option key={user.id} value={user.id}>
-                                                                {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </div>
                                             </div>
                                         )}
                                         <div className="mt-3 text-xs text-gray-500 flex justify-end">
@@ -2842,7 +2809,7 @@ export default function UsersPage() {
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Petugas Penanggung Jawab (Sales / Teknisi)
+                                        Teknisi Penanggung Jawab
                                     </label>
                                     <select
                                         value={bulkEditData.technicianId || bulkEditData.agentId || ''}
