@@ -8,6 +8,7 @@ import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/l
 import { verifyWebhookSignature } from '@/lib/security';
 import { getConfig } from '@/lib/config';
 import { getSharedRouterCache } from '@/lib/mikrotik';
+import { handlePushError } from '@/lib/notifications-db';
 
 const BATCH_WINDOW_MS = 5000;
 const MAX_INBOX_ITEMS = 50;
@@ -162,7 +163,7 @@ async function sendFcmPush(ownerKey, title, body, itemId = '', pppUsername = '')
             title: String(title || ''),
             message: String(body || ''),
         };
-        await messaging.sendEachForMulticast({
+        const res = await messaging.sendEachForMulticast({
             tokens,
             notification: { title, body },
             data: {
@@ -178,6 +179,8 @@ async function sendFcmPush(ownerKey, title, body, itemId = '', pppUsername = '')
                 notification: { sound: 'pppoe_notify', channelId: 'pppoe_monitor' },
             },
         });
+        // Bersihkan token yang sudah tidak berlaku; catat kegagalan lain
+        res?.responses?.forEach((r, i) => { if (!r.success) handlePushError(r.error, tokens[i]); });
     } catch (err) {
         console.error('[ppp-notify] FCM send error:', err.message);
     }

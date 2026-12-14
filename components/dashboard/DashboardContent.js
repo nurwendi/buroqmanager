@@ -403,6 +403,19 @@ export default function DashboardContent() {
 
             {userRole === "admin" && <GettingStarted stats={stats} />}
 
+            {(userRole === "admin" || userRole === "manager") && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <a href="/health" className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-400 dark:border-gray-700 dark:bg-gray-800">
+                  <Activity size={20} className="text-brand-600 dark:text-brand-300" />
+                  <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Kesehatan sistem</span><span className="block text-xs text-gray-500 dark:text-gray-400">Router, database, backup, WhatsApp & notifikasi</span></span>
+                </a>
+                <a href="/reconcile" className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-400 dark:border-gray-700 dark:bg-gray-800">
+                  <Users size={20} className="text-brand-600 dark:text-brand-300" />
+                  <span><span className="block text-sm font-semibold text-gray-900 dark:text-white">Cek selisih data</span><span className="block text-xs text-gray-500 dark:text-gray-400">Akun router yang belum ada di billing, dan sebaliknya</span></span>
+                </a>
+              </div>
+            )}
+
             <PendingRegistrationStats key="pending" stats={stats} />
 
             {/* New Unified Top Cards */}

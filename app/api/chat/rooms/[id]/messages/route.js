@@ -5,6 +5,7 @@ import path from 'path';
 import admin from 'firebase-admin';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { handlePushError } from '@/lib/notifications-db';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,9 +80,7 @@ async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
                         ttl: 24 * 60 * 60 * 1000,
                         collapseKey: `chat-${roomId}`,
                     },
-                }).catch(err => {
-                    console.warn('[chat-push] Send failed:', err?.message);
-                })
+                }).catch(err => handlePushError(err, token))
             )
         );
     } catch (err) {
