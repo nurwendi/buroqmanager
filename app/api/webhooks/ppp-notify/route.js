@@ -97,18 +97,8 @@ function getFirebaseMessaging() {
 
 async function getFcmTokensForOwner(ownerKey, pppUsername = '') {
     try {
-        if (!ownerKey || ownerKey === 'all') {
-            const users = await db.user.findMany({
-                where: {
-                    expoPushToken: { not: null },
-                    role: { in: ['admin', 'manager'] },
-                },
-                select: { expoPushToken: true },
-            });
-            return [...new Set(
-                users.map(u => u.expoPushToken).filter(t => t && !t.startsWith('ExponentPushToken'))
-            )];
-        }
+        // Event tanpa pemilik yang jelas TIDAK disiarkan ke semua admin (bisa bocor antar-pemilik).
+        if (!ownerKey || ownerKey === 'all') return [];
 
         const ownerUser = await db.user.findFirst({
             where: { username: { equals: ownerKey, mode: 'insensitive' } },
