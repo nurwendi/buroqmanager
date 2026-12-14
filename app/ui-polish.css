@@ -28,7 +28,7 @@
   z-index: 1000;
   overflow: hidden;
   border-radius: 14px;
-  background: color-mix(in oklch, white 94%, transparent);
+  background: color-mix(in oklch, white 99%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   border: 1px solid color-mix(in oklch, var(--brand-500) 14%, #e5e7eb);
@@ -37,7 +37,7 @@
   color: #0f172a;
 }
 .dark .ui-select-panel {
-  background: color-mix(in oklch, #0f172a 92%, transparent);
+  background: color-mix(in oklch, #111a2e 99%, transparent);
   border-color: rgb(255 255 255 / .1);
   color: #f1f5f9;
 }
