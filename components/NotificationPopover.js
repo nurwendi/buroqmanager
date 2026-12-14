@@ -132,7 +132,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                     <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                         <h3 className="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
                             {t("notifications.popoverTitle")}
-                            {unreadCount > 0 && <span className="text-xs px-2 py-0.5 bg-accent/20 text-accent rounded-full">{unreadCount} {t("notifications.popoverNew")}</span>}
+                            {unreadCount > 0 && <span className="text-xs px-2 py-0.5 bg-primary/20 text-accent rounded-full">{unreadCount} {t("notifications.popoverNew")}</span>}
                         </h3>
                         {unreadCount > 0 && (
                             <button
@@ -155,7 +155,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                                 {notifications.map((n) => (
                                     <div
                                         key={n.id}
-                                        className={`p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer ${!n.isRead ? 'bg-accent/5 dark:bg-accent/5' : ''}`}
+                                        className={`p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer ${!n.isRead ? 'bg-primary/5 dark:bg-primary/5' : ''}`}
                                         onClick={() => !n.isRead && markRead(n.id)}
                                     >
                                         <div className="flex gap-3">

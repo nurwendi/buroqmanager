@@ -166,7 +166,7 @@ export default function BottomDock() {
                                     {isLauncherOpen ? t('sidebar.close') : t('sidebar.app')}
                                 </span>
                                 {/* Hover glow effect */}
-                                <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-accent/20 blur-xl" />
+                                <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-primary/20 blur-xl" />
                             </button>
 
                             <div className="w-px h-8 bg-gray-300 dark:bg-gray-600 mx-2" />
@@ -218,7 +218,7 @@ export default function BottomDock() {
                                             {item.label}
                                         </span>
 
-                                        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-accent/20 blur-xl" />
+                                        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-primary/20 blur-xl" />
                                     </Link>
                                 );
                             })}

@@ -198,7 +198,7 @@ export default function Navbar() {
                                 title={item.label}
                                                 onClick={() => setIsBillingOpen(false)}
                                                 className={`flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors rounded-lg mx-1.5 ${pathname === item.href
-                                                    ? 'text-primary font-semibold bg-accent/60'
+                                                    ? 'text-primary font-semibold bg-primary/10'
                                                     : 'text-foreground/80'
                                                     }`}
                                             >
@@ -236,7 +236,7 @@ export default function Navbar() {
                                 title={item.label}
                                                 onClick={() => setIsPppoeOpen(false)}
                                                 className={`flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors rounded-lg mx-1.5 ${pathname === item.href
-                                                    ? 'text-primary font-semibold bg-accent/60'
+                                                    ? 'text-primary font-semibold bg-primary/10'
                                                     : 'text-foreground/80'
                                                     }`}
                                             >

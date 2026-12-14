@@ -168,7 +168,7 @@ export default function DropUsersPage() {
                             </tr>
                         ) : (
                             data.map((user) => (
-                                <tr key={user.username} className={selectedIds.has(user.username) ? 'bg-accent/5' : ''}>
+                                <tr key={user.username} className={selectedIds.has(user.username) ? 'bg-primary/5' : ''}>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <input
                                             type="checkbox"
@@ -282,7 +282,7 @@ export default function DropUsersPage() {
 
                 {/* Toolbar */}
                 {selectedIds.size > 0 && (
-                    <div className="mb-4 p-4 bg-accent/10 rounded-2xl flex items-center justify-between animate-fade-in-up border border-accent/20">
+                    <div className="mb-4 p-4 bg-primary/10 rounded-2xl flex items-center justify-between animate-fade-in-up border border-primary/20">
                         <span className="text-sm font-medium text-accent">
                             {t('dropUsers.selectedCount', { count: selectedIds.size })}
                         </span>

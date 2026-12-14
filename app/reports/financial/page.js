@@ -113,7 +113,7 @@ export default function FinancialReportPage() {
                 </select>
                 <button
                     onClick={handlePrint}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
                     <Printer size={16} />
                     <span>{t('billing.reports.printReport')}</span>
@@ -211,7 +211,7 @@ export default function FinancialReportPage() {
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'DRAFT' : 'DRAFT') : formatCurrency(data.summary.totalCommissions)}
                             </h3>
                         </div>
-                        <div className="bg-accent/10 dark:bg-accent/20 backdrop-blur-xl p-3 rounded-lg shadow border border-accent/20 dark:border-accent/10 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
+                        <div className="bg-primary/10 dark:bg-primary/20 backdrop-blur-xl p-3 rounded-lg shadow border border-primary/20 dark:border-primary/10 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
                             <p className="text-xs font-medium text-gray-700 dark:text-gray-300 uppercase print:text-black print:font-bold">
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'PENDAPATAN SAYA' : 'MY EARNINGS') : t('billing.reports.netIncome')}
                             </p>

@@ -200,7 +200,7 @@ export default function NotificationsPage() {
                             {notifications.some(n => !n.isRead) && (
                                 <button
                                     onClick={markAllRead}
-                                    className="flex items-center gap-2 px-4 py-2 bg-accent/10 text-accent rounded-lg hover:bg-accent/20 transition-colors text-sm font-medium"
+                                    className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-accent rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium"
                                 >
                                     <Check size={16} /> {t("notifications.markAllRead")}
                                 </button>
@@ -217,7 +217,7 @@ export default function NotificationsPage() {
                                         placeholder={t("notifications.searchPlaceholder")}
                                         value={notificationsSearch}
                                         onChange={(e) => setNotificationsSearch(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/50"
                                     />
                                 </div>
                                 <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
@@ -388,7 +388,7 @@ export default function NotificationsPage() {
                                                     onClick={() => setBroadcastType(tColor.id)}
                                                     className={`h-10 rounded-xl flex items-center justify-center border-2 transition-all ${
                                                         broadcastType === tColor.id 
-                                                        ? `border-accent ring-2 ring-accent/20` 
+                                                        ? `border-accent ring-2 ring-primary/20` 
                                                         : 'border-transparent'
                                                     } bg-gray-50 dark:bg-slate-950`}
                                                 >
@@ -410,7 +410,7 @@ export default function NotificationsPage() {
                                         value={broadcastTitle}
                                         onChange={(e) => setBroadcastTitle(e.target.value)}
                                         placeholder={t("notifications.inputTitlePlaceholder")}
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all"
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                                     />
                                 </div>
 
@@ -422,7 +422,7 @@ export default function NotificationsPage() {
                                         value={broadcastMessage}
                                         onChange={(e) => setBroadcastMessage(e.target.value)}
                                         placeholder={t("notifications.inputMessagePlaceholder")}
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all resize-none"
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
                                     />
                                 </div>
 
