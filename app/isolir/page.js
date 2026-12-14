@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { WifiOff, Phone, AlertTriangle, Loader2 } from 'lucide-react';
 
@@ -11,7 +12,7 @@ export default function IsolirPage() {
     useEffect(() => {
         Promise.all([
             fetch('/api/isolir/contact').then(res => res.json()).catch(() => null),
-            fetch('/api/app-settings').then(res => res.json()).catch(() => null)
+            cachedFetch('/api/app-settings').then(res => res.json()).catch(() => null)
         ])
             .then(([contactData, settingsData]) => {
                 if (contactData) setContact(contactData);
@@ -69,7 +70,7 @@ export default function IsolirPage() {
                 {/* Logo */}
                 <div className="flex justify-center mb-6">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <img loading="lazy" decoding="async"
                         src={settings.logoUrl}
                         alt={settings.appName || "Logo"}
                         className="h-14 w-auto object-contain max-w-[180px] drop-shadow-md"
@@ -124,7 +125,7 @@ export default function IsolirPage() {
                         </span>
                     </a>
 
-                    <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">
+                    <p className="text-xs text-slate-400 mt-4 leading-relaxed">
                         Sudah menyelesaikan tagihan? Silakan <strong>restart modem / router</strong> Anda untuk memulihkan koneksi.
                     </p>
                 </div>

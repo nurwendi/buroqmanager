@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/lib/notify';
 import React, { useState, useEffect } from 'react';
 import { Edit2, Plus, Trash2, Shield, ShieldAlert, User, Lock } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -122,11 +123,11 @@ export default function SystemAdminPage() {
                 setUserToDelete(null);
                 fetchAdmins();
             } else {
-                alert(t('common.error'));
+                notify(t('common.error'));
             }
         } catch (error) {
             console.error('Failed to delete admin', error);
-            alert(t('common.error'));
+            notify(t('common.error'));
         }
     };
 
@@ -160,7 +161,7 @@ export default function SystemAdminPage() {
                         resetForm();
                         setShowModal(true);
                     }}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
                     <Plus size={16} /> {t('common.add')} {t('sidebar.owners')}
                 </button>
@@ -182,6 +183,7 @@ export default function SystemAdminPage() {
 
             {/* Desktop Table View */}
             <div className="hidden md:block bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-lg shadow-xl overflow-hidden border border-white/20 dark:border-white/5">
+                <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead className="bg-black/5 dark:bg-white/5">
                         <tr>
@@ -248,6 +250,7 @@ export default function SystemAdminPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
 
             {/* Mobile Card View */}
@@ -269,7 +272,7 @@ export default function SystemAdminPage() {
                                         <div className="text-xs text-gray-500 dark:text-gray-400">{admin.fullName}</div>
                                     </div>
                                 </div>
-                                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-500 text-white shadow-sm">
+                                <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-500 text-white shadow-sm">
                                     {admin.agentNumber || 'N/A'}
                                 </span>
                             </div>
@@ -277,18 +280,18 @@ export default function SystemAdminPage() {
                             <div className="grid grid-cols-1 gap-2 text-sm">
                                 {admin.phone && (
                                     <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 p-2 rounded-lg border border-gray-100 dark:border-gray-800">
-                                        <span className="font-bold text-[10px] uppercase text-gray-400 w-12 shrink-0">{t('appSettings.phone')}</span>
+                                        <span className="font-bold text-xs uppercase text-gray-400 w-12 shrink-0">{t('appSettings.phone')}</span>
                                         <span className="text-xs truncate">{admin.phone}</span>
                                     </div>
                                 )}
                                 {admin.address && (
                                     <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 p-2 rounded-lg border border-gray-100 dark:border-gray-800">
-                                        <span className="font-bold text-[10px] uppercase text-gray-400 w-12 shrink-0">{t('users.address')}</span>
+                                        <span className="font-bold text-xs uppercase text-gray-400 w-12 shrink-0">{t('users.address')}</span>
                                         <span className="text-xs truncate">{admin.address}</span>
                                     </div>
                                 )}
                                 <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 p-2 rounded-lg border border-gray-100 dark:border-gray-800">
-                                    <span className="font-bold text-[10px] uppercase text-gray-400 w-12 shrink-0">{t('common.date')}</span>
+                                    <span className="font-bold text-xs uppercase text-gray-400 w-12 shrink-0">{t('common.date')}</span>
                                     <span className="text-xs">{new Date(admin.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
@@ -317,7 +320,7 @@ export default function SystemAdminPage() {
             {/* Modal */}
             {
                 showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm modal-overlay">
                         <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl p-6 rounded-lg w-full max-w-md shadow-2xl border border-white/20 dark:border-white/10">
                             <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">
                                 {editMode ? t('common.edit') + ' ' + t('sidebar.owners') : t('common.add') + ' ' + t('sidebar.owners')}
@@ -426,7 +429,7 @@ export default function SystemAdminPage() {
 
             {/* Delete Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white dark:bg-gray-900 p-6 rounded-lg w-full max-w-sm shadow-xl">
                         <h2 className="text-xl font-bold text-red-600 mb-2">{t('common.confirm')} {t('common.delete')}</h2>
                         <p className="text-gray-600 dark:text-gray-300 mb-6">

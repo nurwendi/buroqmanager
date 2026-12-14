@@ -43,8 +43,8 @@ export async function GET(request) {
         } else if (role === 'manager' && currentUser.ownerId) {
             customerWhere = { ownerId: currentUser.ownerId };
         } else if (role === 'technician') {
-            customerWhere = { technicianId: currentUser.id, ownerId: currentUser.ownerId };
-        } else if (['agent', 'partner', 'staff', 'editor'].includes(role)) {
+            customerWhere = { ownerId: currentUser.ownerId, OR: [{ technicianId: currentUser.id }, { agentId: currentUser.id }] };
+        } else if (['agent', 'partner', 'staff', 'editor', 'technician'].includes(role)) {
             customerWhere = { agentId: currentUser.id, ownerId: currentUser.ownerId };
         } else if (role === 'superadmin') {
             const activeConnection = config.connections?.find(c => c.id === effectiveConnectionId);
@@ -57,7 +57,7 @@ export async function GET(request) {
             customerWhere = { ownerId: effectiveOwnerId || 'impossible_id' };
         }
 
-        const isAgentRole = ['agent', 'partner', 'staff', 'editor'].includes(role);
+        const isAgentRole = ['agent', 'partner', 'staff', 'editor', 'technician'].includes(role);
         let paymentWhere = {};
 
         if (role !== 'superadmin') {

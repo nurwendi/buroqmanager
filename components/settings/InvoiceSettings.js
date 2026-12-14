@@ -191,7 +191,7 @@ export default function InvoiceSettings() {
                                 {(settings.logoUrl || logoFile) && (
                                     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800/50">
                                         <p className="text-xs text-gray-500 mb-2">{t('billing.currentLogo')}</p>
-                                        <img
+                                        <img loading="lazy" decoding="async"
                                             src={logoFile ? URL.createObjectURL(logoFile) : settings.logoUrl}
                                             alt="Company Logo"
                                             className="max-h-24 object-contain"

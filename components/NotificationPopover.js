@@ -102,7 +102,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
     if (isBadgeOnly) {
         if (unreadCount === 0) return null;
         return (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white border-2 border-white dark:border-gray-800 shadow-sm animate-pulse">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white border-2 border-white dark:border-gray-800 shadow-sm animate-pulse">
                 {unreadCount > 9 ? '9+' : unreadCount}
             </span>
         );
@@ -121,7 +121,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
             >
                 <Bell size={20} />
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white border-2 border-white dark:border-gray-800">
+                    <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white border-2 border-white dark:border-gray-800">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
@@ -132,7 +132,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                     <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                         <h3 className="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
                             {t("notifications.popoverTitle")}
-                            {unreadCount > 0 && <span className="text-[10px] px-2 py-0.5 bg-accent/20 text-accent rounded-full">{unreadCount} {t("notifications.popoverNew")}</span>}
+                            {unreadCount > 0 && <span className="text-xs px-2 py-0.5 bg-primary/20 text-accent rounded-full">{unreadCount} {t("notifications.popoverNew")}</span>}
                         </h3>
                         {unreadCount > 0 && (
                             <button
@@ -155,7 +155,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                                 {notifications.map((n) => (
                                     <div
                                         key={n.id}
-                                        className={`p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer ${!n.isRead ? 'bg-accent/5 dark:bg-accent/5' : ''}`}
+                                        className={`p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer ${!n.isRead ? 'bg-primary/5 dark:bg-primary/5' : ''}`}
                                         onClick={() => !n.isRead && markRead(n.id)}
                                     >
                                         <div className="flex gap-3">
@@ -167,7 +167,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                                                     <p className={`text-sm font-medium truncate ${!n.isRead ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-300'}`}>
                                                         {n.notification.title}
                                                     </p>
-                                                    <span className="text-[10px] text-gray-400 flex items-center gap-1 whitespace-nowrap">
+                                                    <span className="text-xs text-gray-400 flex items-center gap-1 whitespace-nowrap">
                                                         <Clock size={10} />
                                                         {new Date(n.notification.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                     </span>
@@ -176,7 +176,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                                                     {n.notification.message}
                                                 </p>
                                                 {n.notification.sender && (
-                                                    <p className="text-[10px] text-gray-400">
+                                                    <p className="text-xs text-gray-400">
                                                         Oleh: {n.notification.sender.fullName || 'Sistem'}
                                                     </p>
                                                 )}

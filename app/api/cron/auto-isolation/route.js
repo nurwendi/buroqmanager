@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hasValidCronSecret } from '@/lib/cron-auth';
 import { checkAndDropUsers } from '@/lib/auto-drop';
 import { getUserFromRequest } from '@/lib/api-auth';
 
@@ -9,7 +10,7 @@ export async function GET(request) {
     try {
         const { searchParams } = new URL(request.url);
         const secret = searchParams.get('key') || request.headers.get('x-cron-secret') || request.headers.get('authorization')?.replace('Bearer ', '');
-        const hasValidSecret = Boolean(process.env.CRON_SECRET && secret === process.env.CRON_SECRET);
+        const hasValidSecret = hasValidCronSecret(request);
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 
         if (!hasValidSecret && (!user || (user.role !== 'superadmin' && user.role !== 'admin'))) {

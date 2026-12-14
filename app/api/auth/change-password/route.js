@@ -17,8 +17,8 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Password lama dan password baru wajib diisi' }, { status: 400 });
         }
 
-        if (newPassword.length < 4) {
-            return NextResponse.json({ error: 'Password baru minimal 4 karakter' }, { status: 400 });
+        if (newPassword.length < 6) {
+            return NextResponse.json({ error: 'Password baru minimal 6 karakter' }, { status: 400 });
         }
 
         if (user.role === 'customer') {
@@ -44,13 +44,8 @@ export async function POST(request) {
                     isValid = currentPassword === customer.password;
                 }
             } else {
-                // Jika belum diset atau kosong, default password adalah 'buroq'
-                isValid = currentPassword === 'buroq';
-            }
-
-            // Fallback: jika password di DB tidak cocok tapi input 'buroq' dan belum pernah diganti
-            if (!isValid && currentPassword === 'buroq') {
-                isValid = true;
+                // Akun tanpa password belum diaktivasi: harus melalui alur aktivasi, bukan ganti password
+                isValid = false;
             }
 
             if (!isValid) {

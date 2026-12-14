@@ -14,15 +14,21 @@ export const accentColors = {
     cyan: '#06B6D4'
 };
 
-// Preset accent gradients
-export const accentGradients = {
-    blue: 'linear-gradient(135deg, #3B82F6 0%, #6366f1 100%)',
-    purple: 'linear-gradient(135deg, #A855F7 0%, #EC4899 100%)',
-    green: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-    orange: 'linear-gradient(135deg, #F97316 0%, #EA580C 100%)',
-    pink: 'linear-gradient(135deg, #EC4899 0%, #D946EF 100%)',
-    cyan: 'linear-gradient(135deg, #06B6D4 0%, #2563eb 100%)'
+// Hue OKLCH per pilihan warna. Seluruh palet (globals.css) diturunkan dari --brand-h,
+// jadi memilih warna di Pengaturan mengubah warna seluruh aplikasi secara konsisten.
+export const accentHues = {
+    blue: 258,
+    purple: 295,
+    green: 160,
+    orange: 50,
+    pink: 350,
+    cyan: 215
 };
+
+// Dipertahankan untuk kompatibilitas komponen lama yang mengimpor accentGradients
+export const accentGradients = Object.fromEntries(
+    Object.keys(accentHues).map(k => [k, 'linear-gradient(135deg, var(--brand-600) 0%, var(--brand-500) 100%)'])
+);
 
 export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState({
@@ -76,11 +82,11 @@ export function ThemeProvider({ children }) {
 
 
 
-        // Apply accent color
-        root.style.setProperty('--accent-color', theme.accentColor);
-        // Apply accent gradient
-        const gradient = accentGradients[theme.accentName] || accentGradients.blue;
-        root.style.setProperty('--accent-gradient', gradient);
+        // Terapkan warna utama: cukup set hue, seluruh palet mengikuti (lihat globals.css)
+        const hue = accentHues[theme.accentName] ?? accentHues.blue;
+        root.style.setProperty('--brand-h', String(hue));
+        root.style.removeProperty('--accent-color');
+        root.style.removeProperty('--accent-gradient');
 
         // Save to localStorage
         localStorage.setItem('theme_preference', JSON.stringify(theme));

@@ -13,8 +13,15 @@ export async function GET(request, { params }) {
 
         const { username } = await params;
 
-        // Since username is not unique globally, we use findFirst. 
-        // Filter by ownerId for tenant safety if not superadmin
+        if (user.role === 'customer') {
+            const ownPppoe = (user.pppoeUsername || '').toLowerCase();
+            const ownCustId = (user.username || '').toLowerCase();
+            const targetLower = String(username || '').toLowerCase();
+            if (targetLower !== ownPppoe && targetLower !== ownCustId) {
+                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            }
+        }
+
         const customer = await db.customer.findFirst({
             where: {
                 username: username,
@@ -30,7 +37,8 @@ export async function GET(request, { params }) {
             });
         }
 
-        return NextResponse.json(customer);
+        const { password: _pw, expoPushToken: _pt, activationCode: _ac, activationCodeExpiresAt: _ae, ...safeCustomer } = customer;
+        return NextResponse.json(safeCustomer);
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
@@ -69,9 +77,13 @@ export async function PUT(request, { params }) {
             }
         });
 
-        // Also update User if name/phone matches?
+        // Sinkronisasi hanya jika ada akun User bertipe customer di tenant yang sama (cegah menimpa akun admin/superadmin)
         await db.user.updateMany({
-            where: { username: username },
+            where: {
+                username: username,
+                role: 'customer',
+                ...(user.role !== 'superadmin' ? { ownerId: user.role === 'admin' ? user.id : user.ownerId } : {})
+            },
             data: {
                 fullName: name || undefined,
                 address: address || undefined,
@@ -97,7 +109,7 @@ export async function DELETE(request, { params }) {
         const ownerId = user.role === 'admin' ? user.id : user.ownerId;
         
         // --- 1. APPROVAL WORKFLOW CHECK ---
-        if (['staff', 'agent', 'technician'].includes(user.role)) {
+        if (['staff', 'agent', 'partner', 'technician'].includes(user.role)) {
             // Check if there's already a pending request
             const existing = await db.registration.findFirst({
                 where: { targetUsername: username, status: 'pending', type: 'delete' }
@@ -138,6 +150,10 @@ export async function DELETE(request, { params }) {
                 pendingApproval: true, 
                 message: "Permintaan hapus telah diajukan untuk disetujui Admin" 
             });
+        }
+
+        if (!['superadmin', 'admin', 'manager'].includes(user.role)) {
+            return NextResponse.json({ error: 'Forbidden: hanya Admin/Manager yang dapat menghapus langsung' }, { status: 403 });
         }
 
         // --- 2. IMMEDIATE DELETION (Admin/Manager/Superadmin) ---

@@ -1,5 +1,7 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
+import { notify } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Edit2, Plus, Trash2, Shield, ShieldAlert, User, Users } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -17,7 +19,7 @@ export default function SystemUsersPage() {
     const [formData, setFormData] = useState({
         username: '',
         password: '',
-        role: 'staff',
+        role: 'technician',
         isAgent: false,
         isTechnician: false,
         agentRate: 0,
@@ -35,9 +37,10 @@ export default function SystemUsersPage() {
 
     useEffect(() => {
         fetchUsers();
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
+                if (!data?.user) return; // sesi habis / tidak valid
                 setCurrentUserRole(data.user.role);
                 setUserSuffix(data.user.suffix || '');
             })
@@ -96,7 +99,7 @@ export default function SystemUsersPage() {
         setFormData({
             username: user.username || '',
             password: '',
-            role: (!user.role || user.role === 'viewer') ? 'staff' : user.role,
+            role: (!user.role || ['viewer', 'staff', 'agent'].includes(user.role)) ? 'technician' : user.role,
             isAgent: user.isAgent || false,
             isTechnician: user.isTechnician || false,
             agentRate: user.agentRate || 0,
@@ -129,11 +132,11 @@ export default function SystemUsersPage() {
                 setUserToDelete(null);
                 fetchUsers();
             } else {
-                alert(t('messages.failedToDeleteUser'));
+                notify(t('messages.failedToDeleteUser'));
             }
         } catch (error) {
             console.error('Failed to delete user', error);
-            alert(t('messages.failedToDeleteUser'));
+            notify(t('messages.failedToDeleteUser'));
         }
     };
 
@@ -141,7 +144,7 @@ export default function SystemUsersPage() {
         setFormData({
             username: '',
             password: '',
-            role: 'staff',
+            role: 'technician',
             isAgent: false,
             isTechnician: false,
             agentRate: 0,
@@ -175,13 +178,13 @@ export default function SystemUsersPage() {
             });
             const data = await res.json();
             if (res.ok) {
-                alert(data.message || 'Berhasil men-generate ID Staf.');
+                notify(data.message || 'Berhasil men-generate ID Staf.');
                 fetchUsers();
             } else {
-                alert(data.error || 'Gagal men-generate ID Staf.');
+                notify(data.error || 'Gagal men-generate ID Staf.');
             }
         } catch (err) {
-            alert('Terjadi kesalahan saat men-generate ID Staf.');
+            notify('Terjadi kesalahan saat men-generate ID Staf.');
         } finally {
             setGeneratingIds(false);
         }
@@ -192,7 +195,7 @@ export default function SystemUsersPage() {
             case 'admin': return 'bg-purple-100 text-purple-800';
             case 'manager': return 'bg-teal-100 text-teal-800';
             case 'editor': return 'bg-blue-100 text-blue-800';
-            case 'staff': return 'bg-orange-100 text-orange-800';
+            case 'staff': case 'agent': case 'technician': return 'bg-orange-100 text-orange-800';
             default: return 'bg-gray-100 text-gray-800';
         }
     };
@@ -222,8 +225,8 @@ export default function SystemUsersPage() {
                                 username: '', 
                                 password: '', 
                                 role: defaultRole, 
-                                isAgent: defaultRole === 'staff', 
-                                isTechnician: defaultRole === 'staff', 
+                                isAgent: defaultRole === 'technician', 
+                                isTechnician: defaultRole === 'technician', 
                                 agentRate: 0, 
                                 technicianRate: 0, 
                                 prefix: '',
@@ -234,7 +237,7 @@ export default function SystemUsersPage() {
                             });
                             setShowModal(true);
                         }}
-                        className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                        className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                     >
                         <Plus size={16} /> {t('systemUsers.addUser')}
                     </button>
@@ -251,8 +254,8 @@ export default function SystemUsersPage() {
                             username: '', 
                             password: '', 
                             role: defaultRole, 
-                            isAgent: defaultRole === 'staff', 
-                            isTechnician: defaultRole === 'staff', 
+                            isAgent: defaultRole === 'technician', 
+                            isTechnician: defaultRole === 'technician', 
                             agentRate: 0, 
                             technicianRate: 0, 
                             prefix: '',
@@ -300,12 +303,12 @@ export default function SystemUsersPage() {
                                             <div className="flex items-center gap-2">
                                                 <span className="font-bold text-gray-900 dark:text-white text-[15px]">{user.username}</span>
                                                 {user.agentNumber && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                    <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                                                         ID: {user.agentNumber}
                                                     </span>
                                                 )}
                                             </div>
-                                            {user.fullName && <div className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">{user.fullName}</div>}
+                                            {user.fullName && <div className="text-xs text-gray-500 dark:text-gray-400 font-medium">{user.fullName}</div>}
                                         </div>
                                     </div>
                                     <div className="flex gap-1.5">
@@ -327,19 +330,19 @@ export default function SystemUsersPage() {
                                 </div>
 
                                 <div className="flex gap-2 mb-3">
-                                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider ${getRoleBadgeColor(user.role).replace('text-', 'dark:text-').replace('bg-', 'dark:bg-Opacity-')} `}>
+                                    <span className={`px-2 py-0.5 text-xs font-bold rounded-full uppercase tracking-wider ${getRoleBadgeColor(user.role).replace('text-', 'dark:text-').replace('bg-', 'dark:bg-Opacity-')} `}>
                                         {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                             user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                 user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                    user.role === 'staff' ? t('systemUsers.staffAgentTech') : user.role}
+                                                    ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
                                     </span>
                                     {user.isAgent && (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
+                                        <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
                                             {t('systemUsers.agent')}
                                         </span>
                                     )}
                                     {user.isTechnician && (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-400">
+                                        <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-400">
                                             {t('systemUsers.tech')}
                                         </span>
                                     )}
@@ -347,11 +350,11 @@ export default function SystemUsersPage() {
 
                                  <div className="grid grid-cols-2 gap-2 mb-3">
                                     <div className="p-2 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700">
-                                        <p className="text-[9px] text-gray-500 uppercase font-bold mb-0.5">{t('systemUsers.owner') || 'Owner'}</p>
+                                        <p className="text-xs text-gray-500 uppercase font-bold mb-0.5">{t('systemUsers.owner') || 'Owner'}</p>
                                         <p className="text-[12px] font-bold text-gray-700 dark:text-gray-300">{user.ownerName || '-'}</p>
                                     </div>
                                     <div className="p-2 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100 dark:border-blue-800/30">
-                                        <p className="text-[9px] text-blue-600 dark:text-blue-400 uppercase font-bold mb-0.5">ID Pengguna</p>
+                                        <p className="text-xs text-blue-600 dark:text-blue-400 uppercase font-bold mb-0.5">ID Pengguna</p>
                                         <p className="text-[12px] font-mono font-bold text-blue-700 dark:text-blue-300">{user.agentNumber || '-'}</p>
                                     </div>
                                 </div>
@@ -359,13 +362,13 @@ export default function SystemUsersPage() {
                                 <div className="grid grid-cols-2 gap-2 mb-3">
                                     {user.isAgent && (
                                         <div className="p-2 bg-green-50/50 dark:bg-green-900/10 rounded-lg border border-green-100/50 dark:border-green-800/20">
-                                            <p className="text-[9px] text-green-600 dark:text-green-400 uppercase font-bold mb-0.5">{t('systemUsers.agent')} Rate</p>
+                                            <p className="text-xs text-green-600 dark:text-green-400 uppercase font-bold mb-0.5">{t('systemUsers.agent')} Rate</p>
                                             <p className="text-[13px] font-mono font-bold text-green-700 dark:text-green-300">{user.agentRate}%</p>
                                         </div>
                                     )}
                                     {user.isTechnician && (
                                         <div className="p-2 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-lg border border-indigo-100/50 dark:border-indigo-800/20">
-                                            <p className="text-[9px] text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">{t('systemUsers.tech')} Rate</p>
+                                            <p className="text-xs text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">{t('systemUsers.tech')} Rate</p>
                                             <p className="text-[13px] font-mono font-bold text-indigo-700 dark:text-indigo-300">{user.technicianRate}%</p>
                                         </div>
                                     )}
@@ -374,13 +377,13 @@ export default function SystemUsersPage() {
                                 <div className="flex justify-between items-center pt-2.5 border-t border-white/40 dark:border-gray-700/50">
                                     {user.phone ? (
                                         <div className="flex flex-col">
-                                            <span className="text-[9px] text-gray-400 uppercase tracking-wider">{t('systemUsers.phone')}</span>
-                                            <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300">{user.phone}</span>
+                                            <span className="text-xs text-gray-400 uppercase tracking-wider">{t('systemUsers.phone')}</span>
+                                            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">{user.phone}</span>
                                         </div>
                                     ) : <div></div>}
                                     <div className="text-right flex flex-col">
-                                        <span className="text-[9px] text-gray-400 uppercase tracking-wider">{t('systemUsers.createdAt')}</span>
-                                        <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300">
+                                        <span className="text-xs text-gray-400 uppercase tracking-wider">{t('systemUsers.createdAt')}</span>
+                                        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
                                             {new Date(user.createdAt).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US')}
                                         </span>
                                     </div>
@@ -392,6 +395,7 @@ export default function SystemUsersPage() {
 
                 {/* Desktop Table View */}
                 <div className="hidden md:block">
+                    <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead className="bg-black/5 dark:bg-white/5">
                             <tr>
@@ -439,7 +443,7 @@ export default function SystemUsersPage() {
                                                 {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                                     user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                         user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                            user.role === 'staff' ? t('systemUsers.staffAgentTech') : user.role}
+                                                            ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
@@ -517,6 +521,7 @@ export default function SystemUsersPage() {
                             )}
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
 
@@ -618,8 +623,8 @@ export default function SystemUsersPage() {
                                 <div>
                                     <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('systemUsers.systemRole')}</label>
                                     <select
-                                        value={formData.role ?? (currentUserRole === 'superadmin' ? 'admin' : 'staff')}
-                                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                        value={formData.role ?? (currentUserRole === 'superadmin' ? 'admin' : 'technician')}
+                                        onChange={(e) => { const role = e.target.value; const field = role === 'technician'; setFormData({ ...formData, role, isAgent: field || formData.isAgent, isTechnician: field || formData.isTechnician }); }}
                                         className="w-full border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                                         disabled={currentUserRole === 'superadmin'} // Superadmin only creates Admin, so lock it? Or just show 1 option.
                                     >
@@ -629,16 +634,20 @@ export default function SystemUsersPage() {
                                             </>
                                         ) : (
                                             <>
+                                                <option value="technician">Teknisi — pasang, tagih & tangani pelanggan</option>
                                                 <option value="manager">{t('systemUsers.managerNoUsers')}</option>
                                                 <option value="editor">{t('systemUsers.editorCanEdit')}</option>
-                                                <option value="staff">{t('systemUsers.staffAgentTech')}</option>
                                             </>
                                         )}
                                     </select>
                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                         {currentUserRole === 'superadmin'
                                             ? t('systemUsers.superadminInfo')
-                                            : t('systemUsers.adminInfo')}
+                                            : formData.role === 'manager'
+                                                ? 'Manager: melihat semua data & laporan, tidak bisa menambah user.'
+                                                : formData.role === 'editor'
+                                                    ? 'Editor: bisa mengubah data pelanggan & tagihan.'
+                                                    : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat komisi.'}
                                     </p>
                                 </div>
 
@@ -665,7 +674,7 @@ export default function SystemUsersPage() {
                                         </div>
                                         <div className="flex-1">
                                             <label htmlFor="isUnifiedStaff" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                                Aktifkan sebagai Petugas Lapangan (Sales & Teknisi)
+                                                Terima komisi & bisa dipilih pelanggan
                                             </label>
                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                                 Dapat dipilih oleh pelanggan menggunakan ID Staf ({formData.agentNumber || 'OwnerID+3 digit'}) saat aktivasi mandiri.
@@ -673,7 +682,7 @@ export default function SystemUsersPage() {
                                             {(formData.isAgent || formData.isTechnician) && (
                                                 <div className="mt-3">
                                                     <label className="block text-xs font-medium mb-1 text-gray-600 dark:text-gray-400">
-                                                        Persentase Komisi Petugas (%)
+                                                        Komisi per pembayaran (%)
                                                     </label>
                                                     <input
                                                         type="number"
@@ -719,7 +728,7 @@ export default function SystemUsersPage() {
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm modal-overlay">
                     <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl p-6 rounded-lg w-full max-w-sm shadow-2xl border border-white/20 dark:border-white/10">
                         <div className="flex items-center gap-3 mb-4 text-red-600 dark:text-red-400">
                             <ShieldAlert size={24} />

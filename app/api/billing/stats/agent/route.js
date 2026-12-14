@@ -51,7 +51,7 @@ export async function GET(request) {
                 }
             }
 
-            if (currentUser.role === 'admin' || currentUser.role === 'superadmin') {
+            if (['admin', 'superadmin', 'manager'].includes(currentUser.role)) { // manager melihat ringkasan owner-nya
                 const [monthRevGroups, commissions] = await Promise.all([
                     db.payment.groupBy({
                         by: ['month'],
@@ -140,11 +140,9 @@ export async function GET(request) {
         });
 
         // Debug logging
-        console.log('=== Agent Stats Debug ===');
-        console.log('Filtered Payments Count:', filteredPayments.length);
 
         // Calculate Stats
-        if (currentUser.role === 'admin' || currentUser.role === 'superadmin') {
+        if (['admin', 'superadmin', 'manager'].includes(currentUser.role)) { // manager melihat ringkasan owner-nya
             // Admin View: All Staff
             const partnerStats = {};
             let grandTotalRevenue = 0;

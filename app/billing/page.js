@@ -1,8 +1,10 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { DollarSign, CreditCard, Calendar, Plus, Search, FileText, Settings, Printer, ArrowUpDown, UserX, MessageCircle, X, Trash2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
@@ -148,7 +150,7 @@ export default function BillingPage() {
 
     const fetchUserRole = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 setUserRole(data.user.role);
@@ -164,7 +166,7 @@ export default function BillingPage() {
 
     const handleGenerateForMonth = async (month, year) => {
         const monthName = new Date(year, month, 1).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' });
-        if (!confirm(t('billing.confirmGenerate', { month: monthName }))) return;
+        if (!await confirmDialog(t('billing.confirmGenerate', { month: monthName }))) return;
 
         setLoading(true);
         try {
@@ -175,15 +177,15 @@ export default function BillingPage() {
             });
             const data = await res.json();
             if (res.ok) {
-                alert(data.message);
+                notify(data.message);
                 fetchData();
                 setShowMonthModal(false);
             } else {
-                alert(t('billing.saveError') + ': ' + data.error);
+                notify(t('billing.saveError') + ': ' + data.error);
             }
         } catch (error) {
             console.error('Error generating invoices:', error);
-            alert('Error generating invoices');
+            notify('Error generating invoices');
         } finally {
             setLoading(false);
         }
@@ -245,11 +247,11 @@ export default function BillingPage() {
 
                 fetchData();
             } else {
-                alert(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
+                notify(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
             }
         } catch (error) {
             console.error('Failed to record payment', error);
-            alert('Error recording payment: ' + error.message);
+            notify('Error recording payment: ' + error.message);
         }
     };
 
@@ -448,7 +450,7 @@ export default function BillingPage() {
     };
 
     const handleBulkDelete = async () => {
-        if (!confirm(t('billing.confirmDeleteInvoices', { count: selectedIds.size }))) return;
+        if (!await confirmDialog(t('billing.confirmDeleteInvoices', { count: selectedIds.size }))) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -462,7 +464,7 @@ export default function BillingPage() {
                 setSelectedIds(new Set());
                 fetchData();
             } else {
-                alert(t('billing.saveError'));
+                notify(t('billing.saveError'));
             }
         } catch (error) {
             console.error('Bulk delete failed', error);
@@ -470,7 +472,7 @@ export default function BillingPage() {
     };
 
     const handleBulkMarkPaid = async () => {
-        if (!confirm(t('billing.confirmMarkPaid', { count: selectedIds.size }))) return;
+        if (!await confirmDialog(t('billing.confirmMarkPaid', { count: selectedIds.size }))) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -486,7 +488,7 @@ export default function BillingPage() {
                 fetchData();
                 setSelectedIds(new Set());
             } else {
-                alert(t('billing.saveError'));
+                notify(t('billing.saveError'));
             }
         } catch (error) {
             console.error('Bulk update failed', error);
@@ -494,7 +496,7 @@ export default function BillingPage() {
     };
 
     const handleDeletePayment = async (id) => {
-        if (!confirm(t('messages.confirmDelete'))) return;
+        if (!await confirmDialog(t('messages.confirmDelete'))) return;
 
 
         try {
@@ -511,11 +513,11 @@ export default function BillingPage() {
                 fetchData();
             } else {
                 const data = await res.json();
-                alert(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
+                notify(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
             }
         } catch (error) {
             console.error('Delete failed', error);
-            alert('Error deleting invoice');
+            notify('Error deleting invoice');
         }
     };
 
@@ -560,7 +562,7 @@ Terima Kasih
     const handleSendWhatsApp = (payment) => {
         const result = getWhatsAppFormattedUrl(payment);
         if (result.error) {
-            alert(result.error);
+            notify(result.error);
             return;
         }
         window.open(result.url, '_blank');
@@ -574,12 +576,12 @@ Terima Kasih
             console.log('Customer lookup:', { username: payment.username, found: !!customer, data: customer });
      
             if (!customer) {
-                alert(`Data pelanggan tidak ditemukan untuk username: ${payment.username}. Hubungi admin.`);
+                notify(`Data pelanggan tidak ditemukan untuk username: ${payment.username}. Hubungi admin.`);
                 return;
             }
      
             if (!customer.phone) {
-                alert(`Nomor HP pelanggan belum diisi untuk ${customer.name || payment.username}. Silakan lengkapi data pelanggan terlebih dahulu.`);
+                notify(`Nomor HP pelanggan belum diisi untuk ${customer.name || payment.username}. Silakan lengkapi data pelanggan terlebih dahulu.`);
                 return;
             }
      
@@ -660,7 +662,7 @@ Terima Kasih
                 )}
                 <button
                     onClick={() => setShowModal(true)}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
                     <Plus size={16} /> <span>{t('billing.recordPayment')}</span>
                 </button>
@@ -668,7 +670,7 @@ Terima Kasih
 
             {/* Mobile Controls Section (Visible only on mobile) */}
             <div className="flex flex-wrap items-center gap-2 p-4 bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-xl border border-white/20 dark:border-white/5 md:hidden mb-6 print:hidden">
-                <div className="w-full text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
+                <div className="w-full text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
                     {t('common.actions') || 'Aksi Cepat'}
                 </div>
                 <div className="flex gap-2 w-full">
@@ -720,7 +722,7 @@ Terima Kasih
 
 
                 {/* Staff Link for Staff */}
-                {agentStats && agentStats.role === 'staff' && (
+                {agentStats && ['staff', 'technician', 'agent'].includes(agentStats.role) && (
                     <div className="bg-blue-50/30 dark:bg-blue-900/30 backdrop-blur-xl border border-blue-200/50 dark:border-blue-800/50 rounded-lg p-4 flex justify-between items-center shadow-lg">
                         <div>
                             <h3 className="font-bold text-blue-800">{t('billing.staffDashboard')}</h3>
@@ -1085,7 +1087,7 @@ Terima Kasih
             {/* Add Payment Modal */}
             {
                 showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1180,10 +1182,11 @@ Terima Kasih
                                                             <div
                                                                 key={user['.id']}
                                                                 className="px-4 py-2 hover:bg-blue-50 dark:hover:bg-blue-900/40 cursor-pointer text-gray-900 dark:text-gray-100"
-                                                                onClick={() => {
+                                                                onClick={async () => {
                                                                     // Selection Logic
                                                                     const selectedUser = user;
                                                                     let amount = formData.amount;
+                                                                    let period = {};
 
                                                                     if (selectedUser && selectedUser.profile) {
                                                                         const userProfile = profiles.find(p => p.name === selectedUser.profile);
@@ -1198,8 +1201,24 @@ Terima Kasih
                                                                     }
 
 
+                                                                    // Nominal resmi: tagihan PALING LAMA yang belum lunas (server tetap memakai nominal tagihan)
+                                                                    try {
+                                                                        const sRes = await fetch(`/api/billing/summary?username=${encodeURIComponent(selectedUser.name)}`);
+                                                                        if (sRes.ok) {
+                                                                            const sData = await sRes.json();
+                                                                            const oldest = sData.outstandingInvoices?.[0];
+                                                                            if (oldest) {
+                                                                                amount = oldest.amount;
+                                                                                period = { month: oldest.month, year: oldest.year };
+                                                                            }
+                                                                        }
+                                                                    } catch (_) { }
+
                                                                     setFormData({
                                                                         ...formData,
+                                                                        month: undefined,
+                                                                        year: undefined,
+                                                                        ...period,
                                                                         username: selectedUser.name,
                                                                         amount: amount,
                                                                         notes: ''
@@ -1231,16 +1250,15 @@ Terima Kasih
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.amountIdr')}</label>
                                         <input
-                                            type="number"
-                                            value={formData.amount}
-                                            onChange={(e) => {
-                                                setFormData({ ...formData, amount: e.target.value });
-                                                // If user manually changes amount, we might want to uncheck the box or handle it differently
-                                                // For now, let's just let them edit it
-                                            }}
-                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            placeholder="150000"
+                                            type="text"
+                                            value={formData.amount ? `Rp ${Number(formData.amount).toLocaleString('id-ID')}` : ''}
+                                            readOnly
+                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white cursor-not-allowed"
+                                            placeholder="Otomatis dari tagihan"
                                         />
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            Nominal otomatis sesuai tagihan{formData.month !== undefined && formData.year ? ` periode ${formData.month + 1}/${formData.year}` : ''} dan tidak bisa diubah.
+                                        </p>
                                     </div>
 
                                     <div>
@@ -1278,7 +1296,7 @@ Terima Kasih
             {/* Month Selection Modal for Invoice Generation */}
             {
                 showMonthModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1341,7 +1359,7 @@ Terima Kasih
                             >
                                 {/* Print Controls */}
                                 <div className="flex justify-between items-center mb-6 print:hidden p-6 pb-0">
-                                    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-150">{t('billing.invoicePreview')}</h2>
+                                    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200">{t('billing.invoicePreview')}</h2>
                                     <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                                         <button
                                             onClick={() => setPrintFormat('a4')}
@@ -1371,12 +1389,12 @@ Terima Kasih
                                         <div className={`${printFormat === 'thermal' ? 'mt-4 text-center' : 'text-right'}`}>
                                             {invoiceSettings.logoUrl && (
                                                 <div className={`flex ${printFormat === 'thermal' ? 'justify-center' : 'justify-end'} mb-3`}>
-                                                    <img src={invoiceSettings.logoUrl} alt="Company Logo" className="h-16 object-contain" />
+                                                    <img loading="lazy" decoding="async" src={invoiceSettings.logoUrl} alt="Company Logo" className="h-16 object-contain" />
                                                 </div>
                                             )}
                                             <h3 className="font-bold text-xl text-gray-800 dark:text-gray-200">{invoiceSettings.companyName}</h3>
-                                            <p className="text-sm text-gray-500 dark:text-gray-450 whitespace-pre-line">{invoiceSettings.companyAddress}</p>
-                                            {invoiceSettings.companyContact && <p className="text-sm text-gray-500 dark:text-gray-450">{invoiceSettings.companyContact}</p>}
+                                            <p className="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line">{invoiceSettings.companyAddress}</p>
+                                            {invoiceSettings.companyContact && <p className="text-sm text-gray-500 dark:text-gray-400">{invoiceSettings.companyContact}</p>}
                                         </div>
                                     </div>
 
@@ -1388,10 +1406,10 @@ Terima Kasih
                                                 {customersData[selectedInvoice.username]?.name || selectedInvoice.username}
                                             </p>
                                             {customersData[selectedInvoice.username]?.address && (
-                                                <p className="text-sm text-gray-650 dark:text-gray-300 mt-1 whitespace-pre-line">{customersData[selectedInvoice.username].address}</p>
+                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{customersData[selectedInvoice.username].address}</p>
                                             )}
                                             {customersData[selectedInvoice.username]?.phone && (
-                                                <p className="text-sm text-gray-650 dark:text-gray-300 mt-1">{customersData[selectedInvoice.username].phone}</p>
+                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{customersData[selectedInvoice.username].phone}</p>
                                             )}
 
                                         </div>
@@ -1441,6 +1459,9 @@ Terima Kasih
                                 {/* Actions */}
                                 <div className={`flex ${printFormat === 'thermal' ? 'flex-col gap-2 pb-24' : 'flex-col md:flex-row flex-wrap justify-center w-full gap-3'} print:hidden p-6 pt-0`}>
 
+                                    <Link href={`/billing/summary?username=${encodeURIComponent(selectedInvoice?.username || '')}`} className={`px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}>
+                                        Ringkasan Tagihan
+                                    </Link>
                                     <button
                                         onClick={() => window.print()}
                                         className={`px-4 py-2 bg-accent text-white rounded-lg hover:opacity-90 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1455,6 +1476,8 @@ Terima Kasih
                                                         ...formData,
                                                         username: selectedInvoice.username,
                                                         amount: selectedInvoice.amount,
+                                                        month: selectedInvoice.month,
+                                                        year: selectedInvoice.year,
                                                         method: 'cash',
                                                         notes: selectedInvoice.notes || ''
                                                     });
@@ -1468,7 +1491,7 @@ Terima Kasih
                                             </button>
                                             <button
                                                 onClick={async () => {
-                                                    if (!confirm(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
+                                                    if (!await confirmDialog(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
                                                     try {
                                                         const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
                                                             method: 'PUT',
@@ -1477,15 +1500,15 @@ Terima Kasih
                                                         });
                                                         const data = await res.json();
                                                         if (res.ok) {
-                                                            alert(t('billing.postponeSuccess'));
+                                                            notify(t('billing.postponeSuccess'));
                                                             setShowInvoiceModal(false);
                                                             fetchData();
                                                         } else {
-                                                            alert(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
+                                                            notify(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
                                                         }
                                                     } catch (error) {
                                                         console.error('Failed to postpone payment', error);
-                                                        alert('Error: ' + error.message);
+                                                        notify('Error: ' + error.message);
                                                     }
                                                 }}
                                                 className={`px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1503,7 +1526,7 @@ Terima Kasih
                                                 const res = getWhatsAppFormattedUrl(selectedInvoice);
                                                 if (res.error) {
                                                     e.preventDefault();
-                                                    alert(res.error);
+                                                    notify(res.error);
                                                 }
                                             }}
                                             className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1526,7 +1549,7 @@ Terima Kasih
 
             {/* Auto Drop Confirmation Modal */}
             {showAutoDropConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -1538,13 +1561,13 @@ Terima Kasih
                             </div>
                             <h2 className="text-xl font-bold">{t('billing.autoDropUnpaid') || 'Jalankan Auto Drop'}</h2>
                         </div>
-                        <p className="text-sm text-gray-650 dark:text-gray-300 mb-6">
+                        <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
                             {t('billing.confirmAutoDrop') || 'Apakah Anda yakin ingin menonaktifkan pengguna dengan tagihan jatuh tempo yang belum dibayar? Tindakan ini akan mengisolasi pengguna tersebut di sistem MikroTik.'}
                         </p>
                         <div className="flex justify-end gap-3">
                             <button
                                 onClick={() => setShowAutoDropConfirm(false)}
-                                className="px-4 py-2 text-gray-600 dark:text-gray-350 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                             >
                                 {t('common.cancel') || 'Batal'}
                             </button>
@@ -1561,7 +1584,7 @@ Terima Kasih
 
             {/* Auto Drop Result Modal */}
             {autoDropResult && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -1575,7 +1598,7 @@ Terima Kasih
                                     </div>
                                     <h2 className="text-xl font-bold">{t('billing.autoDropSuccess') || 'Auto Drop Selesai'}</h2>
                                 </div>
-                                <p className="text-sm text-gray-650 dark:text-gray-300">
+                                <p className="text-sm text-gray-600 dark:text-gray-300">
                                     {autoDropResult.message}
                                 </p>
                                 <div className="border-t border-gray-100 dark:border-gray-700 pt-3">
@@ -1587,7 +1610,7 @@ Terima Kasih
                                             {autoDropResult.droppedUsers.map((user, idx) => (
                                                 <div key={idx} className="flex items-center justify-between text-xs bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-300 px-2.5 py-1.5 rounded border border-red-100 dark:border-red-900/30">
                                                     <span className="font-mono">{user}</span>
-                                                    <span className="text-[10px] bg-red-150 dark:bg-red-900 text-red-800 dark:text-red-200 px-1.5 py-0.5 rounded uppercase font-semibold">Isolir</span>
+                                                    <span className="text-xs bg-red-150 dark:bg-red-900 text-red-800 dark:text-red-200 px-1.5 py-0.5 rounded uppercase font-semibold">Isolir</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -1606,7 +1629,7 @@ Terima Kasih
                                     </div>
                                     <h2 className="text-xl font-bold">{t('common.error') || 'Kesalahan'}</h2>
                                 </div>
-                                <p className="text-sm text-gray-650 dark:text-gray-300">
+                                <p className="text-sm text-gray-600 dark:text-gray-300">
                                     {autoDropResult.error}
                                 </p>
                             </div>

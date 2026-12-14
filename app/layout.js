@@ -1,11 +1,22 @@
+// Font disimpan di proyek (tanpa unduh dari Google saat build)
+import '@fontsource-variable/plus-jakarta-sans';
 import './globals.css'
 export const dynamic = 'force-dynamic';
 
-import { Outfit } from 'next/font/google'
+// Viewport standar Next.js (hindari duplikasi meta manual)
+export const viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#f6f8fb' },
+        { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
+    ],
+};
+
 import ClientLayout from './ClientLayout';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-const outfit = Outfit({ subsets: ['latin'] });
 
 
 import db from '@/lib/db';
@@ -36,6 +47,7 @@ export async function generateMetadata() {
                     template: `%s | ${appName}`,
                 },
                 description: 'Professional MikroTik PPPoE Management System',
+                manifest: '/manifest.json',
                 icons: {
                     icon: data.faviconUrl || '/favicon.ico',
                     shortcut: data.faviconUrl || '/favicon.ico',
@@ -60,7 +72,7 @@ import { Toaster } from "@/components/ui/sonner";
 export default function RootLayout({ children }) {
     return (
         <html lang="id" suppressHydrationWarning>
-            <body className={outfit.className}>
+            <body className="font-sans">
 
                 <ThemeProvider>
                     <ClientLayout>

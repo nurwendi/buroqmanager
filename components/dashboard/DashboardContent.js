@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect, useCallback } from "react";
 import {
   RefreshCw,
@@ -10,24 +11,34 @@ import {
   Activity,
   WifiOff,
   Server,
+  Smartphone,
+  Download,
 } from "lucide-react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import dynamic from "next/dynamic";
+import { motion, AnimatePresence } from '@/lib/motion';
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDashboard } from "@/contexts/DashboardContext";
 import { sendLog } from "@/components/LogManager";
-import StaffBillingPage from "@/app/billing/staff/page";
 
 // Widgets
 import FinancialStats from "./FinancialStats";
 import PppoeStats from "./PppoeStats";
 import SuperadminStats from "./SuperadminStats";
+import GettingStarted from '@/components/dashboard/GettingStarted';
 import PendingRegistrationStats from "./PendingRegistrationStats";
-import PppoePieChart from "./PppoePieChart";
 import UnifiedFinancialStats from "./UnifiedFinancialStats";
-import RevenueChart from "./RevenueChart";
-import RecentTransactions from "./RecentTransactions";
-import RouterStatusCard from "./RouterStatusCard";
+
+const WidgetSkeleton = () => (
+  <div className="h-48 rounded-2xl bg-gray-200/60 dark:bg-white/5 animate-pulse" />
+);
+// Tampilan per role dimuat hanya untuk role yang membutuhkannya
+const StaffBillingPage = dynamic(() => import("@/app/billing/staff/page"), { loading: WidgetSkeleton });
+const CustomerDashboard = dynamic(() => import("./CustomerDashboard"), { loading: WidgetSkeleton });
+const PppoePieChart = dynamic(() => import("./PppoePieChart"), { loading: WidgetSkeleton });
+const RevenueChart = dynamic(() => import("./RevenueChart"), { loading: WidgetSkeleton });
+const RecentTransactions = dynamic(() => import("./RecentTransactions"), { loading: WidgetSkeleton });
+const RouterStatusCard = dynamic(() => import("./RouterStatusCard"), { loading: WidgetSkeleton });
 
 export default function DashboardContent() {
   const { t, resolvedLanguage } = useLanguage();
@@ -69,9 +80,10 @@ export default function DashboardContent() {
 
   // Fetch User Role and Name
   useEffect(() => {
-    fetch("/api/auth/me")
+    cachedFetch("/api/auth/me")
       .then((res) => res.json())
       .then((data) => {
+        if (!data?.user) return; // sesi habis / tidak valid
         setUserRole(data.user.role);
         setUsername(data.user.fullName || data.user.username);
         setAvatar(data.user.avatar || null);
@@ -79,7 +91,7 @@ export default function DashboardContent() {
       .catch((err) => console.error("Failed to fetch user role", err));
 
     // Fetch Theme Settings
-    fetch("/api/app-settings")
+    cachedFetch("/api/app-settings")
       .then((res) => res.json())
       .then((data) => {
         if (data.dashboardBgUrl) {
@@ -190,10 +202,13 @@ export default function DashboardContent() {
     fetchStats();
   }, []);
 
-  // Refresh Interval Effect
+  // Refresh Interval Effect (pause when browser tab is hidden)
   useEffect(() => {
     if (refreshInterval > 0) {
-      const interval = setInterval(fetchStats, refreshInterval);
+      const interval = setInterval(() => {
+        if (typeof document !== "undefined" && document.hidden) return;
+        fetchStats();
+      }, refreshInterval);
       return () => clearInterval(interval);
     }
   }, [refreshInterval, fetchStats]);
@@ -276,7 +291,6 @@ export default function DashboardContent() {
   }
 
   if (userRole === "customer") {
-    const CustomerDashboard = require("./CustomerDashboard").default;
     return <CustomerDashboard />;
   }
 
@@ -301,12 +315,12 @@ export default function DashboardContent() {
       animate="visible"
     >
       {/* Premium Header with Banner & Overlapping Avatar */}
-      <motion.div variants={itemVariants} className="relative mb-8 sm:mb-12 -mx-2 md:-mx-8 -mt-20 md:-mt-24">
+      <motion.div variants={itemVariants} className="relative mb-8 sm:mb-12 -mx-3 sm:-mx-4 md:-mx-8 -mt-20 md:-mt-24">
         {/* Banner Area - Sharp Corners & Seamless Deep Curve */}
-        <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none outline-none bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+        <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none outline-none bg-gradient-to-r from-brand-700 via-brand-800 to-brand-950">
           {bgUrl && (
             <>
-              <img 
+              <img loading="lazy" decoding="async" 
                 src={bgUrl} 
                 alt="Dashboard Background" 
                 className="absolute inset-0 w-full h-full object-cover object-center scale-110"
@@ -334,7 +348,7 @@ export default function DashboardContent() {
           <div className="relative group">
             <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-[6px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-blue-600 to-indigo-800 flex items-center justify-center overflow-hidden transition-all duration-500 group-hover:scale-105">
               {avatar ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={avatar}
                   alt={username}
                   className="w-full h-full object-cover rounded-full"
@@ -348,7 +362,7 @@ export default function DashboardContent() {
           </div>
 
           <div className="mt-4 text-center">
-            <h1 className="text-[10px] sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
+            <h1 className="text-xs sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
               {t("dashboard.title")}
             </h1>
             <h2 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
@@ -359,10 +373,10 @@ export default function DashboardContent() {
               !
             </h2>
             <div className="mt-2 flex items-center justify-center gap-3">
-               <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
-                  {userRole}
+               <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                  {({ admin: "Admin", superadmin: "Super Admin", manager: "Manager" })[userRole] || userRole}
                </span>
-               <p className="text-[10px] sm:text-xs text-gray-400 font-medium flex items-center gap-1">
+               <p className="text-xs sm:text-xs text-gray-400 font-medium flex items-center gap-1">
                  <Activity size={12} className="text-green-500" />
                  {lastUpdate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                </p>
@@ -377,7 +391,7 @@ export default function DashboardContent() {
         ) : (
           <div className="space-y-6">
             {/* Admin/Agent Stats Section (Restored) */}
-            {(userRole === "admin" || (stats.agentStats && stats.agentStats.role === "admin")) && (
+            {(userRole === "admin" || userRole === "manager" || (stats.agentStats && stats.agentStats.role === "admin")) && (
               <motion.div variants={itemVariants} className="w-full">
                 <UnifiedFinancialStats
                   gross={stats.agentStats?.grandTotal?.revenue || 0}
@@ -386,6 +400,8 @@ export default function DashboardContent() {
                 />
               </motion.div>
             )}
+
+            {userRole === "admin" && <GettingStarted stats={stats} />}
 
             <PendingRegistrationStats key="pending" stats={stats} />
 
@@ -424,6 +440,44 @@ export default function DashboardContent() {
                     </p>
                   </div>
                 </Link>
+              </div>
+            </motion.div>
+
+            {/* Android App Download Banner (below Customer Status) */}
+            <motion.div
+              variants={itemVariants}
+              className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-600/10 via-purple-600/10 to-fuchsia-600/10 border border-indigo-500/20 dark:border-fuchsia-500/25"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-sm">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                    {t('apk.bannerTitle')}
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('apk.bannerDesc')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href="https://bbs.buroqnet.id/billing-app.apk"
+                  download="billing-app.apk"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  {t('apk.managerBtn')}
+                </a>
+                <a
+                  href="https://bbs.buroqnet.id/portal-app.apk"
+                  download="portal-app.apk"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  {t('apk.portalBtn')}
+                </a>
               </div>
             </motion.div>
 

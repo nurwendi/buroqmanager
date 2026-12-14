@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Activity, RefreshCw, ArrowUpDown, Search, ExternalLink, Power, Wifi, RotateCcw, MoreHorizontal, X } from 'lucide-react';
 import { useDashboard } from '@/contexts/DashboardContext';
@@ -44,8 +45,8 @@ export default function ActiveConnectionsPage() {
         const sorted = [...filtered].sort((a, b) => {
             // Handle ACS field sorting
             if (['ssid', 'rx_power', 'temp', 'serial'].includes(sortConfig.key)) {
-                const acsA = getAcsData(a.name) || {};
-                const acsB = getAcsData(b.name) || {};
+                const acsA = getAcsData(a.name, a.address) || {};
+                const acsB = getAcsData(b.name, b.address) || {};
 
                 // Treat Signal (rx_power) as number for correct sorting
                 if (sortConfig.key === 'rx_power') {
@@ -87,8 +88,8 @@ export default function ActiveConnectionsPage() {
         try {
             setLoading(true);
 
-            // Parallel fetch: Active Connections + GenieACS Devices
-            // NOTE: GenieACS API uses the user's cookie, so it automatically filters devices by ownerId for admins!
+            // Parallel fetch: Active Connections + Buroq ACS Devices
+            // NOTE: Buroq ACS API uses the user's cookie, so it automatically filters devices by ownerId for admins!
             const [activesRes, acsRes] = await Promise.all([
                 fetch('/api/pppoe/active'),
                 fetch('/api/genieacs/devices')
@@ -113,9 +114,17 @@ export default function ActiveConnectionsPage() {
         }
     };
 
-    const getAcsData = (username) => {
+    const getAcsData = (username, address) => {
         if (!username || acsDevices.length === 0) return null;
-        return acsDevices.find(d => d.pppoe_user === username);
+        const uLower = String(username).trim().toLowerCase();
+        const uClean = uLower.split('@')[0].trim();
+        return acsDevices.find(d => {
+            const pLower = String(d.pppoe_user || '').trim().toLowerCase();
+            const pClean = pLower.split('@')[0].trim();
+            if (pLower && pLower !== '-' && (pLower === uLower || pClean === uClean)) return true;
+            if (address && d.ip && d.ip === address) return true;
+            return false;
+        });
     };
 
     const [editingDevice, setEditingDevice] = useState(null);
@@ -129,7 +138,7 @@ export default function ActiveConnectionsPage() {
 
     const handleSaveWifi = async (e) => {
         e.preventDefault();
-        if (!confirm(t('pppoe.wifiUpdateConfirm'))) return;
+        if (!await confirmDialog(t('pppoe.wifiUpdateConfirm'))) return;
 
         try {
             const res = await fetch('/api/genieacs/wifi', {
@@ -144,20 +153,20 @@ export default function ActiveConnectionsPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(t('pppoe.wifiUpdateSuccess'));
+                notify(t('pppoe.wifiUpdateSuccess'));
                 setEditingDevice(null);
                 // Refresh ACS data after short delay
                 setTimeout(() => fetchConnections(), 2000);
             } else {
-                alert(t('pppoe.wifiUpdateFailed', { error: data.error }));
+                notify(t('pppoe.wifiUpdateFailed', { error: data.error }));
             }
         } catch (err) {
-            alert(t('pppoe.wifiUpdateFailed', { error: err.message }));
+            notify(t('pppoe.wifiUpdateFailed', { error: err.message }));
         }
     };
 
     const handleDisconnect = async (id, name) => {
-        if (!confirm(t('pppoe.disconnectConfirm', { name }))) return;
+        if (!await confirmDialog(t('pppoe.disconnectConfirm', { name }))) return;
 
         try {
             const res = await fetch(`/api/pppoe/active/${encodeURIComponent(id)}`, {
@@ -166,19 +175,19 @@ export default function ActiveConnectionsPage() {
 
             if (res.ok) {
                 // Refresh list
-                fetchConnections();
+                if (!document.hidden) fetchConnections();
             } else {
                 const data = await res.json();
-                alert(t('pppoe.disconnectFailed', { error: data.error }));
+                notify(t('pppoe.disconnectFailed', { error: data.error }));
             }
         } catch (error) {
             console.error('Error disconnecting:', error);
-            alert(t('pppoe.disconnectFailed', { error: error.message }));
+            notify(t('pppoe.disconnectFailed', { error: error.message }));
         }
     };
 
     const handleReboot = async (deviceId, serial) => {
-        if (!confirm(t('pppoe.rebootConfirm', { serial }))) return;
+        if (!await confirmDialog(t('pppoe.rebootConfirm', { serial }))) return;
 
         try {
             const res = await fetch('/api/genieacs/reboot', {
@@ -188,12 +197,12 @@ export default function ActiveConnectionsPage() {
             });
 
             if (res.ok) {
-                alert(t('pppoe.rebootQueued'));
+                notify(t('pppoe.rebootQueued'));
             } else {
-                alert(t('pppoe.rebootFailed'));
+                notify(t('pppoe.rebootFailed'));
             }
         } catch (e) {
-            alert(t('pppoe.rebootFailed'));
+            notify(t('pppoe.rebootFailed'));
         }
     };
 
@@ -205,7 +214,7 @@ export default function ActiveConnectionsPage() {
         if (!autoRefresh) return;
 
         const interval = setInterval(() => {
-            fetchConnections();
+            if (!document.hidden) fetchConnections();
         }, 5000); // Refresh every 5 seconds
 
         return () => clearInterval(interval);
@@ -255,7 +264,7 @@ export default function ActiveConnectionsPage() {
                 </label>
                 <button
                     onClick={fetchConnections}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
                     <RefreshCw size={16} />
                     <span>{t('common.refresh')}</span>
@@ -413,7 +422,7 @@ export default function ActiveConnectionsPage() {
                                             rowsPerPage === 'All' ? connections.length : currentPage * rowsPerPage
                                         )
                                         .map((conn, index) => {
-                                            const acs = getAcsData(conn.name);
+                                            const acs = getAcsData(conn.name, conn.address);
                                             return (
                                                 <tr key={index} className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
                                                     <td className="md:hidden px-3 py-4 whitespace-nowrap">
@@ -583,7 +592,7 @@ export default function ActiveConnectionsPage() {
 
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
                         <h2 className="text-xl font-bold mb-4 text-gray-900">{t('pppoe.editWifiSettings')}</h2>
                         <p className="text-sm text-gray-500 mb-4">

@@ -44,8 +44,8 @@ export async function POST(request) {
         if (!staffCode || !staffCode.trim()) {
             return NextResponse.json({ error: 'ID Petugas (Sales / Teknisi) wajib diisi dan tidak boleh kosong.' }, { status: 400 });
         }
-        if (!newPassword || newPassword.length < 4) {
-            return NextResponse.json({ error: 'Password baru minimal 4 karakter.' }, { status: 400 });
+        if (!newPassword || newPassword.length < 6) {
+            return NextResponse.json({ error: 'Password baru minimal 6 karakter.' }, { status: 400 });
         }
         if (newPassword.trim().toLowerCase() === 'buroq') {
             return NextResponse.json({ error: 'Password baru tidak boleh menggunakan password default "buroq".' }, { status: 400 });
@@ -58,6 +58,13 @@ export async function POST(request) {
         if (!customer) {
             return NextResponse.json({ error: 'Data pelanggan tidak ditemukan.' }, { status: 404 });
         }
+
+        // Kode reset (lupa password) yang masih berlaku: tidak perlu approval petugas
+        const isPasswordReset =
+            customer.activationCodePurpose === 'reset' &&
+            !!customer.activationCode &&
+            !!customer.activationCodeExpiresAt &&
+            new Date(customer.activationCodeExpiresAt).getTime() > Date.now();
 
         // Validate staffCode against tenant's staff (or tenant admin/owner themselves)
         const cleanStaffCode = staffCode.trim();
@@ -114,6 +121,44 @@ export async function POST(request) {
         }
 
         const passwordHash = await bcrypt.hash(newPassword, 10);
+
+        if (isPasswordReset) {
+            await db.customer.update({
+                where: { id: customer.id },
+                data: {
+                    name: name.trim(),
+                    email: cleanEmail,
+                    phone: phone.trim(),
+                    identityNumber: identityNumber ? identityNumber.trim() : customer.identityNumber,
+                    address: address.trim(),
+                    coordinates: coordinates ? coordinates.trim() : customer.coordinates,
+                    comment: comment !== undefined ? comment.trim() : customer.comment,
+                    agentId: staffUser.id,
+                    technicianId: staffUser.id,
+                    password: passwordHash,
+                    activationCode: null,
+                    activationCodeExpiresAt: null,
+                    activationCodePurpose: null
+                }
+            });
+
+            try {
+                await sendNotification({
+                    title: 'Password Pelanggan Diperbarui',
+                    message: `Pelanggan ${name.trim()} (${customer.customerId}) telah membuat password baru menggunakan kode reset.`,
+                    type: 'info',
+                    ownerId: customer.ownerId,
+                    recipients: [{ userId: staffUser.id }, ...(customer.ownerId ? [{ userId: customer.ownerId }] : [])]
+                });
+            } catch (notifErr) {
+                console.error('[Activate/Reset] Failed to send notification:', notifErr.message);
+            }
+
+            return NextResponse.json({
+                success: true,
+                message: 'Password baru berhasil disimpan. Silakan login dengan ID Pelanggan dan password baru Anda.'
+            });
+        }
         // Combined 1 staff for both Sales (agentId) and Technician (technicianId)
         const resolvedStaffId = staffUser.id;
 

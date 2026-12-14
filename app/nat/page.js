@@ -17,7 +17,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Server, RefreshCw, Wifi, WifiOff, Shield, Network, Cpu, MemoryStick, Clock, ChevronDown, ChevronRight, Activity, Globe, AlertTriangle, CheckCircle, XCircle, Info, Filter, ArrowLeftRight, Zap } from 'lucide-react';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from '@/lib/motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 
@@ -188,15 +188,15 @@ function RouterCard({ router, t: propT }) {
                     <div className="hidden md:flex items-center gap-3 text-center">
                         <div>
                             <div className="text-lg font-bold text-gray-800 dark:text-white">{router.firewallStats?.nat || 0}</div>
-                            <div className="text-[10px] text-gray-500 uppercase">NAT</div>
+                            <div className="text-xs text-gray-500 uppercase">NAT</div>
                         </div>
                         <div>
                             <div className="text-lg font-bold text-gray-800 dark:text-white">{router.firewallStats?.filter || 0}</div>
-                            <div className="text-[10px] text-gray-500 uppercase">Filter</div>
+                            <div className="text-xs text-gray-500 uppercase">Filter</div>
                         </div>
                         <div>
                             <div className="text-lg font-bold text-gray-800 dark:text-white">{router.firewallStats?.mangle || 0}</div>
-                            <div className="text-[10px] text-gray-500 uppercase">Mangle</div>
+                            <div className="text-xs text-gray-500 uppercase">Mangle</div>
                         </div>
                     </div>
                     <ChevronDown size={20} className={`text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />

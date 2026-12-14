@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { rebootDevice, getDevice, parseGenieACSDevice } from '@/lib/genieacs';
+import { rebootDevice, getDevice } from '@/lib/genieacs';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
 
@@ -19,11 +19,10 @@ export async function POST(request) {
 
         // Verify ownership for non-superadmin users
         if (user.role !== 'superadmin') {
-            const deviceRaw = await getDevice(deviceId);
-            if (!deviceRaw) {
+            const parsedDevice = await getDevice(deviceId);
+            if (!parsedDevice) {
                 return NextResponse.json({ error: 'Device not found' }, { status: 404 });
             }
-            const parsedDevice = parseGenieACSDevice(deviceRaw);
             const deviceUser = (parsedDevice.pppoe_user || '').trim();
 
             if (user.role === 'customer') {
@@ -44,7 +43,7 @@ export async function POST(request) {
             } else {
                 const ownerId = user.role === 'admin' ? user.id : user.ownerId;
                 const customer = await db.customer.findFirst({
-                    where: { username: deviceUser, ownerId },
+                    where: { username: { equals: deviceUser.split("@")[0].trim(), mode: "insensitive" }, ownerId },
                     select: { id: true }
                 });
                 if (!customer) {

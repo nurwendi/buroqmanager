@@ -1,10 +1,11 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     MapPin, Home, Users, Settings, Server, Activity, LogOut, Network, CreditCard, WifiOff, Database, Menu, X, Palette, ClipboardList, Wallet,
-    LayoutGrid, UserCheck, Zap, Wifi, Route, ShieldCheck, HardDrive, Save, SlidersHorizontal, MessageSquare, Shield, FileText, FileCheck, UserCog, Router, Radio, Gauge, Globe, TrendingUp, ArrowLeftRight, Bell, Megaphone
+    LayoutGrid, UserCheck, Zap, Wifi, Route, ShieldCheck, HardDrive, Save, SlidersHorizontal, MessageSquare, MessageCircle, Shield, FileText, FileCheck, UserCog, Router, Radio, Gauge, Globe, TrendingUp, ArrowLeftRight, Bell, Megaphone
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -21,7 +22,7 @@ export default function BottomDock() {
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => {
                 if (res.ok) return res.json();
                 throw new Error('Failed to fetch user');
@@ -37,7 +38,7 @@ export default function BottomDock() {
     }, []);
 
     const handleLogout = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
     };
 
@@ -45,12 +46,13 @@ export default function BottomDock() {
     const desktopNavItems = [
         { href: '/', icon: Home, hoverIcon: LayoutGrid, label: t('sidebar.dashboard'), roles: ['superadmin', 'admin', 'manager', 'partner', 'customer', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/billing', icon: CreditCard, hoverIcon: Wallet, label: t('sidebar.billing'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
-        { href: '/reports/financial', icon: Activity, hoverIcon: TrendingUp, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent'] },
+        { href: '/billing/summary', icon: FileText, hoverIcon: FileCheck, label: 'Ringkasan Tagihan', roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician', 'customer'] },
+        { href: '/reports/financial', icon: Activity, hoverIcon: TrendingUp, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent', 'technician'] },
 
         { href: '/users', icon: Users, hoverIcon: Route, label: t('sidebar.users'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/offline', icon: WifiOff, hoverIcon: Network, label: t('sidebar.offline'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/profiles', icon: Gauge, hoverIcon: Settings, label: t('sidebar.profiles'), roles: ['admin', 'manager'] },
-        { href: '/olt', icon: FileText, hoverIcon: Server, label: 'Script OLT ZTE', roles: ['admin', 'manager', 'staff', 'technician'] },
+        { href: '/olt', icon: FileText, hoverIcon: Server, label: t('sidebar.olt'), roles: ['admin', 'manager', 'staff', 'technician'] },
 
         { href: '/system-users', icon: UserCog, hoverIcon: ShieldCheck, label: t('sidebar.systemUsers'), roles: ['admin'] },
         { href: '/superadmin/users', icon: Users, hoverIcon: Globe, label: t('sidebar.allUsers'), roles: ['superadmin'] },
@@ -71,12 +73,13 @@ export default function BottomDock() {
     const mobileLauncherItems = [
         { href: '/', icon: Home, label: t('sidebar.dashboard'), roles: ['superadmin', 'admin', 'manager', 'partner', 'customer', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/billing', icon: CreditCard, label: t('sidebar.billing'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
-        { href: '/reports/financial', icon: Activity, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent'] },
+        { href: '/billing/summary', icon: FileText, label: 'Ringkasan Tagihan', roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician', 'customer'] },
+        { href: '/reports/financial', icon: Activity, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent', 'technician'] },
         { href: '/users', icon: Users, label: t('sidebar.users'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/logs', icon: ClipboardList, label: t('sidebar.logs'), roles: ['admin', 'manager', 'partner', 'customer', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/offline', icon: WifiOff, label: t('sidebar.offline'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/profiles', icon: Network, label: t('sidebar.profiles'), roles: ['admin', 'manager'] },
-        { href: '/olt', icon: FileText, label: 'Script OLT ZTE', roles: ['admin', 'manager', 'staff', 'technician'] },
+        { href: '/olt', icon: FileText, label: t('sidebar.olt'), roles: ['admin', 'manager', 'staff', 'technician'] },
         { href: '/system-users', icon: UserCog, label: t('sidebar.systemUsers'), roles: ['admin'] },
         { href: '/superadmin/users', icon: Users, label: t('sidebar.allUsers'), roles: ['superadmin'] },
         { href: '/system-admin', icon: Shield, label: t('sidebar.owners'), roles: ['superadmin'] },
@@ -84,6 +87,7 @@ export default function BottomDock() {
 
         { href: '/genieacs', icon: Wifi, label: t('sidebar.genieacs'), roles: ['superadmin'] },
         { href: '/tickets', icon: MessageSquare, label: t('sidebar.tickets') },
+        { href: '/chat', icon: MessageCircle, label: 'Chat', roles: ['admin', 'superadmin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/maps', icon: MapPin, label: t('maps.title') || 'Peta Pelanggan', roles: ['admin', 'superadmin', 'manager', 'agent', 'technician'] },
         { href: '/backup', icon: Database, label: t('sidebar.backup'), roles: ['superadmin'] },
         { href: '/invoice-settings', icon: FileText, label: t('sidebar.invoiceSettings'), roles: ['superadmin'] },
@@ -101,11 +105,13 @@ export default function BottomDock() {
         { href: '/', icon: Home, label: t('sidebar.dashboard') },
         { href: '/system-admin', icon: Shield, label: t('sidebar.owners') },
         { href: '/tickets', icon: MessageSquare, label: t('sidebar.tickets') },
+        { href: '/chat', icon: MessageCircle, label: 'Chat', roles: ['admin', 'superadmin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/app-settings', icon: Settings, label: t('sidebar.settings') || t('sidebar.appSettings') },
     ] : [
         { href: '/', icon: Home, label: t('sidebar.dashboard') },
         { href: '/users', icon: Users, label: t('sidebar.users'), roles: ['admin', 'manager', 'partner', 'staff', 'agent', 'technician'] },
         { href: '/tickets', icon: MessageSquare, label: t('sidebar.tickets') },
+        { href: '/chat', icon: MessageCircle, label: 'Chat', roles: ['admin', 'superadmin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/notifications', icon: Bell, label: t('sidebar.notification'), roles: ['admin', 'manager', 'partner', 'staff', 'customer', 'agent', 'technician'] },
         { href: '/app-settings', icon: Settings, label: t('sidebar.settings') || "Settings" },
     ].filter(item => !item.roles || (userRole && item.roles.includes(userRole)));
@@ -157,11 +163,11 @@ export default function BottomDock() {
                                         />
                                     )}
                                 </div>
-                                <span className="text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
+                                <span className="text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
                                     {isLauncherOpen ? t('sidebar.close') : t('sidebar.app')}
                                 </span>
                                 {/* Hover glow effect */}
-                                <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-accent/20 blur-xl" />
+                                <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-primary/20 blur-xl" />
                             </button>
 
                             <div className="w-px h-8 bg-gray-300 dark:bg-gray-600 mx-2" />
@@ -203,7 +209,7 @@ export default function BottomDock() {
                                         </div>
 
                                         <span className={`
-                                            text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md
+                                            text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md
                                             transition-all duration-300
                                             ${isActive
                                                 ? 'text-accent dark:text-blue-400'
@@ -213,7 +219,7 @@ export default function BottomDock() {
                                             {item.label}
                                         </span>
 
-                                        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-accent/20 blur-xl" />
+                                        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-primary/20 blur-xl" />
                                     </Link>
                                 );
                             })}
@@ -232,7 +238,7 @@ export default function BottomDock() {
                                         className="text-gray-600 dark:text-gray-300 group-hover:stroke-[url(#icon-gradient)] transition-colors duration-300"
                                     />
                                 </div>
-                                <span className="text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
+                                <span className="text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
                                     {t('sidebar.logout')}
                                 </span>
                                 {/* Hover glow effect */}
@@ -279,7 +285,7 @@ export default function BottomDock() {
                                             />
                                         </div>
                                         <span className={`
-                                            text-[10px] font-medium mt-1
+                                            text-xs font-medium mt-1
                                             ${isActive
                                                 ? 'text-accent'
                                                 : 'text-gray-600 dark:text-gray-400'
@@ -310,7 +316,7 @@ export default function BottomDock() {
                                     )}
                                 </div>
                                 <span className={`
-                                    text-[10px] font-medium mt-1
+                                    text-xs font-medium mt-1
                                     ${isLauncherOpen
                                         ? 'text-red-500'
                                         : 'text-accent'
@@ -354,7 +360,7 @@ export default function BottomDock() {
                                             )}
                                         </div>
                                         <span className={`
-                                            text-[10px] font-medium mt-1
+                                            text-xs font-medium mt-1
                                             ${isActive
                                                 ? 'text-accent'
                                                 : 'text-gray-600 dark:text-gray-400'

@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import crypto from 'crypto';
-import { restoreUserConnection } from '@/lib/billing-actions';
+import { restoreIfFullyPaid } from '@/lib/billing-actions';
+import { decryptSecret } from '@/lib/security';
+import { buildCommissions } from '@/lib/commission';
 
 export async function POST(request) {
     try {
@@ -21,7 +23,6 @@ export async function POST(request) {
             return NextResponse.json({ message: 'Invalid data' }, { status: 400 });
         }
 
-        // 1. Find the Payment record to identify the owner/keys (supports order_id or order_id prefix before timestamp)
         const paymentLookupId = order_id.includes('-') ? order_id.split('-')[0] : order_id;
         let payment = await db.payment.findUnique({
             where: { id: paymentLookupId },
@@ -53,19 +54,29 @@ export async function POST(request) {
         }
 
         const config = payment.owner?.gatewayConfig;
-        if (!config || !config.serverKey) {
+        const plainServerKey = config?.serverKey ? decryptSecret(config.serverKey) : '';
+        if (!config || !plainServerKey) {
             console.error(`Gateway config missing for order_id: ${order_id}`);
             return NextResponse.json({ message: 'Configuration error' }, { status: 500 });
         }
 
-        // 2. Verify Signature
-        // SHA512(order_id+status_code+gross_amount+ServerKey)
-        const payload = `${order_id}${status_code}${gross_amount}${config.serverKey}`;
+        // 1. Verify Constant-Time Signature
+        const payload = `${order_id}${status_code}${gross_amount}${plainServerKey}`;
         const calculatedSignature = crypto.createHash('sha512').update(payload).digest('hex');
 
-        if (calculatedSignature !== signature_key) {
+        const sigBuf = Buffer.from(String(signature_key || ''), 'utf8');
+        const calcBuf = Buffer.from(calculatedSignature, 'utf8');
+        if (sigBuf.length !== calcBuf.length || !crypto.timingSafeEqual(sigBuf, calcBuf)) {
             console.error(`Invalid signature for order_id: ${order_id}`);
             return NextResponse.json({ message: 'Invalid signature check' }, { status: 403 });
+        }
+
+        // 2. Verifikasi kecocokan nominal terhadap tagihan di database (cegah partial payment bypass)
+        const paidNominal = Math.round(parseFloat(gross_amount));
+        const expectedNominal = Math.round(Number(payment.amount));
+        if (isNaN(paidNominal) || paidNominal < expectedNominal) {
+            console.error(`[Midtrans Webhook] Nominal mismatch for ${order_id}: got ${paidNominal}, expected ${expectedNominal}`);
+            return NextResponse.json({ message: 'Amount mismatch' }, { status: 400 });
         }
 
         // 3. Determine Status
@@ -84,9 +95,16 @@ export async function POST(request) {
             newStatus = 'pending';
         }
 
-        // 4. Update Database
-        await db.payment.update({
-            where: { id: payment.id },
+        // 4. Idempotency Guard: Jangan proses ulang atau men-downgrade tagihan yang sudah lunas
+        const isAlreadyPaid = payment.status === 'completed' || payment.status === 'paid';
+        if (isAlreadyPaid) {
+            return NextResponse.json({ message: 'Already completed' });
+        }
+
+        // 5. Update Database secara atomik: hanya berlaku jika tagihan belum lunas.
+        // Callback ganda/bersamaan akan mendapat count 0 sehingga komisi & notifikasi tidak dobel.
+        const claim = await db.payment.updateMany({
+            where: { id: payment.id, status: { notIn: ['completed', 'paid'] } },
             data: {
                 gatewayStatus: transaction_status,
                 status: newStatus === 'success' ? 'completed' : (newStatus === 'failed' ? 'failed' : 'pending'),
@@ -94,10 +112,12 @@ export async function POST(request) {
                 date: newStatus === 'success' ? new Date() : payment.date
             }
         });
+        if (claim.count === 0) {
+            return NextResponse.json({ message: 'Already completed' });
+        }
 
-        // 5. Trigger Reactivation, Commission, and Notification if Success
+        // 6. Trigger Reactivation, Commission, and Notification if Success
         if (newStatus === 'success') {
-            // Find real customer to get PPPoE username if stored as customerId
             let pppoeUsername = payment.username;
             const customer = await db.customer.findFirst({
                 where: {
@@ -113,31 +133,11 @@ export async function POST(request) {
             if (customer) {
                 pppoeUsername = customer.username;
 
-                // Calculate Agent & Technician Commissions if not already created
                 try {
                     const existingCommissions = await db.commission.count({ where: { paymentId: payment.id } });
                     if (existingCommissions === 0) {
-                        const commissionsToCreate = [];
-                        if (customer.agent && customer.agent.agentRate > 0) {
-                            commissionsToCreate.push({
-                                paymentId: payment.id,
-                                userId: customer.agent.id,
-                                username: customer.agent.username,
-                                role: 'agent',
-                                rate: customer.agent.agentRate,
-                                amount: (payment.amount * customer.agent.agentRate) / 100
-                            });
-                        }
-                        if (customer.technician && customer.technician.technicianRate > 0) {
-                            commissionsToCreate.push({
-                                paymentId: payment.id,
-                                userId: customer.technician.id,
-                                username: customer.technician.username,
-                                role: 'technician',
-                                rate: customer.technician.technicianRate,
-                                amount: (payment.amount * customer.technician.technicianRate) / 100
-                            });
-                        }
+                        const commissionsToCreate = buildCommissions(payment.amount, customer.agent, customer.technician)
+                            .map(c => ({ ...c, paymentId: payment.id }));
                         if (commissionsToCreate.length > 0) {
                             await db.commission.createMany({ data: commissionsToCreate });
                         }
@@ -147,17 +147,19 @@ export async function POST(request) {
                 }
             }
 
-            console.log(`Payment ${order_id} successful. Restoring connection for ${pppoeUsername}...`);
-            // Execute restoration
             try {
-                await restoreUserConnection(pppoeUsername, payment.ownerId);
+                const { restored, outstanding } = await restoreIfFullyPaid(pppoeUsername, payment.ownerId);
+                import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
+                    username: pppoeUsername, ownerId: payment.ownerId, payment, outstanding, restored,
+                })).catch(() => {});
 
-                // Notify the user via Push Notification
                 const { sendTargetedNotificationByUsername } = await import('@/lib/notifications-db');
                 await sendTargetedNotificationByUsername({
                     username: pppoeUsername,
                     title: 'Pembayaran Berhasil',
-                    message: `Terima kasih! Pembayaran tagihan ${payment.invoiceNumber.split('-')[0]} telah diterima. Koneksi Anda telah aktif kembali.`,
+                    message: restored
+                        ? `Terima kasih! Pembayaran tagihan ${payment.invoiceNumber.split('-')[0]} telah diterima. Semua tagihan lunas, koneksi Anda aktif kembali.`
+                        : `Terima kasih! Pembayaran tagihan ${payment.invoiceNumber.split('-')[0]} telah diterima. Masih ada ${outstanding} tagihan belum lunas; koneksi aktif kembali setelah semua tagihan dibayar.`,
                     type: 'billing',
                     ownerId: payment.ownerId
                 });

@@ -11,9 +11,17 @@ export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (user.role === 'customer') {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
 
         const config = await getConfig();
         const connectionId = getUserConnectionId(user, config);
+        if (!connectionId && user.role !== 'superadmin') {
+            return NextResponse.json({ current: null, sensorName: null, history: [] });
+        }
+
+        const metricType = connectionId ? `temperature:${connectionId}` : 'temperature';
         const client = await getMikrotikClient(connectionId);
         let temperature = null;
         let sensorName = null;
@@ -31,13 +39,13 @@ export async function GET(request) {
                 temperature = parseInt(tempItem.value);
                 sensorName = tempItem.name;
             }
-        } catch (e) {
+        } catch {
             // No sensor
         }
 
         if (temperature !== null) {
             const lastMetric = await db.systemMetric.findFirst({
-                where: { type: 'temperature' },
+                where: { type: metricType },
                 orderBy: { timestamp: 'desc' }
             });
 
@@ -46,7 +54,7 @@ export async function GET(request) {
             if (shouldAddNew) {
                 await db.systemMetric.create({
                     data: {
-                        type: 'temperature',
+                        type: metricType,
                         value: temperature,
                         metadata: sensorName,
                         timestamp: new Date()
@@ -56,14 +64,14 @@ export async function GET(request) {
                 const cutoff = new Date(Date.now() - (MAX_HISTORY_DAYS * 24 * 60 * 60 * 1000));
                 await db.systemMetric.deleteMany({
                     where: {
-                        type: 'temperature',
+                        type: metricType,
                         timestamp: { lt: cutoff }
                     }
                 });
             }
 
             const history = await db.systemMetric.findMany({
-                where: { type: 'temperature' },
+                where: { type: metricType },
                 orderBy: { timestamp: 'asc' }
             });
 
@@ -94,11 +102,9 @@ export async function GET(request) {
     } catch (error) {
         console.error('Temperature API error:', error);
         return NextResponse.json({
-            error: error.message,
+            error: 'Gagal memuat suhu perangkat',
             current: null,
             history: []
         }, { status: 500 });
     }
 }
-
-

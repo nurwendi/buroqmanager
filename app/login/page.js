@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -48,7 +49,7 @@ export default function LoginPage() {
         : null;
 
     useEffect(() => {
-        fetch('/api/app-settings')
+        cachedFetch('/api/app-settings')
             .then(res => res.json())
             .then(data => {
                 if (data.logoUrl) setLogoUrl(data.logoUrl);
@@ -95,6 +96,7 @@ export default function LoginPage() {
             }
 
             if (res.ok && data.success) {
+                invalidateCachedFetch(); // data akun baru, jangan pakai cache sesi sebelumnya
                 router.push('/');
                 router.refresh();
             } else {
@@ -143,8 +145,8 @@ export default function LoginPage() {
             setError('Password baru wajib diganti dan tidak boleh menggunakan "buroq".');
             return;
         }
-        if (activationForm.newPassword.length < 4) {
-            setError('Password baru minimal 4 karakter.');
+        if (activationForm.newPassword.length < 6) {
+            setError('Password baru minimal 6 karakter.');
             return;
         }
         if (activationForm.newPassword !== activationForm.confirmPassword) {
@@ -210,7 +212,7 @@ export default function LoginPage() {
                 }}
             >
                 <div className="flex justify-center mb-6">
-                    <img src={logoUrl} alt="Logo" className="h-14 w-auto object-contain max-w-[180px]" />
+                    <img loading="lazy" decoding="async" src={logoUrl} alt="Logo" className="h-14 w-auto object-contain max-w-[180px]" />
                 </div>
 
                 {!activationStep ? (
@@ -303,7 +305,7 @@ export default function LoginPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Nomor Pelanggan
                                 </label>
                                 <input
@@ -316,7 +318,7 @@ export default function LoginPage() {
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Nama Lengkap <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
@@ -333,7 +335,7 @@ export default function LoginPage() {
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Alamat Email <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
@@ -350,7 +352,7 @@ export default function LoginPage() {
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     No. HP / WhatsApp <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
@@ -367,7 +369,7 @@ export default function LoginPage() {
                             </div>
 
                             <div className="md:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Nomor Identitas (NIK KTP)
                                 </label>
                                 <div className="relative">
@@ -383,7 +385,7 @@ export default function LoginPage() {
                             </div>
 
                             <div className="md:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Alamat Lengkap Pemasangan <span className="text-red-400">*</span>
                                 </label>
                                 <textarea
@@ -397,7 +399,7 @@ export default function LoginPage() {
                             </div>
 
                             <div className="md:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Titik Koordinat Lokasi (GPS)
                                 </label>
                                 <div className="flex gap-2">
@@ -424,7 +426,7 @@ export default function LoginPage() {
                             </div>
 
                             <div className="md:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     ID Petugas (Sales / Teknisi) <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
@@ -445,17 +447,17 @@ export default function LoginPage() {
                                     />
                                 </div>
                                 {!activationForm.staffCode.trim() ? (
-                                    <p className="text-[11px] text-amber-300/90 mt-1.5 flex items-center gap-1.5">
+                                    <p className="text-xs text-amber-300/90 mt-1.5 flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
                                         <span>Wajib diisi. Silakan masukkan ID Petugas (Sales / Teknisi) yang menangani pemasangan Anda.</span>
                                     </p>
                                 ) : matchedStaff ? (
-                                    <p className="text-[11px] text-emerald-400 font-medium mt-1.5 flex items-center gap-1.5">
+                                    <p className="text-xs text-emerald-400 font-medium mt-1.5 flex items-center gap-1.5">
                                         <CheckCircle size={13} className="shrink-0" />
                                         <span>Petugas Terverifikasi: <strong>{matchedStaff.fullName || matchedStaff.username}</strong> ({matchedStaff.agentNumber || matchedStaff.username})</span>
                                     </p>
                                 ) : (
-                                    <p className="text-[11px] text-red-400 font-medium mt-1.5 flex items-center gap-1.5">
+                                    <p className="text-xs text-red-400 font-medium mt-1.5 flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
                                         <span>Peringatan: ID Petugas <strong>&quot;{activationForm.staffCode.trim()}&quot;</strong> tidak ditemukan! Periksa kembali ID Petugas Anda.</span>
                                     </p>
@@ -463,7 +465,7 @@ export default function LoginPage() {
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Password Baru <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
@@ -487,7 +489,7 @@ export default function LoginPage() {
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                                     Ulangi Password Baru <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">

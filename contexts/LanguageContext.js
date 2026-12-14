@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { createContext, useContext, useState, useEffect } from 'react';
 import id from '@/lib/translations/id';
 import en from '@/lib/translations/en';
@@ -39,7 +40,7 @@ export function LanguageProvider({ children, initialLanguage = 'auto' }) {
                 }
 
                 // 2. Finally, if logged in, prioritize server-side setting
-                const res = await fetch('/api/auth/me');
+                const res = await cachedFetch('/api/auth/me');
                 if (res.ok) {
                     const data = await res.json();
                     if (data.user?.language) {

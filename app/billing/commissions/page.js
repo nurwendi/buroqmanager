@@ -132,6 +132,7 @@ export default function CommissionsPage() {
             </div>
 
             <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-lg shadow-md overflow-hidden border border-white/20 dark:border-white/5">
+                <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead className="bg-gray-50/50 dark:bg-black/20">
                         <tr>
@@ -178,6 +179,7 @@ export default function CommissionsPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     );

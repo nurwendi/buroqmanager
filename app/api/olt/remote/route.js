@@ -1,25 +1,26 @@
 import { NextResponse } from 'next/server';
-import { executeOltCommands, sanitizeOltInput } from '@/lib/olt-telnet';
-import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { executeOltCommands, canUserAccessGlobalOlt } from '@/lib/olt-telnet';
+import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || !['superadmin', 'admin', 'manager', 'technician', 'staff'].includes(user.role)) {
-            return unauthorizedResponse();
+        if (!user) return unauthorizedResponse();
+        if (!(await canUserAccessGlobalOlt(user))) {
+            return forbiddenResponse('Akses OLT ditolak untuk role atau tenant Anda');
         }
 
         const data = await request.json();
         const { olt = 'olt1', slot_port } = data;
 
-        const cleanSlotPort = sanitizeOltInput(slot_port);
-        if (!cleanSlotPort) {
-            return NextResponse.json({ status: 'error', message: 'Slot/Port wajib diisi' }, { status: 400 });
+        const rawSlot = String(slot_port || '').trim();
+        if (!/^\d+\/\d+\/\d+(?::\d{1,3})?$/.test(rawSlot)) {
+            return NextResponse.json({ status: 'error', message: 'Format Slot/Port tidak valid' }, { status: 400 });
         }
 
         const commands = [
             "configure terminal",
-            `pon-onu-mng gpon-onu_${cleanSlotPort}`,
+            `pon-onu-mng gpon-onu_${rawSlot}`,
             "security-mgmt 212 state enable mode forward protocol web",
             "exit",
             "exit"
@@ -33,6 +34,6 @@ export async function POST(request) {
             details: result.combinedOutput
         });
     } catch (error) {
-        return NextResponse.json({ status: 'error', message: error.message }, { status: 500 });
+        return NextResponse.json({ status: 'error', message: 'Gagal mengaktifkan remote ONU' }, { status: 500 });
     }
 }

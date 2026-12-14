@@ -2,11 +2,16 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 
+const ALLOWED_PAYMENT_EDIT_ROLES = ['superadmin', 'admin', 'manager', 'editor'];
+
 export async function PUT(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || user.role === 'customer') {
+        if (!user) {
             return unauthorizedResponse();
+        }
+        if (!ALLOWED_PAYMENT_EDIT_ROLES.includes(user.role)) {
+            return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki izin mengubah status/nominal tagihan secara langsung' }, { status: 403 });
         }
 
         const { id } = await params;
@@ -26,86 +31,46 @@ export async function PUT(request, { params }) {
             return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
         }
 
-        // Verify tenant ownership for non-superadmins
-        if (user.role !== 'superadmin' && currentPayment.ownerId && currentPayment.ownerId !== user.id && currentPayment.ownerId !== user.ownerId) {
-            return unauthorizedResponse();
+        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+        if (user.role !== 'superadmin' && currentPayment.ownerId !== effectiveOwnerId) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
+
+        // Pembayaran yang sudah lunas tidak bisa diubah sama sekali
+        if (['completed', 'paid'].includes(currentPayment.status)) {
+            return NextResponse.json({ error: 'Pembayaran yang sudah lunas tidak bisa diubah.' }, { status: 400 });
+        }
+        // Tunda hanya untuk tagihan yang masih belum lunas
+        if (status === 'postponed' && !['pending', 'unpaid', 'failed', 'challenge'].includes(currentPayment.status)) {
+            return NextResponse.json({ error: 'Hanya tagihan yang belum lunas yang bisa ditunda.' }, { status: 400 });
+        }
+        // Pelunasan harus lewat menu Bayar (agar komisi & buka isolir otomatis tercatat)
+        if (status === 'completed' || status === 'paid') {
+            return NextResponse.json({ error: 'Gunakan menu Bayar untuk melunasi tagihan.' }, { status: 400 });
+        }
+        // Nominal tagihan tidak bisa diubah manual
+        if (amount !== undefined && Number(amount) !== Number(currentPayment.amount)) {
+            return NextResponse.json({ error: 'Nominal tagihan tidak bisa diubah.' }, { status: 400 });
+        }
+        const parsedAmount = currentPayment.amount;
 
         const updatedPayment = await db.payment.update({
             where: { id: id },
             data: {
                 status: status,
                 date: status === 'completed' ? new Date() : currentPayment.date,
-                amount: amount !== undefined ? parseFloat(amount) : currentPayment.amount,
+                amount: parsedAmount,
                 notes: notes !== undefined ? notes : currentPayment.notes
             },
             include: { commissions: true }
         });
 
-        // If postponed, create invoice for next month
-        if (status === 'postponed') {
-            const currentMonth = currentPayment.month;
-            const currentYear = currentPayment.year;
-
-            // Calculate next month
-            let nextMonth = currentMonth + 1;
-            let nextYear = currentYear;
-
-            if (nextMonth > 11) {
-                nextMonth = 0;
-                nextYear++;
-            }
-
-            // Check if next month invoice already exists for this user
-            const exists = await db.payment.findFirst({
-                where: {
-                    username: currentPayment.username,
-                    month: nextMonth,
-                    year: nextYear
-                }
-            });
-
-            if (!exists) {
-                // Generate Invoice Number
-                const yy = String(nextYear).slice(-2);
-                const mm = String(nextMonth + 1).padStart(2, '0');
-
-                const customer = await db.customer.findFirst({
-                    where: { username: currentPayment.username }
-                });
-                const custId = (customer?.customerId || 'CUST').replace(/\s+/g, '-');
-
-                // Get sequence
-                const count = await db.payment.count({
-                    where: { year: nextYear }
-                });
-                const seq = String(count + 1).padStart(6, '0');
-
-                const newInvoiceNumber = `INV/${yy}/${mm}/${custId}/${seq}`;
-
-                // Ensure unique invoice number just in case
-                // If it conflicts, Prisma throws. We might need retry logic or better generation.
-                // For now, accept risk or use timestamp component.
-
-                await db.payment.create({
-                    data: {
-                        date: new Date(),
-                        status: 'pending',
-                        invoiceNumber: newInvoiceNumber,
-                        username: currentPayment.username,
-                        amount: currentPayment.amount, // Carry over amount
-                        month: nextMonth,
-                        year: nextYear,
-                        ownerId: currentPayment.ownerId || user.id,
-                        notes: `Tagihan bulan ${nextMonth + 1}/${nextYear} (Auto-generated from postponement)`
-                    }
-                });
-            }
-        }
+        // Tunda bayar: tagihan TETAP ada dengan nomor & nominal yang sama (masih utang),
+        // hanya dikecualikan dari isolir otomatis. Tidak ada lagi penyalinan ke bulan depan.
 
         return NextResponse.json({ success: true, payment: updatedPayment });
     } catch (error) {
         console.error('Update Error:', error);
-        return NextResponse.json({ error: 'Failed to update payment: ' + error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Failed to update payment' }, { status: 500 });
     }
 }

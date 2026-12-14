@@ -2,7 +2,7 @@
 
 import { Users, Wifi, WifiOff } from 'lucide-react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import StatCard from './StatCard';
 

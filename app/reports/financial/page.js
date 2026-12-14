@@ -1,8 +1,9 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, ArrowLeft, Printer, Download, Calendar, TrendingUp, AlertCircle, FileText } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -27,7 +28,7 @@ export default function FinancialReportPage() {
 
     const fetchAppSettings = async () => {
         try {
-            const res = await fetch('/api/app-settings');
+            const res = await cachedFetch('/api/app-settings');
             if (res.ok) {
                 setAppSettings(await res.json());
             }
@@ -113,7 +114,7 @@ export default function FinancialReportPage() {
                 </select>
                 <button
                     onClick={handlePrint}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
                     <Printer size={16} />
                     <span>{t('billing.reports.printReport')}</span>
@@ -122,7 +123,7 @@ export default function FinancialReportPage() {
 
             {/* Mobile Controls Section (Visible only on mobile) */}
             <div className="flex flex-wrap items-center gap-2 p-4 bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-xl border border-white/20 dark:border-white/5 md:hidden mb-6 print:hidden">
-                <div className="w-full text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
+                <div className="w-full text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
                     {t('common.actions') || 'Aksi Cepat'}
                 </div>
                 <div className="grid grid-cols-2 gap-2 w-full mb-2">
@@ -159,7 +160,7 @@ export default function FinancialReportPage() {
                 <div className="flex justify-between items-start border-b-2 border-black pb-4">
                     <div className="flex items-center gap-6">
                         {appSettings.logoUrl && (
-                            <img 
+                            <img loading="lazy" decoding="async" 
                                 src={appSettings.logoUrl} 
                                 alt="Logo" 
                                 className="h-20 w-auto object-contain print:!grayscale-0" 
@@ -176,7 +177,7 @@ export default function FinancialReportPage() {
                     </div>
                     <div className="text-right font-serif">
                         <div className="text-sm font-bold uppercase">{months[selectedMonth]} {selectedYear}</div>
-                        <div className="text-[10px] text-gray-600 space-y-0.5 mt-1 text-black">
+                        <div className="text-xs text-gray-600 space-y-0.5 mt-1 text-black">
                             <p>{data?.isAgentView ? (resolvedLanguage === 'id' ? 'STATUS: DRAFT' : 'STATUS: DRAFT') : t('billing.reports.statusFinal')}</p>
                             <p>{t('common.date')}: {new Date().toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-GB')}</p>
                             {data?.isAgentView && <p>{resolvedLanguage === 'id' ? 'AGEN' : 'AGENT'}: {data.ownerName}</p>}
@@ -194,25 +195,25 @@ export default function FinancialReportPage() {
                     {/* Summary Row */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 print:grid-cols-4 print:gap-0 print:border-t print:border-l print:border-black">
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl p-3 rounded-lg shadow border border-white/20 dark:border-white/5 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
-                            <p className="text-[10px] font-medium text-gray-500 uppercase print:text-black print:font-bold">
+                            <p className="text-xs font-medium text-gray-500 uppercase print:text-black print:font-bold">
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'TOTAL PENAGIHAN' : 'TOTAL BILLING') : t('billing.reports.revenue')}
                             </p>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 print:text-black">{formatCurrency(data.summary.totalRevenue)}</h3>
                         </div>
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl p-3 rounded-lg shadow border border-white/20 dark:border-white/5 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
-                            <p className="text-[10px] font-medium text-gray-500 uppercase print:text-black print:font-bold">{t('billing.reports.unpaid')}</p>
+                            <p className="text-xs font-medium text-gray-500 uppercase print:text-black print:font-bold">{t('billing.reports.unpaid')}</p>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 print:text-black">{formatCurrency(data.summary.totalUnpaid)}</h3>
                         </div>
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl p-3 rounded-lg shadow border border-white/20 dark:border-white/5 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
-                            <p className="text-[10px] font-medium text-gray-500 uppercase print:text-black print:font-bold">
+                            <p className="text-xs font-medium text-gray-500 uppercase print:text-black print:font-bold">
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'STATUS LAPORAN' : 'REPORT STATUS') : t('billing.reports.expenses')}
                             </p>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200 print:text-black">
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'DRAFT' : 'DRAFT') : formatCurrency(data.summary.totalCommissions)}
                             </h3>
                         </div>
-                        <div className="bg-accent/10 dark:bg-accent/20 backdrop-blur-xl p-3 rounded-lg shadow border border-accent/20 dark:border-accent/10 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
-                            <p className="text-[10px] font-medium text-gray-700 dark:text-gray-300 uppercase print:text-black print:font-bold">
+                        <div className="bg-primary/10 dark:bg-primary/20 backdrop-blur-xl p-3 rounded-lg shadow border border-primary/20 dark:border-primary/10 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
+                            <p className="text-xs font-medium text-gray-700 dark:text-gray-300 uppercase print:text-black print:font-bold">
                                 {data.isAgentView ? (resolvedLanguage === 'id' ? 'PENDAPATAN SAYA' : 'MY EARNINGS') : t('billing.reports.netIncome')}
                             </p>
                             <h3 className="text-lg text-gray-900 dark:text-white print:text-black" style={{ fontWeight: '700' }}>{formatCurrency(data.summary.netIncome)}</h3>
@@ -265,7 +266,7 @@ export default function FinancialReportPage() {
                                 </span>
                             </div>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full text-xs print:text-[10px]">
+                                <table className="min-w-full text-xs print:text-xs">
                                     <thead className="bg-black/5 dark:bg-white/5">
                                         <tr>
                                             <th className="px-3 py-2 text-left text-gray-500">{t('billing.reports.no')}</th>
@@ -310,7 +311,7 @@ export default function FinancialReportPage() {
                                 </span>
                             </div>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full text-xs print:text-[10px]">
+                                <table className="min-w-full text-xs print:text-xs">
                                     <thead className="bg-black/5 dark:bg-white/5">
                                         <tr>
                                             <th className="px-3 py-2 text-left text-gray-500">{t('billing.reports.no')}</th>

@@ -1,5 +1,7 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
+import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
  * DASHBOARD PELANGGAN (components/dashboard/CustomerDashboard.js)
@@ -8,14 +10,14 @@
  * Fitur yang tersedia di halaman ini:
  * 1. Status Koneksi & Pemakaian Kuota Bulan Ini (Download / Upload).
  * 2. Informasi Tagihan & Pembayaran Online (Midtrans).
- * 3. Pengaturan Nama (SSID) & Sandi Wi-Fi secara mandiri melalui GenieACS.
+ * 3. Pengaturan Nama (SSID) & Sandi Wi-Fi secara mandiri melalui Buroq ACS.
  * 4. Layanan Pengaduan / Tiket Bantuan beserta Obrolan (Chat) langsung.
  * ============================================================================
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { Wifi, RefreshCw, CreditCard, Activity, AlertCircle, CheckCircle, LogOut, Signal, Lock, X, Router, MessageSquare, Send, Plus, ChevronRight } from 'lucide-react';
+import { motion } from '@/lib/motion';
+import { Wifi, RefreshCw, CreditCard, Activity, AlertCircle, CheckCircle, LogOut, Signal, Lock, X, Router, MessageSquare, Send, Plus, ChevronRight, Smartphone, Download } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRouter } from 'next/navigation';
 
@@ -35,7 +37,7 @@ export default function CustomerDashboard() {
     const [refreshing, setRefreshing] = useState(false);
     const [bgUrl, setBgUrl] = useState(null);
 
-    // GenieACS State
+    // Buroq ACS State
     const [acsDevice, setAcsDevice] = useState(null);
     const [wifiModal, setWifiModal] = useState(false);
     const [wifiForm, setWifiForm] = useState({ ssid: '', password: '' });
@@ -56,23 +58,31 @@ export default function CustomerDashboard() {
     const fetchStats = async () => {
         try {
             setLoading(true);
-            const res = await fetch('/api/customer/stats');
+            const [res] = await Promise.all([
+                fetch('/api/customer/stats'),
+                fetchTickets()
+            ]);
 
+            let hasEmbeddedDevice = false;
             if (res.ok) {
                 const data = await res.json();
                 setStats(data);
+                if (data.device) {
+                    hasEmbeddedDevice = true;
+                    setAcsDevice(data.device);
+                    setWifiForm(prev => ({ ...prev, ssid: data.device.ssid !== '-' ? data.device.ssid : prev.ssid }));
+                }
             }
 
-            // Fetch Support Tickets
-            fetchTickets();
-
-            // Also fetch GenieACS Device
-            const acsRes = await fetch('/api/genieacs/devices'); // Backend handles filtering for customer
-            if (acsRes.ok) {
-                const devices = await acsRes.json();
-                if (devices.length > 0) {
-                    setAcsDevice(devices[0]);
-                    setWifiForm({ ssid: devices[0].ssid || '', password: '' });
+            // Fallback ke Buroq ACS endpoint hanya jika belum termuat dari stats
+            if (!hasEmbeddedDevice) {
+                const acsRes = await fetch('/api/genieacs/devices');
+                if (acsRes.ok) {
+                    const devices = await acsRes.json();
+                    if (devices.length > 0) {
+                        setAcsDevice(devices[0]);
+                        setWifiForm({ ssid: devices[0].ssid || '', password: '' });
+                    }
                 }
             }
         } catch (error) {
@@ -137,10 +147,10 @@ export default function CustomerDashboard() {
                 fetchTickets();
             } else {
                 const data = await res.json();
-                alert('Gagal membuat tiket: ' + data.error);
+                notify('Gagal membuat tiket: ' + data.error);
             }
         } catch {
-            alert('Kesalahan jaringan.');
+            notify('Kesalahan jaringan.');
         }
     };
 
@@ -169,7 +179,7 @@ export default function CustomerDashboard() {
         fetchStats();
 
         // Fetch Theme Settings
-        fetch('/api/app-settings')
+        cachedFetch('/api/app-settings')
             .then(res => res.json())
             .then(data => {
                 if (data.dashboardBgUrl) {
@@ -180,11 +190,19 @@ export default function CustomerDashboard() {
     }, []);
 
     useEffect(() => {
-        // Auto-refresh interval (stats only to save bandwidth on ACS)
+        // Auto-refresh interval (pause when tab is in background to save CPU & bandwidth)
         const interval = setInterval(() => {
-            fetch('/api/customer/stats').then(res => res.ok && res.json()).then(data => setStats(prev => ({ ...prev, ...data })));
+            if (document.hidden) return;
+            fetch('/api/customer/stats')
+                .then(res => res.ok && res.json())
+                .then(data => {
+                    if (!data) return;
+                    setStats(prev => ({ ...prev, ...data }));
+                    if (data.device) setAcsDevice(data.device);
+                })
+                .catch(() => {});
             fetchTickets();
-        }, 8000);
+        }, 10000);
 
         return () => clearInterval(interval);
     }, []);
@@ -196,7 +214,7 @@ export default function CustomerDashboard() {
 
     const handleLogout = async () => {
         try {
-            await fetch('/api/auth/logout', { method: 'POST' });
+            invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
             router.push('/login');
             router.refresh(); // Ensure layout updates
         } catch (error) {
@@ -223,12 +241,12 @@ export default function CustomerDashboard() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to update Wi-Fi');
 
-            alert(t('customerDashboard.wifiSuccess'));
+            notify(t('customerDashboard.wifiSuccess'));
             setWifiModal(false);
             setWifiForm(prev => ({ ...prev, password: '' })); // Clear password
             fetchStats(); // Refresh to see changes eventually
         } catch (error) {
-            alert('Error: ' + error.message);
+            notify('Error: ' + error.message);
         } finally {
             setWifiLoading(false);
         }
@@ -277,10 +295,10 @@ export default function CustomerDashboard() {
             {/* Premium Header with Banner & Overlapping Avatar */}
             <motion.div variants={itemVariants} className="relative mb-12 sm:mb-14 w-screen left-1/2 -translate-x-1/2 -mt-20 md:-mt-24">
                 {/* Banner Area - Sharp Corners & Seamless Deep Curve */}
-                <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+                <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none bg-gradient-to-r from-brand-700 via-brand-800 to-brand-950">
                     {bgUrl && (
                         <>
-                            <img 
+                            <img loading="lazy" decoding="async" 
                                 src={bgUrl} 
                                 alt="Banner" 
                                 className="w-full h-full object-cover scale-110"
@@ -314,7 +332,7 @@ export default function CustomerDashboard() {
                     <div className="relative group">
                         <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full border-[5px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center overflow-hidden transition-transform duration-500">
                             {stats.avatar ? (
-                                <img src={stats.avatar} alt={cleanName} className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={stats.avatar} alt={cleanName} className="w-full h-full object-cover" />
                             ) : (
                                 <span className="text-4xl sm:text-6xl font-black text-white uppercase drop-shadow-md">
                                     {cleanName.charAt(0)}
@@ -332,10 +350,10 @@ export default function CustomerDashboard() {
                             {cleanName}
                         </h1>
                         <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
-                            <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                            <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
                                 {t('customerDashboard.customerRole') || 'PELANGGAN'}
                             </span>
-                            <span className="text-[10px] sm:text-xs text-gray-500 font-medium">
+                            <span className="text-xs sm:text-xs text-gray-500 font-medium">
                                 IP: {stats.session.ipAddress || '-'} • {stats.profileName || 'Paket'} ({new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(stats.profilePrice || 0)})
                             </span>
                         </div>
@@ -448,7 +466,7 @@ export default function CustomerDashboard() {
                                                 stats.billing?.invoice;
 
                                             if (!targetInvoiceNumber || targetInvoiceNumber === '-') {
-                                                alert('Nomor tagihan tidak valid untuk diproses.');
+                                                notify('Nomor tagihan tidak valid untuk diproses.');
                                                 return;
                                             }
 
@@ -466,15 +484,15 @@ export default function CustomerDashboard() {
                                                 if (data.redirect_url) {
                                                     window.location.href = data.redirect_url; // Redirect to Midtrans
                                                 } else {
-                                                    alert('Gagal mendapatkan link pembayaran.');
+                                                    notify('Gagal mendapatkan link pembayaran.');
                                                 }
                                             } else {
                                                 const err = await res.json().catch(() => ({}));
-                                                alert('Gagal memproses pembayaran: ' + (err.error || 'Unknown error'));
+                                                notify('Gagal memproses pembayaran: ' + (err.error || 'Unknown error'));
                                             }
                                         } catch (e) {
                                             console.error('Midtrans payment error:', e);
-                                            alert('Terjadi kesalahan koneksi saat memproses pembayaran.');
+                                            notify('Terjadi kesalahan koneksi saat memproses pembayaran.');
                                         } finally {
                                             const btn = document.getElementById('pay-btn');
                                             if (btn) { btn.disabled = false; btn.innerText = t('customerDashboard.payNow') || 'Bayar Sekarang'; }
@@ -493,7 +511,7 @@ export default function CustomerDashboard() {
                     </div>
                 </motion.div>
 
-                {/* Wi-Fi Management (GenieACS) */}
+                {/* Wi-Fi Management (Buroq ACS) */}
                 <motion.div variants={itemVariants} className="md:col-span-2 bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-6 border border-indigo-100 dark:border-gray-700 shadow-xl relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-8 opacity-10">
                         <Wifi size={120} className="text-indigo-600 dark:text-indigo-400" />
@@ -512,22 +530,48 @@ export default function CustomerDashboard() {
 
                         {acsDevice ? (
                             <div className="flex flex-col items-center md:items-end gap-3 w-full md:w-auto">
-                                <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-indigo-100 dark:border-gray-600 min-w-[200px]">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <Wifi size={14} className="text-gray-500" />
-                                        <span className="text-xs text-gray-500 uppercase tracking-wider">SSID (Nama Wi-Fi)</span>
+                                <div className="flex flex-wrap items-center gap-2 w-full justify-center md:justify-end">
+                                    <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-indigo-100 dark:border-gray-600 min-w-[170px]">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <Wifi size={14} className="text-indigo-500" />
+                                            <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerDashboard.ssidLabel')}</span>
+                                        </div>
+                                        <p className="font-bold text-indigo-900 dark:text-indigo-100 text-base truncate">
+                                            {acsDevice.ssid || '-'}
+                                        </p>
                                     </div>
-                                    <p className="font-bold text-indigo-900 dark:text-indigo-100 text-lg truncate">
-                                        {acsDevice.ssid || '-'}
-                                    </p>
+
+                                    {acsDevice.rx_power && acsDevice.rx_power !== '-' && (
+                                        <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-emerald-100 dark:border-gray-600 min-w-[130px]">
+                                            <div className="flex items-center gap-1.5 mb-1">
+                                                <Signal size={14} className="text-emerald-500" />
+                                                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.opticalSignal')}</span>
+                                            </div>
+                                            <p className="font-bold text-emerald-700 dark:text-emerald-300 text-base">
+                                                {acsDevice.rx_power} dBm
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {acsDevice.temp && acsDevice.temp !== '-' && (
+                                        <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-amber-100 dark:border-gray-600 min-w-[100px]">
+                                            <div className="flex items-center gap-1.5 mb-1">
+                                                <Activity size={14} className="text-amber-500" />
+                                                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.modemTemp')}</span>
+                                            </div>
+                                            <p className="font-bold text-amber-700 dark:text-amber-300 text-base">
+                                                {acsDevice.temp}°C
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <button
                                     onClick={() => setWifiModal(true)}
-                                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium shadow-lg shadow-indigo-500/30 transition-all flex items-center gap-2 w-full md:w-auto justify-center"
+                                    className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl font-bold shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-2 w-full md:w-auto justify-center text-sm"
                                 >
-                                    <Lock size={18} />
-                                    {t('customerDashboard.changeWifi')}
+                                    <Lock size={16} />
+                                    {t('customerDashboard.changeWifi') || 'Ganti Sandi Wi-Fi'}
                                 </button>
                             </div>
                         ) : (
@@ -539,6 +583,37 @@ export default function CustomerDashboard() {
                     </div>
                 </motion.div>
 
+                {/* Download Mobile App Banner */}
+                <motion.div variants={itemVariants} className="md:col-span-2 relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-800 p-6 sm:p-8 text-white shadow-xl shadow-indigo-500/20">
+                    <div className="absolute -right-8 -bottom-8 opacity-10 pointer-events-none">
+                        <Smartphone size={220} />
+                    </div>
+                    <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3.5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 text-white shrink-0">
+                                <Smartphone size={32} />
+                            </div>
+                            <div>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold tracking-wider uppercase mb-1">
+                                    {t('apk.badge')}
+                                </div>
+                                <h3 className="text-xl font-bold tracking-tight">{t('apk.customerBannerTitle')}</h3>
+                                <p className="text-sm text-indigo-100 max-w-md mt-0.5">
+                                    {t('apk.customerBannerDesc')}
+                                </p>
+                            </div>
+                        </div>
+                        <a
+                            href="/portal-app.apk"
+                            download="portal-app.apk"
+                            className="inline-flex items-center justify-center gap-2.5 px-6 py-3 bg-white text-indigo-700 hover:bg-indigo-50 font-bold rounded-2xl shadow-lg shadow-black/10 transition-all hover:scale-[1.02] active:scale-[0.98] text-sm shrink-0 w-full sm:w-auto"
+                        >
+                            <Download size={18} className="text-indigo-600" />
+                            <span>{t('apk.downloadAppBtn')}</span>
+                        </a>
+                    </div>
+                </motion.div>
+
                 {/* Support Tickets Section */}
                 <motion.div variants={itemVariants} className="md:col-span-2 bg-white/90 dark:bg-white/[0.04] backdrop-blur-xl rounded-3xl p-8 border border-black/5 dark:border-white/10 shadow-lg dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.1)]">
                     <div className="flex items-center justify-between mb-6">
@@ -547,8 +622,8 @@ export default function CustomerDashboard() {
                                 <MessageSquare className="text-red-600 dark:text-red-400" size={24} />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold text-gray-800 dark:text-white">Tiket Bantuan & Komplain</h2>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Hubungi teknisi (masalah teknis) atau agen (masalah tagihan)</p>
+                                <h2 className="text-xl font-semibold text-gray-800 dark:text-white">{t('customerTickets.sectionTitle')}</h2>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">{t('customerTickets.sectionDesc')}</p>
                             </div>
                         </div>
                         <button
@@ -556,14 +631,14 @@ export default function CustomerDashboard() {
                             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 transition-all"
                         >
                             <Plus size={14} />
-                            Buat Aduan
+                            {t('customerTickets.createBtn')}
                         </button>
                     </div>
 
                     <div className="divide-y divide-gray-100 dark:divide-gray-700/50">
                         {tickets.length === 0 ? (
                             <div className="p-8 text-center text-gray-400 text-sm italic">
-                                Belum ada riwayat pengaduan.
+                                {t('customerTickets.empty')}
                             </div>
                         ) : (
                             tickets.map(ticket => (
@@ -578,7 +653,7 @@ export default function CustomerDashboard() {
                                     <div className="text-left space-y-1 pr-4">
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-mono font-bold text-gray-400">{ticket.ticketId}</span>
-                                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                                                 ticket.category === 'teknis' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
                                             }`}>
                                                 {ticket.category}
@@ -592,7 +667,7 @@ export default function CustomerDashboard() {
                                             ticket.status === 'in_progress' ? 'bg-amber-100 text-amber-700' :
                                             'bg-emerald-100 text-emerald-700'
                                         }`}>
-                                            {ticket.status === 'open' ? 'Baru' : ticket.status === 'in_progress' ? 'Diproses' : 'Selesai'}
+                                            {ticket.status === 'open' ? t('customerTickets.statusOpen') : ticket.status === 'in_progress' ? t('customerTickets.statusInProgress') : t('customerTickets.statusClosed')}
                                         </span>
                                         <ChevronRight size={16} className="text-gray-400" />
                                     </div>
@@ -606,7 +681,7 @@ export default function CustomerDashboard() {
 
             {/* Wi-Fi Edit Modal */}
             {wifiModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
                         <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-white">{t('customerDashboard.editWifiTitle')}</h3>
@@ -638,7 +713,7 @@ export default function CustomerDashboard() {
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('customerDashboard.newPasswordLabel')}</label>
                                 <input
                                     type="text"
-                                    placeholder="Kosongkan jika tidak ingin mengubah"
+                                    placeholder={t('appSettings.leaveBlankToKeep')}
                                     value={wifiForm.password}
                                     onChange={e => setWifiForm({ ...wifiForm, password: e.target.value })}
                                     className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
@@ -670,10 +745,10 @@ export default function CustomerDashboard() {
 
             {/* Create Ticket Modal */}
             {createModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
                         <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Buat Aduan / Komplain</h3>
+                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">{t('customerTickets.modalCreateTitle')}</h3>
                             <button onClick={() => setCreateModal(false)} className="text-gray-400 hover:text-gray-600">
                                 <X size={20} />
                             </button>
@@ -681,23 +756,23 @@ export default function CustomerDashboard() {
 
                         <form onSubmit={handleCreateTicket} className="p-6 space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Kategori Masalah</label>
+                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">{t('customerTickets.categoryLabel')}</label>
                                 <select
                                     value={newTicket.category}
                                     onChange={e => setNewTicket({ ...newTicket, category: e.target.value })}
                                     className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white"
                                 >
-                                    <option value="teknis">Masalah Teknis (Router, Kabel, Loss internet)</option>
-                                    <option value="tagihan">Masalah Tagihan / Pembayaran (Billing)</option>
-                                    <option value="umum">Lainnya (Umum)</option>
+                                    <option value="teknis">{t('customerTickets.catTech')}</option>
+                                    <option value="tagihan">{t('customerTickets.catBilling')}</option>
+                                    <option value="umum">{t('customerTickets.catGeneral')}</option>
                                 </select>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Subjek Masalah</label>
+                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">{t('customerTickets.subjectLabel')}</label>
                                 <input
                                     type="text"
-                                    placeholder="Contoh: Lampu Router Merah, Internet Lambat..."
+                                    placeholder={t('customerTickets.subjectPlaceholder')}
                                     value={newTicket.title}
                                     onChange={e => setNewTicket({ ...newTicket, title: e.target.value })}
                                     className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white"
@@ -706,10 +781,10 @@ export default function CustomerDashboard() {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Penjelasan Singkat</label>
+                                <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">{t('customerTickets.descLabel')}</label>
                                 <textarea
                                     rows={4}
-                                    placeholder="Tulis kronologi atau kendala secara detail..."
+                                    placeholder={t('customerTickets.descPlaceholder')}
                                     value={newTicket.description}
                                     onChange={e => setNewTicket({ ...newTicket, description: e.target.value })}
                                     className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white"
@@ -723,13 +798,13 @@ export default function CustomerDashboard() {
                                     onClick={() => setCreateModal(false)}
                                     className="flex-1 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl font-medium"
                                 >
-                                    Batal
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium"
                                 >
-                                    Kirim Aduan
+                                    {t('customerTickets.submitBtn')}
                                 </button>
                             </div>
                         </form>
@@ -739,19 +814,19 @@ export default function CustomerDashboard() {
 
             {/* Chat Modal */}
             {chatModal && selectedTicket && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col h-[550px]">
                         {/* Header */}
                         <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
                             <div>
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-mono font-bold text-gray-400">{selectedTicket.ticketId}</span>
-                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded capitalize ${
+                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded capitalize ${
                                         selectedTicket.status === 'open' ? 'bg-blue-100 text-blue-700' :
                                         selectedTicket.status === 'in_progress' ? 'bg-amber-100 text-amber-700' :
                                         'bg-emerald-100 text-emerald-700'
                                     }`}>
-                                        {selectedTicket.status === 'open' ? 'Baru' : selectedTicket.status === 'in_progress' ? 'Diproses' : 'Selesai'}
+                                        {selectedTicket.status === 'open' ? t('customerTickets.statusOpen') : selectedTicket.status === 'in_progress' ? t('customerTickets.statusInProgress') : t('customerTickets.statusClosed')}
                                     </span>
                                 </div>
                                 <h3 className="font-bold text-sm text-gray-800 dark:text-white truncate max-w-[280px]">{selectedTicket.title}</h3>
@@ -760,7 +835,7 @@ export default function CustomerDashboard() {
                                 {selectedTicket.status !== 'closed' && selectedTicket.status !== 'resolved' && (
                                     <button
                                         onClick={async () => {
-                                            if (confirm('Apakah Anda yakin ingin menyelesaikan/menutup tiket ini?')) {
+                                            if (await confirmDialog(t('customerTickets.closeConfirm'))) {
                                                 try {
                                                     const res = await fetch(`/api/tickets/${selectedTicket.id}`, {
                                                         method: 'PATCH',
@@ -777,9 +852,9 @@ export default function CustomerDashboard() {
                                                 }
                                             }
                                         }}
-                                        className="text-[10px] px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:hover:bg-red-950/40 dark:text-red-300 font-bold rounded-lg transition-colors border border-red-100 dark:border-red-900/50"
+                                        className="text-xs px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:hover:bg-red-950/40 dark:text-red-300 font-bold rounded-lg transition-colors border border-red-100 dark:border-red-900/50"
                                     >
-                                        Tutup Tiket
+                                        {t('customerTickets.closeTicketBtn')}
                                     </button>
                                 )}
                                 <button onClick={() => setChatModal(false)} className="text-gray-400 hover:text-gray-600">
@@ -789,23 +864,23 @@ export default function CustomerDashboard() {
                         </div>
 
                         {/* Description banner */}
-                        <div className="bg-amber-50/50 dark:bg-amber-950/10 border-b border-amber-100/50 dark:border-amber-950/20 px-4 py-2 text-[10px] text-amber-800 dark:text-amber-300">
-                            <span className="font-bold">Deskripsi:</span> {selectedTicket.description}
+                        <div className="bg-amber-50/50 dark:bg-amber-950/10 border-b border-amber-100/50 dark:border-amber-950/20 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
+                            <span className="font-bold">{t('customerTickets.descPrefix')}</span> {selectedTicket.description}
                         </div>
 
                         {/* Messages Area */}
                         <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50/50 dark:bg-gray-900/30">
                             {chatLoading ? (
-                                <div className="text-center text-xs text-gray-400 pt-8">Memuat obrolan...</div>
+                                <div className="text-center text-xs text-gray-400 pt-8">{t('customerTickets.loadingChat')}</div>
                             ) : messages.length === 0 ? (
-                                <div className="text-center text-xs text-gray-400 pt-8">Mulai obrolan baru dengan staf di bawah.</div>
+                                <div className="text-center text-xs text-gray-400 pt-8">{t('customerTickets.emptyChat')}</div>
                             ) : (
                                 messages.map(msg => {
                                     const isMe = msg.senderType === 'customer';
                                     const isSupervisor = msg.senderType === 'admin';
                                     return (
                                         <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                            <span className="text-[8px] text-gray-400 mb-0.5">
+                                            <span className="text-xs text-gray-400 mb-0.5">
                                                 {msg.senderName} {isSupervisor && '(Supervisor)'}
                                             </span>
                                             <div className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-xs shadow-sm ${
@@ -829,7 +904,7 @@ export default function CustomerDashboard() {
                             <form onSubmit={handleSendMessage} className="p-3 border-t border-gray-100 dark:border-gray-700 flex gap-2">
                                 <input
                                     type="text"
-                                    placeholder="Tulis balasan Anda..."
+                                    placeholder={t('customerTickets.replyPlaceholder')}
                                     value={replyText}
                                     onChange={e => setReplyText(e.target.value)}
                                     className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-xs focus:outline-none"
@@ -843,7 +918,7 @@ export default function CustomerDashboard() {
                             </form>
                         ) : (
                             <div className="p-3 bg-gray-50 dark:bg-gray-900 border-t text-center text-xs text-gray-400 italic">
-                                Tiket ini telah ditutup / terselesaikan.
+                                {t('customerTickets.ticketClosedInfo')}
                             </div>
                         )}
                     </div>

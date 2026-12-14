@@ -5,25 +5,31 @@ import { getConfig, getUserConnectionId } from '@/lib/config';
 import db from '@/lib/db';
 
 const MAX_HISTORY_DAYS = 3;
-const SAMPLE_INTERVAL = 5 * 60 * 1000; // 5 minutes
+const SAMPLE_INTERVAL = 5 * 60 * 1000;
 
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (user.role === 'customer') {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
 
         const config = await getConfig();
         const connectionId = getUserConnectionId(user, config);
+        if (!connectionId && user.role !== 'superadmin') {
+            return NextResponse.json({ current: 0, history: [] });
+        }
+
+        const metricType = connectionId ? `cpu:${connectionId}` : 'cpu';
         const client = await getMikrotikClient(connectionId);
 
-        // Fetch system resources
         const resources = await client.write('/system/resource/print');
         const resource = resources[0] || {};
         const cpuLoad = parseInt(resource['cpu-load'] || 0);
 
-        // Get latest metric to check interval
         const lastMetric = await db.systemMetric.findFirst({
-            where: { type: 'cpu' },
+            where: { type: metricType },
             orderBy: { timestamp: 'desc' }
         });
 
@@ -32,25 +38,23 @@ export async function GET(request) {
         if (shouldAddNew) {
             await db.systemMetric.create({
                 data: {
-                    type: 'cpu',
+                    type: metricType,
                     value: cpuLoad,
                     timestamp: new Date()
                 }
             });
 
-            // Prune old data
             const cutoff = new Date(Date.now() - (MAX_HISTORY_DAYS * 24 * 60 * 60 * 1000));
             await db.systemMetric.deleteMany({
                 where: {
-                    type: 'cpu',
+                    type: metricType,
                     timestamp: { lt: cutoff }
                 }
             });
         }
 
-        // Return history
         const history = await db.systemMetric.findMany({
-            where: { type: 'cpu' },
+            where: { type: metricType },
             orderBy: { timestamp: 'asc' }
         });
 
@@ -72,11 +76,9 @@ export async function GET(request) {
     } catch (error) {
         console.error('CPU API error:', error);
         return NextResponse.json({
-            error: error.message,
+            error: 'Gagal memuat metrik CPU router',
             current: 0,
             history: []
         }, { status: 500 });
     }
 }
-
-

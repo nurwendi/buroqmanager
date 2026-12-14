@@ -1,5 +1,6 @@
 'use client';
 
+import { invalidateCachedFetch } from '@/lib/cached-fetch';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -38,7 +39,7 @@ export default function SessionTimeoutHandler() {
 
         const logout = async () => {
             try {
-                await fetch('/api/auth/logout', { method: 'POST' });
+                invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
                 router.push('/login?timeout=true');
             } catch (error) {
                 console.error('Logout failed', error);

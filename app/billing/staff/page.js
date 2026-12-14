@@ -1,10 +1,17 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { motion } from 'framer-motion';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { motion } from '@/lib/motion';
+import dynamic from 'next/dynamic';
+
+// Grafik dimuat terpisah (recharts besar) agar halaman & dashboard staf tampil lebih cepat
+const StaffPerformanceChart = dynamic(() => import('@/components/billing/StaffPerformanceChart'), {
+    ssr: false,
+    loading: () => <div className="h-full w-full rounded-xl bg-muted animate-pulse" />,
+});
 
 import HeaderBanner from '@/components/HeaderBanner';
 
@@ -22,7 +29,7 @@ export default function StaffBillingPage() {
 
     useEffect(() => {
         // Fetch User Info
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
                 setUser({
@@ -130,7 +137,7 @@ export default function StaffBillingPage() {
     return (
         <div className="space-y-8 pb-12">
             {/* Global Header Banner */}
-            <HeaderBanner
+            <HeaderBanner showActionsOnMobile
                 title={t('billing.staffDashboardTitle')}
                 description="Dashboard penagihan staf dan monitoring performa koleksi komisi."
             >
@@ -157,7 +164,7 @@ export default function StaffBillingPage() {
                     <div className="relative group">
                         <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-[6px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center overflow-hidden transition-all duration-500">
                             {user.avatar ? (
-                                <img src={user.avatar} alt={user.name} className="w-full h-full object-cover rounded-full" />
+                                <img loading="lazy" decoding="async" src={user.avatar} alt={user.name} className="w-full h-full object-cover rounded-full" />
                             ) : (
                                 <span className="text-5xl sm:text-7xl font-bold text-white uppercase drop-shadow-lg">
                                     {user.name ? user.name.charAt(0) : 'S'}
@@ -167,7 +174,7 @@ export default function StaffBillingPage() {
                     </div>
 
                     <div className="mt-4 text-center">
-                        <h1 className="text-[10px] sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
+                        <h1 className="text-xs sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
                             {t('billing.staffDashboardTitle')}
                         </h1>
                         <h2 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
@@ -178,8 +185,8 @@ export default function StaffBillingPage() {
                             !
                         </h2>
                         <div className="mt-2 flex items-center justify-center gap-2">
-                           <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
-                              {user.role}
+                           <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                              {({ technician: 'Teknisi', staff: 'Teknisi', agent: 'Teknisi', editor: 'Editor' })[user.role] || user.role}
                            </span>
                         </div>
                     </div>
@@ -291,46 +298,11 @@ export default function StaffBillingPage() {
                 </div>
 
                 <div className="h-80 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                            data={yearlyStats}
-                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                        >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                            <XAxis
-                                dataKey="name"
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: '#6B7280', fontSize: 12 }}
-                                dy={10}
-                            />
-                            <YAxis
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: '#6B7280', fontSize: 12 }}
-                                tickFormatter={(value) => `Rp${(value / 1000).toFixed(0)}k`}
-                            />
-                            <Tooltip
-                                formatter={(value) => formatCurrency(value)}
-                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                            />
-                            <Legend />
-                            <Bar
-                                dataKey="revenue"
-                                name={t('common.revenue')}
-                                fill="#3B82F6"
-                                radius={[4, 4, 0, 0]}
-                                barSize={20}
-                            />
-                            <Bar
-                                dataKey="commission"
-                                name={t('billing.commission')}
-                                fill="#10B981"
-                                radius={[4, 4, 0, 0]}
-                                barSize={20}
-                            />
-                        </BarChart>
-                    </ResponsiveContainer>
+                    <StaffPerformanceChart
+                        data={yearlyStats}
+                        formatCurrency={formatCurrency}
+                        labels={{ revenue: t('common.revenue'), commission: t('billing.commission') }}
+                    />
                 </div>
             </motion.div>
 

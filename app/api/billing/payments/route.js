@@ -2,67 +2,23 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { sendPaymentReceiptEmail } from '@/lib/email';
+import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
+import { nextInvoiceNumber } from '@/lib/invoice-number';
 
-// Helper to calculate commissions in a single query
+const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
+const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
+const FIELD_STAFF_ROLES = ['staff', 'agent', 'partner', 'technician'];
+
 async function calculateCommissions(amount, username, ownerId = null) {
-    const commissionsData = [];
-
-    const where = { username };
-    if (ownerId) {
-        where.ownerId = ownerId;
-    }
-
     const customer = await db.customer.findFirst({
-        where,
+        where: { username, ...(ownerId ? { ownerId } : {}) },
         include: {
-            agent: { select: { id: true, username: true, role: true, isAgent: true, agentRate: true } },
-            technician: { select: { id: true, username: true, role: true, isTechnician: true, technicianRate: true } }
+            agent: { select: COMMISSION_USER_SELECT },
+            technician: { select: COMMISSION_USER_SELECT }
         }
     });
-
-    if (customer) {
-        const agent = customer.agent;
-        const technician = customer.technician;
-
-        // If the same staff member is assigned as both Sales (agent) and Technician (unified staff)
-        if (agent && technician && agent.id === technician.id) {
-            const unifiedRate = agent.agentRate > 0 ? agent.agentRate : (technician.technicianRate || 0);
-            if ((agent.isAgent || agent.isTechnician || agent.role === 'staff') && unifiedRate > 0) {
-                const commissionAmount = (amount * unifiedRate) / 100;
-                commissionsData.push({
-                    userId: agent.id,
-                    username: agent.username,
-                    role: 'agent',
-                    rate: unifiedRate,
-                    amount: commissionAmount
-                });
-            }
-        } else {
-            if (agent && (agent.isAgent || agent.role === 'staff') && agent.agentRate > 0) {
-                const commissionAmount = (amount * agent.agentRate) / 100;
-                commissionsData.push({
-                    userId: agent.id,
-                    username: agent.username,
-                    role: 'agent',
-                    rate: agent.agentRate,
-                    amount: commissionAmount
-                });
-            }
-
-            if (technician && (technician.isTechnician || technician.role === 'staff') && technician.technicianRate > 0) {
-                const commissionAmount = (amount * technician.technicianRate) / 100;
-                commissionsData.push({
-                    userId: technician.id,
-                    username: technician.username,
-                    role: 'technician',
-                    rate: technician.technicianRate,
-                    amount: commissionAmount
-                });
-            }
-        }
-    }
-
-    return commissionsData;
+    if (!customer) return [];
+    return buildCommissions(amount, customer.agent, customer.technician);
 }
 
 export async function GET(request) {
@@ -77,6 +33,9 @@ export async function GET(request) {
     if (!user) {
         return unauthorizedResponse();
     }
+    if (!ALLOWED_PAYMENT_READ_ROLES.includes(user.role)) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     let where = {};
     if (status) where.status = status;
@@ -87,21 +46,19 @@ export async function GET(request) {
         where.year = parseInt(yearParam);
     }
 
-    // Filter based on role
     if (user.role === 'customer') {
         const pppoeUser = user.pppoeUsername || user.username;
         where.username = pppoeUser;
         if (user.ownerId) where.ownerId = user.ownerId;
     } else if (user.role !== 'superadmin') {
         const ownerId = user.role === 'admin' ? user.id : user.ownerId;
-        if (ownerId) where.ownerId = ownerId;
+        if (!ownerId) return NextResponse.json([]);
+        where.ownerId = ownerId;
 
-        const allowedUsernames = [];
-
-        // Fetch user's assigned customers (either as agent or technician)
-        if (['agent', 'technician', 'staff', 'editor'].includes(user.role)) {
+        if (FIELD_STAFF_ROLES.includes(user.role)) {
             const staffCusts = await db.customer.findMany({
                 where: {
+                    ownerId,
                     OR: [
                         { agentId: user.id },
                         { technicianId: user.id }
@@ -109,10 +66,7 @@ export async function GET(request) {
                 },
                 select: { username: true }
             });
-            allowedUsernames.push(...staffCusts.map(c => c.username));
-        }
-
-        if (['agent', 'technician', 'staff'].includes(user.role)) {
+            const allowedUsernames = staffCusts.map(c => c.username);
             if (allowedUsernames.length > 0) {
                 where.username = { in: allowedUsernames };
             } else {
@@ -121,8 +75,7 @@ export async function GET(request) {
         }
     }
 
-    if (username) {
-        // combine with existing filtered list if any
+    if (username && user.role !== 'customer') {
         if (where.username && where.username.in) {
             if (where.username.in.includes(username)) {
                 where.username = username;
@@ -136,7 +89,7 @@ export async function GET(request) {
 
     const queryOptions = {
         where,
-        include: { 
+        include: {
             commissions: {
                 include: {
                     user: {
@@ -149,7 +102,10 @@ export async function GET(request) {
     };
 
     if (limitParam && !isNaN(parseInt(limitParam))) {
-        queryOptions.take = parseInt(limitParam);
+        const parsedTake = parseInt(limitParam, 10);
+        if (parsedTake > 0) {
+            queryOptions.take = Math.min(parsedTake, 5000);
+        }
     }
 
     const payments = await db.payment.findMany(queryOptions);
@@ -171,7 +127,7 @@ export async function GET(request) {
             }
         })
         : [];
-    
+
     const customerObjMap = new Map();
     customers.forEach(c => {
         customerObjMap.set(c.username, c);
@@ -198,61 +154,48 @@ export async function GET(request) {
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        if (!user || !ALLOWED_PAYMENT_WRITE_ROLES.includes(user.role)) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const body = await request.json();
 
-        // Basic validation
-        if (!body.username || !body.amount) {
-            return NextResponse.json({ error: 'Username and amount are required' }, { status: 400 });
+        if (!body.username) {
+            return NextResponse.json({ error: 'Username is required' }, { status: 400 });
         }
 
-        // Determine Owner Context
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = user.role === 'superadmin'
+            ? (body.ownerId || null)
+            : (user.role === 'admin' ? user.id : user.ownerId);
 
-        // Calculate commissions
-        const amount = Number(body.amount);
-        const commissionsData = await calculateCommissions(amount, body.username, ownerId);
+        if (user.role !== 'superadmin' && !ownerId) {
+            return NextResponse.json({ error: 'Forbidden: tenant context missing' }, { status: 403 });
+        }
 
-        // Generate Invoice Number if not present
-        let invoiceNumber = body.invoiceNumber;
         const custWhere = { username: body.username };
         if (ownerId) custWhere.ownerId = ownerId;
 
-        const customer = await db.customer.findFirst({ where: custWhere });
+        const customer = await db.customer.findFirst({
+            where: custWhere,
+            include: { profile: true }
+        });
 
-        if (!invoiceNumber) {
-            const now = new Date();
-            const yy = String(now.getFullYear()).slice(-2);
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const isFieldStaff = FIELD_STAFF_ROLES.includes(user.role);
 
-
-
-            // Sequence
-            const currentYear = new Date().getFullYear();
-            const count = await db.payment.count({
-                where: { year: currentYear }
-            });
-            const seq = String(count + 1).padStart(6, '0');
-            
-            // Fix: Guarantee Customer ID or fallback to 'CUST'
-            const custId = (customer?.customerId || 'CUST').replace(/\s+/g, '-');
-            const invoiceNumberStr = `INV/${yy}/${mm}/${custId}/${seq}`;
-            invoiceNumber = invoiceNumberStr;
+        // Petugas lapangan HANYA boleh mencatat pembayaran untuk pelanggan yang ditugaskan kepadanya
+        if (isFieldStaff) {
+            if (!customer || (customer.agentId !== user.id && customer.technicianId !== user.id)) {
+                return NextResponse.json({
+                    error: 'Forbidden: Anda hanya dapat mencatat pembayaran untuk pelanggan tugas Anda'
+                }, { status: 403 });
+            }
         }
 
-        // Strategy: Find pending invoice
         const targetMonth = body.month !== undefined ? parseInt(body.month) : null;
         const targetYear = body.year !== undefined ? parseInt(body.year) : null;
 
         let existingPayment = null;
-
-        // Base payment where
-        const paymentWhere = {
-            username: body.username
-        };
+        const paymentWhere = { username: body.username };
         if (ownerId) paymentWhere.ownerId = ownerId;
 
         if (targetMonth !== null && targetYear !== null) {
@@ -265,22 +208,66 @@ export async function POST(request) {
             });
         }
 
-        // If not found and no month/year, find recent pending
         if (!existingPayment && targetMonth === null) {
-            // Find most recent pending
+            // Tanpa periode spesifik: lunasi tagihan PALING LAMA yang belum dibayar
             existingPayment = await db.payment.findFirst({
                 where: {
                     ...paymentWhere,
-                    status: { not: 'completed' }
+                    status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] }
                 },
-                orderBy: { date: 'desc' }
+                orderBy: [{ year: 'asc' }, { month: 'asc' }, { date: 'asc' }]
             });
         }
+
+        // Pembayaran yang sudah lunas TIDAK BISA dicatat/diubah ulang (semua role)
+        if (existingPayment && ['completed', 'paid'].includes(existingPayment.status)) {
+            return NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 });
+        }
+        if (existingPayment && ['merged', 'cancelled'].includes(existingPayment.status)) {
+            return NextResponse.json({ error: 'Tagihan ini sudah ditutup (gabungan/dibatalkan) dan tidak bisa dibayar.' }, { status: 400 });
+        }
+
+        // Nominal TIDAK bisa diinput manual: selalu dari tagihan resmi, atau harga paket pelanggan.
+        // Hanya admin/superadmin yang boleh mengisi nominal jika pelanggan tidak punya tagihan maupun harga paket.
+        let amount = 0;
+        if (existingPayment && existingPayment.amount > 0) {
+            amount = Number(existingPayment.amount);
+        } else if (customer?.profile?.price && customer.profile.price > 0) {
+            amount = Number(customer.profile.price);
+        } else if (['admin', 'superadmin'].includes(user.role)) {
+            amount = Number(body.amount);
+        } else {
+            return NextResponse.json({ error: 'Tagihan atau harga paket pelanggan tidak ditemukan. Hubungi Admin.' }, { status: 400 });
+        }
+
+        if (isNaN(amount) || amount <= 0 || amount > 100000000) {
+            return NextResponse.json({ error: 'Nominal pembayaran tidak valid' }, { status: 400 });
+        }
+
+        const commissionsData = await calculateCommissions(amount, body.username, customer?.ownerId || ownerId);
+
+        // Nomor invoice: pakai nomor tagihan yang dilunasi; jika belum ada tagihan, buat nomor baru
+        // untuk PERIODE yang dibayar (tidak bisa diisi manual).
+        const periodMonth = targetMonth !== null ? targetMonth : new Date().getMonth();
+        const periodYear = targetYear !== null ? targetYear : new Date().getFullYear();
+        const invoiceNumber = existingPayment?.invoiceNumber || await nextInvoiceNumber({
+            ownerId: customer?.ownerId || ownerId,
+            year: periodYear,
+            month: periodMonth,
+            customerId: customer?.customerId,
+        });
 
         let paymentResult;
 
         if (existingPayment) {
-            // Update
+            // Atomik: hanya berhasil jika tagihan masih belum lunas (cegah pencatatan ganda bersamaan)
+            const claimed = await db.payment.updateMany({
+                where: { id: existingPayment.id, status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] } },
+                data: { status: 'completed', date: new Date() }
+            });
+            if (claimed.count === 0) {
+                return NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 });
+            }
             paymentResult = await db.payment.update({
                 where: { id: existingPayment.id },
                 data: {
@@ -290,14 +277,13 @@ export async function POST(request) {
                     method: body.method || existingPayment.method || 'cash',
                     notes: body.notes || existingPayment.notes,
                     commissions: {
-                        deleteMany: {}, // replace commissions
+                        deleteMany: {},
                         create: commissionsData
                     }
                 },
                 include: { commissions: true }
             });
         } else {
-            // Create
             paymentResult = await db.payment.create({
                 data: {
                     invoiceNumber,
@@ -306,10 +292,10 @@ export async function POST(request) {
                     method: body.method || 'cash',
                     status: 'completed',
                     date: new Date(),
-                    month: targetMonth !== null ? targetMonth : new Date().getMonth(),
-                    year: targetYear !== null ? targetYear : new Date().getFullYear(),
+                    month: periodMonth,
+                    year: periodYear,
                     notes: body.notes || '',
-                    ownerId: customer?.ownerId || ownerId, // Set Owner
+                    ownerId: customer?.ownerId || ownerId,
                     commissions: {
                         create: commissionsData
                     }
@@ -318,24 +304,41 @@ export async function POST(request) {
             });
         }
 
-        // Send Notification
+        // Otomatis buka isolir HANYA jika seluruh tagihan pelanggan sudah lunas
+        let restoreInfo = { restored: false, outstanding: 0 };
         try {
-            const { sendNotification } = await import('@/lib/notifications-db');
-            const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
-            const amountStr = currencyFormatter.format(Number(paymentResult.amount));
-            
-            await sendNotification({
-                title: 'Pembayaran Berhasil',
-                message: `Pembayaran sebesar ${amountStr} untuk Invoice ${paymentResult.invoiceNumber} telah diterima. Terima kasih!`,
-                type: 'success',
-                ownerId: paymentResult.ownerId,
-                recipients: [{ customerId: customer?.id }]
-            });
-        } catch (notifError) {
-            console.error('Failed to send payment notification:', notifError);
+            const { restoreIfFullyPaid } = await import('@/lib/billing-actions');
+            restoreInfo = await restoreIfFullyPaid(body.username, paymentResult.ownerId);
+        } catch (restoreErr) {
+            console.warn('[Payment POST] Auto-restore warning:', restoreErr.message);
         }
 
-        // Send Email
+        // Bukti bayar via WhatsApp (tidak menghambat respons jika gateway lambat)
+        import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
+            username: body.username, ownerId: paymentResult.ownerId, payment: paymentResult,
+            outstanding: restoreInfo.outstanding, restored: restoreInfo.restored,
+        })).catch(() => {});
+
+        // Send Notification
+        if (customer?.id) {
+            try {
+                const { sendNotification } = await import('@/lib/notifications-db');
+                const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
+                const amountStr = currencyFormatter.format(Number(paymentResult.amount));
+
+                await sendNotification({
+                    title: 'Pembayaran Berhasil',
+                    message: restoreInfo.outstanding > 0
+                        ? `Pembayaran sebesar ${amountStr} untuk Invoice ${paymentResult.invoiceNumber} telah diterima. Masih ada ${restoreInfo.outstanding} tagihan belum lunas. Terima kasih!`
+                        : `Pembayaran sebesar ${amountStr} untuk Invoice ${paymentResult.invoiceNumber} telah diterima. Terima kasih!`,
+                    type: 'success',
+                    ownerId: paymentResult.ownerId,
+                    recipients: [{ customerId: customer.id }]
+                });
+            } catch (notifError) {
+                console.error('Failed to send payment notification:', notifError);
+            }
+        }
 
         if (customer && customer.email) {
             try {
@@ -350,7 +353,12 @@ export async function POST(request) {
             }
         }
 
-        return NextResponse.json({ success: true, payment: paymentResult });
+        return NextResponse.json({
+            success: true,
+            payment: paymentResult,
+            outstandingInvoices: restoreInfo.outstanding,
+            connectionRestored: restoreInfo.restored
+        });
     } catch (error) {
         console.error('Payment Error:', error);
         return NextResponse.json({ error: 'Failed to record payment' }, { status: 500 });
@@ -371,14 +379,13 @@ export async function DELETE(request) {
             return NextResponse.json({ error: 'IDs array is required' }, { status: 400 });
         }
 
-        const where = { id: { in: ids } };
+        // Pembayaran yang sudah lunas tidak bisa dihapus
+        const where = { id: { in: ids }, status: { notIn: ['completed', 'paid'] } };
         if (user.role !== 'superadmin') {
             where.ownerId = user.id;
         }
 
-        const result = await db.payment.deleteMany({
-            where
-        });
+        const result = await db.payment.deleteMany({ where });
 
         if (result.count === 0) {
             return NextResponse.json({ message: 'No payments found to delete' }, { status: 404 });
@@ -420,7 +427,6 @@ export async function PATCH(request) {
         let updatedCount = 0;
 
         if (status === 'completed') {
-            // Bulk Mark Paid - Batch fetch pending payments
             const payments = await db.payment.findMany({
                 where: {
                     id: { in: ids },
@@ -434,15 +440,14 @@ export async function PATCH(request) {
                 const paymentIds = payments.map(p => p.id);
                 const usernames = [...new Set(payments.map(p => p.username))];
 
-                // Batch-fetch customers with their agent & technician rates in 1 query
                 const customers = await db.customer.findMany({
                     where: {
                         username: { in: usernames },
                         ...ownerFilter
                     },
                     include: {
-                        agent: { select: { id: true, username: true, role: true, isAgent: true, agentRate: true } },
-                        technician: { select: { id: true, username: true, role: true, isTechnician: true, technicianRate: true } }
+                        agent: { select: COMMISSION_USER_SELECT },
+                        technician: { select: COMMISSION_USER_SELECT }
                     }
                 });
 
@@ -457,29 +462,10 @@ export async function PATCH(request) {
                         || customers.find(c => c.username === payment.username);
 
                     if (customer) {
-                        const agent = customer.agent;
-                        if (agent && (agent.isAgent || agent.role === 'staff') && agent.agentRate > 0) {
-                            allCommissionsToCreate.push({
-                                paymentId: payment.id,
-                                userId: agent.id,
-                                username: agent.username,
-                                role: 'agent',
-                                rate: agent.agentRate,
-                                amount: (payment.amount * agent.agentRate) / 100
-                            });
-                        }
-
-                        const technician = customer.technician;
-                        if (technician && (technician.isTechnician || technician.role === 'staff') && technician.technicianRate > 0) {
-                            allCommissionsToCreate.push({
-                                paymentId: payment.id,
-                                userId: technician.id,
-                                username: technician.username,
-                                role: 'technician',
-                                rate: technician.technicianRate,
-                                amount: (payment.amount * technician.technicianRate) / 100
-                            });
-                        }
+                        allCommissionsToCreate.push(
+                            ...buildCommissions(payment.amount, customer.agent, customer.technician)
+                                .map(c => ({ ...c, paymentId: payment.id }))
+                        );
                     }
                 }
 
@@ -497,11 +483,26 @@ export async function PATCH(request) {
                 ]);
 
                 updatedCount = payments.length;
+
+                // Buka isolir untuk pelanggan yang seluruh tagihannya sudah lunas
+                try {
+                    const { restoreIfFullyPaid } = await import('@/lib/billing-actions');
+                    const seen = new Set();
+                    for (const p of payments) {
+                        const key = `${p.ownerId || ''}:${p.username}`;
+                        if (seen.has(key)) continue;
+                        seen.add(key);
+                        await restoreIfFullyPaid(p.username, p.ownerId).catch(e =>
+                            console.warn('[Payment PATCH] Auto-restore warning:', e.message));
+                    }
+                } catch (restoreErr) {
+                    console.warn('[Payment PATCH] Auto-restore warning:', restoreErr.message);
+                }
             }
         } else {
-            // Normal update (e.g. to 'pending' or 'cancelled')
+            // Tagihan yang sudah lunas tidak bisa diubah statusnya
             const result = await db.payment.updateMany({
-                where: { id: { in: ids }, ...ownerFilter },
+                where: { id: { in: ids }, status: { notIn: ['completed', 'paid'] }, ...ownerFilter },
                 data: { status: status }
             });
             updatedCount = result.count;

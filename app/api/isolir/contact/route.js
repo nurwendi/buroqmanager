@@ -1,43 +1,63 @@
 import { NextResponse } from 'next/server';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getMikrotikClient, getSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
+import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
+
+const contactRateCache = globalThis.__isolirContactRate || (globalThis.__isolirContactRate = new Map());
 
 export async function GET(request) {
     try {
-        // 1. Detect Client IP
+        const xRealIp = request.headers.get('x-real-ip');
         const forwardedFor = request.headers.get('x-forwarded-for');
-        let clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : null;
+        let clientIp = xRealIp ? xRealIp.trim() : (forwardedFor ? forwardedFor.split(',')[0].trim() : null);
 
-        const url_ip = request.nextUrl.searchParams.get('ip');
-        if (url_ip) clientIp = url_ip.trim();
+        // Rate limit per IP (maksimal 20 req / menit) agar tidak membebani router MikroTik
+        const rateKey = clientIp || 'unknown';
+        const now = Date.now();
+        let rate = contactRateCache.get(rateKey);
+        if (!rate || now - rate.ts > 60000) {
+            rate = { count: 1, ts: now };
+            contactRateCache.set(rateKey, rate);
+        } else {
+            rate.count += 1;
+            if (rate.count > 20) {
+                return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+            }
+        }
 
-        if (!clientIp) {
-            console.log("Could not detect IP, checking for 'editor' directly.");
+        // Parameter ?ip= HANYA diizinkan bagi admin/staf yang terautentikasi (mencegah enumerasi username PPPoE publik)
+        const sessionUser = await getUserFromRequest(request);
+        const isAuthenticatedStaff = Boolean(sessionUser && sessionUser.role !== 'customer');
+        const urlIp = request.nextUrl.searchParams.get('ip');
+        if (urlIp && isAuthenticatedStaff) {
+            clientIp = urlIp.trim();
         }
 
         let contactNumber = '';
         let contactName = 'Admin';
         let contactRole = 'Default';
-
-        // 2. Lookup active PPPoE session by IP across in-memory cache, RADIUS radAcct, and all MikroTik routers
         let pppoeUsername = null;
+        let matchedOwnerId = null;
 
-        if (clientIp) {
-            // Fast Path A: Check in-memory _routerCache across all routers
-            if (globalThis._routerCache) {
-                for (const cached of Object.values(globalThis._routerCache)) {
-                    if (Array.isArray(cached?.active)) {
-                        const match = cached.active.find(a => a.address === clientIp);
-                        if (match?.name) {
-                            pppoeUsername = match.name;
-                            break;
-                        }
+        if (clientIp && /^[0-9a-fA-F.:]{3,45}$/.test(clientIp)) {
+            const config = await getConfig();
+            const connections = config.connections || [];
+
+            // Fast Path A: Shared router cache across PM2 workers
+            for (const conn of connections) {
+                const cached = getSharedRouterCache(conn.id);
+                if (Array.isArray(cached?.active)) {
+                    const match = cached.active.find(a => a.address === clientIp);
+                    if (match?.name) {
+                        pppoeUsername = match.name;
+                        matchedOwnerId = conn.ownerId || null;
+                        break;
                     }
                 }
             }
 
-            // Fast Path B: Check active RADIUS accounting session in PostgreSQL
+            // Fast Path B: Active RADIUS accounting session in PostgreSQL
             if (!pppoeUsername) {
                 try {
                     const radSession = await db.radAcct.findFirst({
@@ -48,44 +68,44 @@ export async function GET(request) {
                     if (radSession?.username) {
                         pppoeUsername = radSession.username;
                     }
-                } catch (radErr) {
-                    // Ignore RADIUS lookup errors and continue to MikroTik
-                }
+                } catch {}
             }
 
-            // Fallback Path C: Query all configured MikroTik routers in parallel
-            if (!pppoeUsername) {
+            // Fallback Path C: Query configured MikroTik routers
+            if (!pppoeUsername && connections.length > 0) {
                 try {
-                    const config = getConfig();
-                    const connections = config.connections || [];
-                    const connIds = connections.length > 0 ? connections.map(c => c.id) : [undefined];
-
                     const results = await Promise.allSettled(
-                        connIds.map(async (connId) => {
-                            const client = await getMikrotikClient(connId);
+                        connections.map(async (conn) => {
+                            const client = await getMikrotikClient(conn.id);
                             const activeConnections = await client.write('/ppp/active/print', [
                                 '?address=' + clientIp
                             ]);
-                            return activeConnections?.[0]?.name || null;
+                            if (activeConnections?.[0]?.name) {
+                                return { name: activeConnections[0].name, ownerId: conn.ownerId || null };
+                            }
+                            return null;
                         })
                     );
 
                     for (const res of results) {
                         if (res.status === 'fulfilled' && res.value) {
-                            pppoeUsername = res.value;
+                            pppoeUsername = res.value.name;
+                            matchedOwnerId = res.value.ownerId;
                             break;
                         }
                     }
                 } catch (mtError) {
-                    console.error("Mikrotik lookup failed:", mtError);
+                    console.error("Mikrotik lookup failed:", mtError.message);
                 }
             }
         }
 
-        // 3. Logic to find contact (Scoped to Customer's Agent -> Technician -> Tenant Owner)
         if (pppoeUsername) {
             const customer = await db.customer.findFirst({
-                where: { username: pppoeUsername },
+                where: {
+                    username: pppoeUsername,
+                    ...(matchedOwnerId ? { ownerId: matchedOwnerId } : {})
+                },
                 include: {
                     agent: { select: { phone: true, fullName: true, username: true } },
                     technician: { select: { phone: true, fullName: true, username: true } },
@@ -94,20 +114,15 @@ export async function GET(request) {
             });
 
             if (customer) {
-                // Priority 1: Agent
                 if (customer.agent && customer.agent.phone) {
                     contactNumber = customer.agent.phone;
                     contactName = customer.agent.fullName || customer.agent.username;
                     contactRole = 'Agen';
-                }
-                // Priority 2: Technician
-                else if (customer.technician && customer.technician.phone) {
+                } else if (customer.technician && customer.technician.phone) {
                     contactNumber = customer.technician.phone;
                     contactName = customer.technician.fullName || customer.technician.username;
                     contactRole = 'Teknisi';
-                }
-                // Priority 3: Customer's Tenant Owner (Admin)
-                else if (customer.owner && customer.owner.phone) {
+                } else if (customer.owner && customer.owner.phone) {
                     contactNumber = customer.owner.phone;
                     contactName = customer.owner.fullName || customer.owner.username;
                     contactRole = 'Admin';
@@ -115,39 +130,27 @@ export async function GET(request) {
             }
         }
 
-        // Priority 4: Global Editor / Admin (Fallback if no specific customer/tenant contact found)
         if (!contactNumber) {
-            const editor = await db.user.findFirst({
-                where: { role: 'editor' }
+            const admin = await db.user.findFirst({
+                where: { role: { in: ['admin', 'superadmin', 'editor'] }, phone: { not: '' } }
             });
-
-            if (editor && editor.phone) {
-                contactNumber = editor.phone;
-                contactName = editor.fullName || editor.username;
+            if (admin && admin.phone) {
+                contactNumber = admin.phone;
+                contactName = admin.fullName || admin.username;
                 contactRole = 'Admin';
-            } else {
-                const admin = await db.user.findFirst({
-                    where: { role: 'admin' }
-                });
-                if (admin && admin.phone) {
-                    contactNumber = admin.phone;
-                    contactName = admin.fullName || admin.username;
-                    contactRole = 'Admin';
-                }
             }
         }
 
-        // Final fallback (hardcoded or from settings if even DB fails)
         if (!contactNumber) {
-            contactNumber = '628123456789'; // Default placeholder
+            contactNumber = '628123456789';
         }
 
+        // Jangan bocorkan pppoeUsername kepada pemanggil tanpa autentikasi
         return NextResponse.json({
             phone: formatPhoneNumber(contactNumber),
             name: contactName,
             role: contactRole,
-            ip: clientIp,
-            user: pppoeUsername
+            ...(isAuthenticatedStaff ? { ip: clientIp, user: pppoeUsername } : {})
         });
 
     } catch (error) {
@@ -157,12 +160,9 @@ export async function GET(request) {
 }
 
 function formatPhoneNumber(phone) {
-    // Basic formatting to ensure Whatsapp link works (e.g. replace 08 with 628)
-    let p = phone.replace(/\D/g, ''); // User digits only
+    let p = String(phone || '').replace(/\D/g, '');
     if (p.startsWith('0')) {
         p = '62' + p.substring(1);
     }
     return p;
 }
-
-

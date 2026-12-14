@@ -1,13 +1,11 @@
-
 import http from 'http';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-// Use explicit package imports
 import { PrismaClient } from '@prisma/client';
 import { RouterOSAPI } from 'node-routeros';
 
-// Polyfill __dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -28,10 +26,37 @@ try {
     console.warn("Could not load .env file", e);
 }
 
-// Instantiate Prisma
-const prisma = new PrismaClient();
+const ENC_PREFIX = 'enc:v1:';
 
-// Configuration Logic (Mirrors lib/config.js)
+function decryptSecret(stored) {
+    if (!stored) return '';
+    const str = String(stored);
+    if (!str.startsWith(ENC_PREFIX)) return str;
+    try {
+        const rawSecret = process.env.SECRET_ENCRYPTION_KEY || process.env.JWT_SECRET || 'dev-only-insecure-secret';
+        const key = crypto.createHash('sha256').update(`buroq-secret-enc:${rawSecret}`).digest();
+        const [ivB64, tagB64, dataB64] = str.slice(ENC_PREFIX.length).split('.');
+        if (!ivB64 || !tagB64 || !dataB64) return '';
+        const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64url'));
+        decipher.setAuthTag(Buffer.from(tagB64, 'base64url'));
+        return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64url')), decipher.final()]).toString('utf8');
+    } catch {
+        return '';
+    }
+}
+
+const prisma = new PrismaClient();
+const ipRateMap = new Map();
+
+function getRealClientIp(req) {
+    const sock = (req.socket.remoteAddress || '').replace('::ffff:', '');
+    if (sock === '127.0.0.1' || sock === '::1') {
+        const xff = req.headers['x-real-ip'] || req.headers['x-forwarded-for'];
+        if (xff) return String(xff).split(',')[0].trim();
+    }
+    return sock;
+}
+
 async function getConfig() {
     try {
         const setting = await prisma.systemSetting.findUnique({
@@ -40,7 +65,11 @@ async function getConfig() {
 
         if (setting) {
             const config = JSON.parse(setting.value);
-            if (!config.connections) config.connections = [];
+            if (!Array.isArray(config.connections)) config.connections = [];
+            config.connections = config.connections.map(c => ({
+                ...c,
+                password: c?.password ? decryptSecret(c.password) : ''
+            }));
             return config;
         }
     } catch (error) {
@@ -49,29 +78,22 @@ async function getConfig() {
     return { connections: [], activeConnectionId: null };
 }
 
-// Mikrotik Logic (Simplified from lib/mikrotik.js)
-async function getMikrotikClient() {
-    // 1. Get Config
-    const config = await getConfig();
-    const connectionId = config.activeConnectionId;
-    const activeConnection = config.connections?.find(c => c.id === connectionId);
+const clientCache = new Map();
 
-    // 2. Get Credentials
-    const host = activeConnection?.host || process.env.MIKROTIK_HOST;
-    const user = activeConnection?.user || process.env.MIKROTIK_USER;
-    const password = activeConnection?.password || process.env.MIKROTIK_PASSWORD;
-    const port = activeConnection?.port || process.env.MIKROTIK_PORT || 8728;
+async function getMikrotikClientForConn(conn) {
+    const host = conn?.host || process.env.MIKROTIK_HOST;
+    const user = conn?.user || process.env.MIKROTIK_USER;
+    const password = conn?.password || process.env.MIKROTIK_PASSWORD;
+    const port = conn?.port || process.env.MIKROTIK_PORT || 8728;
+    const cacheKey = `${host}:${port}:${user}`;
 
     if (!host || !user || !password) {
         throw new Error("Mikrotik credentials not configured");
     }
 
-    // 3. Connect (No pooling for simplicity in this standalone script, or add basic caching if needed)
-    // For low traffic isolation page, per-request connection is acceptable but caching is better.
-    // Let's implement basic caching.
-
-    if (global.cachedClient && global.cachedClient.connected) {
-        return global.cachedClient;
+    const existing = clientCache.get(cacheKey);
+    if (existing && existing.connected) {
+        return existing;
     }
 
     const client = new RouterOSAPI({
@@ -79,27 +101,20 @@ async function getMikrotikClient() {
         user,
         password,
         port: parseInt(port),
-        timeout: 10,
+        timeout: 6,
     });
 
-    try {
-        await client.connect();
-        global.cachedClient = client;
-        return client;
-    } catch (e) {
-        console.error("Failed to connect to Mikrotik:", e.message);
-        throw e;
-    }
+    await client.connect();
+    clientCache.set(cacheKey, client);
+    return client;
 }
 
 const PORT = 1500;
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 const server = http.createServer(async (req, res) => {
-    // CORS headers
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 
     if (req.method === 'OPTIONS') {
         res.writeHead(200);
@@ -107,10 +122,9 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    const url = new URL(req.url, `http://${req.headers.host}`);
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
 
-    // API Routes
     if (pathname === '/api/app-settings') {
         try {
             const setting = await prisma.systemSetting.findUnique({
@@ -119,9 +133,14 @@ const server = http.createServer(async (req, res) => {
             if (setting) {
                 const parsed = JSON.parse(setting.value);
                 res.writeHead(200, { 'Content-Type': 'application/json' });
+                // Kembalikan HANYA field publik tampilan (konsisten dengan Next.js /api/app-settings)
                 res.end(JSON.stringify({
-                    ...parsed,
-                    loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === "/api/bing-wallpaper")
+                    appName: parsed.appName || 'Buroq Billing',
+                    logoUrl: parsed.logoUrl || '',
+                    faviconUrl: parsed.faviconUrl || '',
+                    dashboardBgUrl: parsed.dashboardBgUrl || '',
+                    loginBgUrl: parsed.loginBgUrl || '',
+                    loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === '/api/bing-wallpaper')
                 }));
                 return;
             }
@@ -157,7 +176,21 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/isolir/contact') {
         try {
-            const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
+            const clientIp = getRealClientIp(req);
+            const now = Date.now();
+            let rate = ipRateMap.get(clientIp);
+            if (!rate || now - rate.ts > 60000) {
+                rate = { count: 1, ts: now };
+                ipRateMap.set(clientIp, rate);
+            } else {
+                rate.count += 1;
+                if (rate.count > 20) {
+                    res.writeHead(429, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: 'Too many requests' }));
+                    return;
+                }
+            }
+
             const data = await getContactInfo(clientIp);
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify(data));
@@ -169,18 +202,20 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    // Serve Static Files
-    if (pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|css|js)$/)) {
-        const filePath = path.join(PUBLIC_DIR, pathname);
-        if (fs.existsSync(filePath)) {
+    // Serve Static Files (with path traversal protection & excluding uploaded user content)
+    if (pathname.match(/\.(png|jpg|jpeg|gif|ico|css|js)$/) && !pathname.startsWith('/uploads/')) {
+        const filePath = path.resolve(PUBLIC_DIR, '.' + pathname);
+        if (filePath.startsWith(PUBLIC_DIR + path.sep) && fs.existsSync(filePath)) {
             const ext = path.extname(filePath);
             const content = fs.readFileSync(filePath);
             const contentType = {
                 '.png': 'image/png',
                 '.jpg': 'image/jpeg',
+                '.jpeg': 'image/jpeg',
+                '.gif': 'image/gif',
+                '.ico': 'image/x-icon',
                 '.css': 'text/css',
-                '.js': 'text/javascript',
-                '.svg': 'image/svg+xml'
+                '.js': 'text/javascript'
             }[ext] || 'application/octet-stream';
 
             res.writeHead(200, { 'Content-Type': contentType });
@@ -189,10 +224,9 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
-    // Default: Serve isolir.html
     const htmlPath = path.join(PUBLIC_DIR, 'isolir.html');
     if (fs.existsSync(htmlPath)) {
-        let html = fs.readFileSync(htmlPath, 'utf8');
+        const html = fs.readFileSync(htmlPath, 'utf8');
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(html);
     } else {
@@ -205,20 +239,41 @@ async function getContactInfo(clientIp) {
     if (!clientIp) return { phone: '628123456789', name: 'Admin', role: 'Default' };
 
     let pppoeUsername = null;
+    let matchedRouterOwnerId = null;
     let contactNumber = '';
     let contactName = 'Admin';
     let contactRole = 'Default';
 
     try {
-        const client = await getMikrotikClient();
+        const config = await getConfig();
+        const connections = config.connections || [];
         const cleanIp = clientIp.replace('::ffff:', '');
 
-        const activeConnections = await client.write('/ppp/active/print', [
-            '?address=' + cleanIp
-        ]);
+        const orderedConns = [];
+        if (config.activeConnectionId) {
+            const active = connections.find(c => c.id === config.activeConnectionId);
+            if (active) orderedConns.push(active);
+        }
+        for (const c of connections) {
+            if (!orderedConns.some(o => o.id === c.id)) {
+                orderedConns.push(c);
+            }
+        }
 
-        if (activeConnections && activeConnections.length > 0) {
-            pppoeUsername = activeConnections[0].name;
+        for (const conn of orderedConns) {
+            try {
+                const client = await getMikrotikClientForConn(conn);
+                const activeConnections = await client.write('/ppp/active/print', [
+                    '?address=' + cleanIp
+                ]);
+                if (activeConnections && activeConnections.length > 0) {
+                    pppoeUsername = activeConnections[0].name;
+                    matchedRouterOwnerId = conn.ownerId || null;
+                    break;
+                }
+            } catch {
+                // Continue to next router
+            }
         }
     } catch (e) {
         console.error("Mikrotik lookup error:", e.message);
@@ -230,7 +285,8 @@ async function getContactInfo(clientIp) {
                 OR: [
                     { username: pppoeUsername },
                     { customerId: pppoeUsername }
-                ]
+                ],
+                ...(matchedRouterOwnerId ? { ownerId: matchedRouterOwnerId } : {})
             },
             include: { agent: true, technician: true, owner: true }
         });
@@ -252,9 +308,18 @@ async function getContactInfo(clientIp) {
         }
     }
 
-    // Fallbacks jika pelanggan belum ada petugas atau nomor HP petugas kosong
+    if (!contactNumber && matchedRouterOwnerId) {
+        const routerOwner = await prisma.user.findUnique({
+            where: { id: matchedRouterOwnerId }
+        });
+        if (routerOwner && routerOwner.phone) {
+            contactNumber = routerOwner.phone;
+            contactName = routerOwner.fullName || routerOwner.username;
+            contactRole = 'Admin';
+        }
+    }
+
     if (!contactNumber) {
-        // Cek editor / admin / superadmin yang memiliki nomor telepon
         const staff = await prisma.user.findFirst({
             where: {
                 role: { in: ['admin', 'superadmin', 'editor', 'manager'] },
@@ -272,16 +337,14 @@ async function getContactInfo(clientIp) {
 
     if (!contactNumber) contactNumber = '628123456789';
 
-    // Format phone
     let p = contactNumber.replace(/\D/g, '');
     if (p.startsWith('0')) p = '62' + p.substring(1);
 
+    // Jangan mengekspos username PPPoE internal pada respons publik
     return {
         phone: p,
         name: contactName,
-        role: contactRole,
-        ip: clientIp,
-        user: pppoeUsername
+        role: contactRole
     };
 }
 

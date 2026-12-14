@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hasValidCronSecret } from '@/lib/cron-auth';
 import { generateInvoices } from '@/lib/billing';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
@@ -17,7 +18,7 @@ export async function GET(request) {
         
         // Security Check: Require valid CRON_SECRET or authenticated superadmin/admin session
         const secret = searchParams.get('key') || request.headers.get('x-cron-secret') || request.headers.get('authorization')?.replace('Bearer ', '');
-        const hasValidSecret = Boolean(process.env.CRON_SECRET && secret === process.env.CRON_SECRET);
+        const hasValidSecret = hasValidCronSecret(request);
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 
         if (!hasValidSecret && (!user || (user.role !== 'superadmin' && user.role !== 'admin'))) {

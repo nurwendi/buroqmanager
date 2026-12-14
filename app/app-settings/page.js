@@ -1,5 +1,7 @@
 "use client";
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from "react";
 import {
   Upload,
@@ -27,12 +29,17 @@ import {
   Shield,
   FileText,
   Database,
+  Smartphone,
+  Download,
+  Copy,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDashboard } from "@/contexts/DashboardContext";
 import { useTheme, accentColors } from "@/contexts/ThemeContext";
-import { motion } from "framer-motion";
+import { motion } from '@/lib/motion';
 import PaymentGatewaySettings from "@/components/settings/PaymentGatewaySettings";
 import InvoiceSettings from "@/components/settings/InvoiceSettings";
 import BackupSettings from "@/components/settings/BackupSettings";
@@ -89,7 +96,7 @@ export default function AppSettingsPage() {
     },
     {
       id: "invoice",
-      label: "Invoice",
+      label: t("sidebar.invoiceSettings"),
       icon: FileText,
       hidden: !isSuperAdmin,
     },
@@ -105,7 +112,15 @@ export default function AppSettingsPage() {
       icon: Database,
       hidden: !['superadmin', 'admin', 'manager'].includes(userRole),
     },
+    {
+      id: "downloads",
+      label: t("sidebar.downloadApps"),
+      icon: Smartphone,
+      hidden: false,
+    },
   ].filter((tab) => !tab.hidden);
+
+  const [copiedApp, setCopiedApp] = useState(null);
 
   const [settings, setSettings] = useState({
     appName: "Mikrotik Manager",
@@ -157,6 +172,7 @@ export default function AppSettingsPage() {
     confirmPassword: "",
     isAutoIsolationEnabled: false,
     autoIsolationDate: 20,
+    isolationType: "drop",
   });
 
   const [loading, setLoading] = useState(false);
@@ -185,7 +201,7 @@ export default function AppSettingsPage() {
   }, [contextPreferences]);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    cachedFetch("/api/auth/me")
       .then((res) => {
         if (res.ok) return res.json();
         throw new Error("Failed to fetch user");
@@ -208,6 +224,7 @@ export default function AppSettingsPage() {
           confirmPassword: "",
           isAutoIsolationEnabled: data.isAutoIsolationEnabled || false,
           autoIsolationDate: data.autoIsolationDate || 20,
+          isolationType: data.isolationType || "drop",
         }));
       }
     } catch (error) {
@@ -217,7 +234,7 @@ export default function AppSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch("/api/app-settings");
+      const res = await cachedFetch("/api/app-settings");
       if (res.ok) {
         const data = await res.json();
         const useBing = Boolean(
@@ -314,6 +331,7 @@ export default function AppSettingsPage() {
     setMessage({ type: "", text: "" });
 
     try {
+      invalidateCachedFetch('/api/app-settings');
       const res = await fetch("/api/app-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -407,10 +425,10 @@ export default function AppSettingsPage() {
       return;
     }
 
-    if (settings.newPassword.length < 4) {
+    if (settings.newPassword.length < 6) {
       setMessage({
         type: "error",
-        text: "Password must be at least 4 characters!",
+        text: "Password baru minimal 6 karakter!",
       });
       setLoading(false);
       return;
@@ -450,7 +468,7 @@ export default function AppSettingsPage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    invalidateCachedFetch(); await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   };
 
@@ -527,7 +545,7 @@ export default function AppSettingsPage() {
                     <div className="relative group">
                       <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-700 shadow-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                         {profile.avatar ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={profile.avatar}
                             alt="Profile"
                             className="w-full h-full object-cover"
@@ -548,10 +566,10 @@ export default function AppSettingsPage() {
                     </div>
                     <div>
                       <h3 className="font-medium text-gray-900 dark:text-white">
-                        Profile Picture
+                        {t("appSettings.profilePicture")}
                       </h3>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Click the camera icon to update your avatar
+                        {t("appSettings.clickToUpdate")}
                       </p>
                     </div>
                   </div>
@@ -753,6 +771,49 @@ export default function AppSettingsPage() {
                     </button>
                   </div>
                 </div>
+
+                {/* App Download Quick Access inside Profile tab */}
+                <div className="pt-6 mt-6 border-t border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Smartphone
+                      className="text-blue-600 dark:text-blue-400"
+                      size={20}
+                    />
+                    <h3 className="font-medium text-gray-900 dark:text-white">
+                      {t("apk.sectionTitle")}
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.portalTitle")} <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">v1.2.4</span></p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("apk.portalShortDesc")}</p>
+                      </div>
+                      <a
+                        href="https://bbs.buroqnet.id/portal-app.apk"
+                        download="portal-app.apk"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-all shrink-0"
+                      >
+                        <Download size={14} />
+                        {t("apk.downloadApk")}
+                      </a>
+                    </div>
+                    <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.managerTitle")} <span className="text-xs font-mono text-blue-600 dark:text-blue-400">v1.2.4</span></p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t("apk.managerShortDesc")}</p>
+                      </div>
+                      <a
+                        href="https://bbs.buroqnet.id/billing-app.apk"
+                        download="billing-app.apk"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-all shrink-0"
+                      >
+                        <Download size={14} />
+                        {t("apk.downloadApk")}
+                      </a>
+                    </div>
+                  </div>
+                </div>
               </div>
             </>
           )}
@@ -765,7 +826,7 @@ export default function AppSettingsPage() {
                     size={24}
                   />
                   <h2 className="text-xl font-semibold text-gray-800 dark:text-white">
-                    Appearance
+                    {t("appSettings.appearance")}
                   </h2>
                 </div>
 
@@ -848,7 +909,7 @@ export default function AppSettingsPage() {
                         {t("appSettings.logoPreview")}
                       </label>
                       <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-700/50">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={settings.logoUrl}
                           alt="Logo preview"
                           className="h-12 object-contain"
@@ -921,7 +982,7 @@ export default function AppSettingsPage() {
                           {t("appSettings.backgroundPreview")}
                         </label>
                         <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700/50">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={settings.dashboardBgUrl}
                             alt="Dashboard Background preview"
                             className="w-full h-32 object-cover object-center"
@@ -1035,7 +1096,7 @@ export default function AppSettingsPage() {
                             : "Preview"}
                         </label>
                         <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700/50">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={
                               settings.loginBgUseBing
                                 ? "/api/bing-wallpaper"
@@ -1189,8 +1250,8 @@ export default function AppSettingsPage() {
                       </label>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                      <div className="flex-1">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                           {t("appSettings.executionDate")}
                         </label>
@@ -1217,6 +1278,28 @@ export default function AppSettingsPage() {
                           {t("appSettings.executionDateNote")}
                         </p>
                       </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          Metode Isolir MikroTik
+                        </label>
+                        <select
+                          value={profile.isolationType || "drop"}
+                          onChange={(e) =>
+                            setProfile({
+                              ...profile,
+                              isolationType: e.target.value,
+                            })
+                          }
+                          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                        >
+                          <option value="drop">Pindah Profile DROP / ISOLIR (Redirect Halaman Isolir)</option>
+                          <option value="disable">Disable Secret PPPoE (Putus Koneksi Total)</option>
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Pilih apakah pelanggan yang belum bayar dipindah ke profil DROP/ISOLIR atau dinonaktifkan secret-nya.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1236,7 +1319,7 @@ export default function AppSettingsPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(t("appSettings.manualIsolationConfirm")))
+                      if (!await confirmDialog(t("appSettings.manualIsolationConfirm")))
                         return;
                       setManualRunLoading(true);
                       try {
@@ -1253,13 +1336,13 @@ export default function AppSettingsPage() {
                         // Actually `profile` state has whatever `/api/profile` returns, usually includes `id`.
 
                         const data = await res.json();
-                        alert(
+                        notify(
                           `${t(
                             "appSettings.executionComplete"
                           )}\nResult: ${JSON.stringify(data.report, null, 2)}`
                         );
                       } catch (err) {
-                        alert(t("appSettings.errorManualRun"));
+                        notify(t("appSettings.errorManualRun"));
                       } finally {
                         setManualRunLoading(false);
                       }
@@ -1579,9 +1662,9 @@ export default function AppSettingsPage() {
                             enabled: true,
                           },
                         }));
-                        alert(t("appSettings.logsEnabled"));
+                        notify(t("appSettings.logsEnabled"));
                       } else {
-                        alert(t("appSettings.logDenied"));
+                        notify(t("appSettings.logDenied"));
                       }
                     }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
@@ -1765,6 +1848,116 @@ export default function AppSettingsPage() {
 
           {activeTab === "backup" && ['superadmin', 'admin', 'manager'].includes(userRole) && (
              <BackupSettings />
+          )}
+
+          {activeTab === "downloads" && (
+            <div className="space-y-6">
+              <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-2xl shadow-xl p-6 border border-white/20 dark:border-white/5">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-3 bg-blue-500/10 dark:bg-blue-400/10 rounded-xl text-blue-600 dark:text-blue-400">
+                    <Smartphone size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-800 dark:text-white">
+                      {t("apk.pageTitle")}
+                    </h2>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {t("apk.pageDesc")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                  {/* Card 1: Aplikasi Pelanggan */}
+                  <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/50 flex flex-col justify-between hover:shadow-lg transition-all">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold rounded-full">
+                          {t("apk.portalBadge")}
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">v1.2.3</span>
+                      </div>
+                      <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-1">
+                        {t("apk.portalTitle")}
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                        {t("apk.portalFullDesc")}
+                      </p>
+                      <div className="p-2.5 bg-gray-50 dark:bg-gray-900/50 rounded-lg text-xs font-mono text-gray-600 dark:text-gray-400 break-all mb-4 select-all">
+                        https://bbs.buroqnet.id/portal-app.apk
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <a
+                        href="https://bbs.buroqnet.id/portal-app.apk"
+                        download="portal-app.apk"
+                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-sm transition-all shadow-sm shadow-emerald-500/20"
+                      >
+                        <Download size={16} />
+                        {t("apk.downloadApk")}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText("https://bbs.buroqnet.id/portal-app.apk");
+                          setCopiedApp("portal");
+                          setTimeout(() => setCopiedApp(null), 2000);
+                        }}
+                        className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-700 dark:text-gray-200 text-sm transition-all flex items-center gap-1.5"
+                        title={t("apk.copyLink")}
+                      >
+                        {copiedApp === "portal" ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
+                        <span className="hidden sm:inline text-xs">{copiedApp === "portal" ? t("apk.copied") : t("apk.copyLink")}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Card 2: Aplikasi Admin & Teknisi */}
+                  <div className="bg-white/60 dark:bg-gray-800/60 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/50 flex flex-col justify-between hover:shadow-lg transition-all">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-semibold rounded-full">
+                          {t("apk.managerBadge")}
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">v1.2.3</span>
+                      </div>
+                      <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-1">
+                        {t("apk.managerTitle")}
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                        {t("apk.managerFullDesc")}
+                      </p>
+                      <div className="p-2.5 bg-gray-50 dark:bg-gray-900/50 rounded-lg text-xs font-mono text-gray-600 dark:text-gray-400 break-all mb-4 select-all">
+                        https://bbs.buroqnet.id/billing-app.apk
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <a
+                        href="https://bbs.buroqnet.id/billing-app.apk"
+                        download="billing-app.apk"
+                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-sm shadow-blue-500/20"
+                      >
+                        <Download size={16} />
+                        {t("apk.downloadApk")}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText("https://bbs.buroqnet.id/billing-app.apk");
+                          setCopiedApp("manager");
+                          setTimeout(() => setCopiedApp(null), 2000);
+                        }}
+                        className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-700 dark:text-gray-200 text-sm transition-all flex items-center gap-1.5"
+                        title={t("apk.copyLink")}
+                      >
+                        {copiedApp === "manager" ? <Check size={16} className="text-blue-500" /> : <Copy size={16} />}
+                        <span className="hidden sm:inline text-xs">{copiedApp === "manager" ? t("apk.copied") : t("apk.copyLink")}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>

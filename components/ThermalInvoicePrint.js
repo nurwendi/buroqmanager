@@ -65,11 +65,11 @@ export default function ThermalInvoicePrint({ payment, customer, settings, forma
                 {/* Header */}
                 <div className="text-center mb-2 pt-2">
                     <h1 className="font-bold text-[14px]">*{settings.companyName || 'INTERNET BILLING'}*</h1>
-                    <p className="text-[10px] whitespace-pre-line">{settings.companyAddress}</p>
-                    <p className="text-[10px]">{settings.companyContact}</p>
+                    <p className="text-xs whitespace-pre-line">{settings.companyAddress}</p>
+                    <p className="text-xs">{settings.companyContact}</p>
                 </div>
 
-                <div className="flex items-center justify-center my-2 text-[10px] text-gray-400">
+                <div className="flex items-center justify-center my-2 text-xs text-gray-400">
                     --------------------------------
                 </div>
 
@@ -80,7 +80,7 @@ export default function ThermalInvoicePrint({ payment, customer, settings, forma
                     <p className="mt-1 font-bold">Kpd: {customer.name || payment.username}</p>
                 </div>
 
-                <div className="flex items-center justify-center my-1 text-[10px] text-gray-400">
+                <div className="flex items-center justify-center my-1 text-xs text-gray-400">
                     --------------------------------
                 </div>
 
@@ -95,7 +95,7 @@ export default function ThermalInvoicePrint({ payment, customer, settings, forma
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center my-1 text-[10px] text-gray-400">
+                <div className="flex items-center justify-center my-1 text-xs text-gray-400">
                     --------------------------------
                 </div>
 
@@ -104,9 +104,9 @@ export default function ThermalInvoicePrint({ payment, customer, settings, forma
                     <p className="font-bold text-[14px] mb-2 uppercase">
                         *{payment.status === 'completed' ? 'LUNAS' : 'BELUM BAYAR'}*
                     </p>
-                    <p className="text-[10px]">Simpan struk ini sebagai</p>
-                    <p className="text-[10px]">bukti pembayaran yang sah.</p>
-                    <p className="text-[10px] mt-1">*** Terima Kasih ***</p>
+                    <p className="text-xs">Simpan struk ini sebagai</p>
+                    <p className="text-xs">bukti pembayaran yang sah.</p>
+                    <p className="text-xs mt-1">*** Terima Kasih ***</p>
                 </div>
             </div>
         </div>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { encryptSecret, decryptSecret } from '@/lib/security';
 
 export async function GET(request) {
     try {
@@ -9,7 +10,7 @@ export async function GET(request) {
             return unauthorizedResponse();
         }
 
-        const ownerId = user.id; // Configuration is attached to the logged-in admin
+        const ownerId = user.id;
 
         const config = await db.paymentGatewayConfig.findUnique({
             where: { ownerId: ownerId },
@@ -19,11 +20,14 @@ export async function GET(request) {
             return NextResponse.json({ config: null });
         }
 
-        // Mask keys for security
+        const plainClientKey = decryptSecret(config.clientKey || '');
+        const plainServerKey = decryptSecret(config.serverKey || '');
+
         const maskedConfig = {
             ...config,
-            clientKey: config.clientKey ? '***************' + config.clientKey.slice(-4) : '',
-            serverKey: config.serverKey ? '***************' + config.serverKey.slice(-4) : '',
+            clientKey: plainClientKey ? '***************' + plainClientKey.slice(-4) : '',
+            serverKey: plainServerKey ? '***************' + plainServerKey.slice(-4) : '',
+            webhookSecret: undefined
         };
 
         return NextResponse.json({ config: maskedConfig });
@@ -47,30 +51,32 @@ export async function POST(request) {
             where: { ownerId }
         });
 
-        const resolvedClientKey = clientKey && clientKey.includes('***') && existing
-            ? existing.clientKey
-            : clientKey;
-        const resolvedServerKey = serverKey && serverKey.includes('***') && existing
-            ? existing.serverKey
-            : serverKey;
+        const resolvedClientPlain = clientKey && clientKey.includes('***') && existing
+            ? decryptSecret(existing.clientKey || '')
+            : (clientKey || '');
+        const resolvedServerPlain = serverKey && serverKey.includes('***') && existing
+            ? decryptSecret(existing.serverKey || '')
+            : (serverKey || '');
 
-        // Upsert the configuration
+        const encryptedClientKey = resolvedClientPlain ? encryptSecret(resolvedClientPlain) : '';
+        const encryptedServerKey = resolvedServerPlain ? encryptSecret(resolvedServerPlain) : '';
+
         await db.paymentGatewayConfig.upsert({
             where: { ownerId: ownerId },
             update: {
                 merchantId,
-                clientKey: resolvedClientKey,
-                serverKey: resolvedServerKey,
-                isSandbox,
-                provider: provider || 'midtrans',
+                clientKey: encryptedClientKey,
+                serverKey: encryptedServerKey,
+                isSandbox: Boolean(isSandbox),
+                provider: provider === 'tripay' ? 'tripay' : 'midtrans',
             },
             create: {
                 ownerId,
                 merchantId,
-                clientKey: resolvedClientKey || '',
-                serverKey: resolvedServerKey || '',
-                isSandbox,
-                provider: provider || 'midtrans',
+                clientKey: encryptedClientKey,
+                serverKey: encryptedServerKey,
+                isSandbox: Boolean(isSandbox),
+                provider: provider === 'tripay' ? 'tripay' : 'midtrans',
             },
         });
 

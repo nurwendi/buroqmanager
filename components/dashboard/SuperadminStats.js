@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Users, AlertCircle, Server, Database, Shield, Activity, Cpu, HardDrive } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import RouterStatusCard from './RouterStatusCard';
@@ -96,7 +96,7 @@ export default function SuperadminStats({ stats }) {
                                         <Server size={24} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Operating System</p>
+                                        <p className="text-xs sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Operating System</p>
                                         <div className="font-black text-gray-900 dark:text-white flex items-center gap-2 truncate">
                                             {systemInfo.type === 'Windows_NT' ? 'Windows' : 'Linux'} {systemInfo.release}
                                         </div>
@@ -109,7 +109,7 @@ export default function SuperadminStats({ stats }) {
                                         <Cpu size={24} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Processor</p>
+                                        <p className="text-xs sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">Processor</p>
                                         <div className="font-black text-gray-900 dark:text-white text-sm truncate" title={systemInfo.cpu?.model}>
                                             {systemInfo.cpu?.model}
                                         </div>
@@ -122,7 +122,7 @@ export default function SuperadminStats({ stats }) {
                                         <HardDrive size={24} />
                                     </div>
                                     <div className="w-full flex-1 min-w-0">
-                                        <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Memory</p>
+                                        <p className="text-xs sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Memory</p>
                                         <div className="font-black text-gray-900 dark:text-white truncate">
                                             {formatBytes(systemInfo.memory?.total)} Total
                                         </div>
@@ -137,7 +137,7 @@ export default function SuperadminStats({ stats }) {
                                         <Database size={24} />
                                     </div>
                                     <div className="w-full flex-1 min-w-0">
-                                        <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Storage</p>
+                                        <p className="text-xs sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Storage</p>
                                         <div className="font-black text-gray-900 dark:text-white truncate">
                                             {systemInfo.disk ? systemInfo.disk.total : 'Unknown'} Total
                                         </div>
@@ -157,11 +157,11 @@ export default function SuperadminStats({ stats }) {
                                         <Activity size={24} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Status</p>
+                                        <p className="text-xs sm:text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider mb-1">System Status</p>
                                         <div className="font-black text-gray-900 dark:text-white text-sm truncate">
                                             Uptime: {systemInfo.uptime ? `${Math.floor(systemInfo.uptime / 86400)}d ${Math.floor((systemInfo.uptime % 86400) / 3600)}h` : 'N/A'}
                                         </div>
-                                        <p className="text-[10px] sm:text-xs text-gray-500 mt-1 truncate" title={systemInfo.loadavg ? systemInfo.loadavg.map(n => n.toFixed(2)).join(', ') : 'N/A'}>
+                                        <p className="text-xs sm:text-xs text-gray-500 mt-1 truncate" title={systemInfo.loadavg ? systemInfo.loadavg.map(n => n.toFixed(2)).join(', ') : 'N/A'}>
                                             Load: {systemInfo.loadavg ? systemInfo.loadavg.map(n => n.toFixed(2)).join(', ') : 'N/A'} • Node {systemInfo.nodeVersion || ''}
                                         </p>
                                     </div>
@@ -249,7 +249,7 @@ export default function SuperadminStats({ stats }) {
                                                             
                                                             {/* Inner CPU Die */}
                                                             <div className={`relative z-10 w-[70%] h-[70%] rounded border border-white/20 flex flex-col items-center justify-center text-white ${dieBgClass} transition-all duration-500 backdrop-blur-sm`}>
-                                                                <span className="text-[9px] sm:text-[10px] font-bold tracking-wider opacity-90 mb-0.5">CORE {idx}</span>
+                                                                <span className="text-xs sm:text-xs font-bold tracking-wider opacity-90 mb-0.5">CORE {idx}</span>
                                                                 <span className="text-sm sm:text-base font-black leading-none">{coreLoad}%</span>
                                                             </div>
                                                         </div>

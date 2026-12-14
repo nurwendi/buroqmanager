@@ -43,6 +43,8 @@ model User {
   profiles               Profile[]               @relation("ProfileOwner")
   registrations          Registration[]          @relation("RegistrationOwner")
   assignedTickets        Ticket[]                @relation("TechnicianTickets")
+  chatMemberships        ChatMember[]
+  chatMessages           ChatMessage[]
   owner                  User?                   @relation("UserOwner", fields: [ownerId], references: [id])
   users                  User[]                  @relation("UserOwner")
   @@index([ownerId])
@@ -81,6 +83,9 @@ model Customer {
   language      String                  @default("auto")
   avatar        String                  @default("")
   expoPushToken String?
+  activationCode          String?
+  activationCodeExpiresAt DateTime?
+  activationCodePurpose   String?   // 'activation' (pelanggan baru, perlu approval) | 'reset' (lupa password, tanpa approval)
   agent         User?                   @relation("AgentCustomers", fields: [agentId], references: [id])
   owner         User?                   @relation("CustomerOwner", fields: [ownerId], references: [id])
   profile       Profile?                @relation(fields: [profileId], references: [id])
@@ -406,3 +411,111 @@ model TicketMessage {
   @@index([isRead])
 }
 
+model AcsDevice {
+  id                   String    @id // Format: OUI-ProductClass-SerialNumber atau SerialNumber
+  serialNumber         String    @unique
+  oui                  String    @default("")
+  productClass         String    @default("")
+  manufacturer         String    @default("-")
+  model                String    @default("-")
+  softwareVersion      String    @default("-")
+  hardwareVersion      String    @default("-")
+  pppoeUsername        String    @default("-")
+  externalIp           String    @default("N/A")
+  ssid                 String    @default("-")
+  rxPower              String    @default("-")
+  temperature          String    @default("-")
+  dataModel            String    @default("TR-098") // TR-098 (InternetGatewayDevice) atau TR-181 (Device)
+  connectionRequestUrl String?
+  connectionReqUser    String?
+  connectionReqPass    String?
+  rawParameters        String?   // JSON string ringkas untuk menyimpan path parameter spesifik vendor
+  lastInform           DateTime  @default(now())
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  tasks                AcsTask[]
+
+  @@index([pppoeUsername])
+  @@index([serialNumber])
+  @@index([lastInform])
+}
+
+model AcsTask {
+  id          String    @id @default(cuid())
+  deviceId    String
+  type        String    // 'reboot' | 'setParameterValues' | 'getParameterValues'
+  payload     String    // JSON string parameterValues atau daftar path
+  status      String    @default("pending") // 'pending' | 'sent' | 'completed' | 'failed'
+  error       String?
+  createdAt   DateTime  @default(now())
+  executedAt  DateTime?
+  device      AcsDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, status])
+  @@index([status, createdAt])
+}
+
+model ChatRoom {
+  id        String        @id @default(cuid())
+  name      String        @default("")
+  isGroup   Boolean       @default(false)
+  isPinned  Boolean       @default(false)
+  ownerId   String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  members   ChatMember[]
+  messages  ChatMessage[]
+
+  @@index([ownerId, isPinned, updatedAt])
+}
+
+model ChatMember {
+  id         String   @id @default(cuid())
+  roomId     String
+  userId     String
+  lastReadAt DateTime @default(now())
+  joinedAt   DateTime @default(now())
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String        @id @default(cuid())
+  roomId    String
+  senderId  String
+  content   String        @default("")
+  imageUrl  String?
+  replyToId String?
+  createdAt DateTime      @default(now())
+  room      ChatRoom      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender    User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo   ChatMessage?  @relation("ChatMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ChatMessage[] @relation("ChatMessageReplies")
+
+  @@index([roomId, createdAt])
+}
+
+
+
+/// Rate limit login lintas worker (lihat lib/rate-limit.js)
+model LoginAttempt {
+  key      String   @id
+  attempts Int      @default(0)
+  resetAt  DateTime
+
+  @@index([resetAt])
+  @@map("LoginAttempt")
+}
+
+/// Penghitung nomor urut invoice per owner per tahun (lihat lib/invoice-number.js)
+model InvoiceCounter {
+  ownerKey String
+  year     Int
+  last     Int    @default(0)
+
+  @@id([ownerKey, year], name: "ownerKey_year")
+  @@map("InvoiceCounter")
+}

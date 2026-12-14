@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
  * HALAMAN MANAJEMEN ROUTER NAS FREERADIUS (app/radius/nas/page.js)
@@ -12,8 +13,10 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Server } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function NasPage() {
+    const { t } = useLanguage();
     const [nasList, setNasList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -41,12 +44,12 @@ export default function NasPage() {
             setForm({ nasname: '', secret: '', shortname: '', description: '' });
             fetchNas();
         } else {
-            alert('Failed to add NAS');
+            notify(t('routers.failedToAddNas'));
         }
     };
 
     const handleDeleteNas = async (id) => {
-        if (!confirm('Apakah Anda yakin ingin menghapus router NAS ini?')) return;
+        if (!await confirmDialog(t('radius.confirmDeleteNas'))) return;
         try {
             const res = await fetch(`/api/radius/nas?id=${id}`, {
                 method: 'DELETE'
@@ -55,10 +58,10 @@ export default function NasPage() {
                 fetchNas();
             } else {
                 const err = await res.json().catch(() => ({}));
-                alert('Gagal menghapus NAS: ' + (err.error || 'Unknown error'));
+                notify('Gagal menghapus NAS: ' + (err.error || 'Unknown error'));
             }
         } catch (error) {
-            alert('Gagal menghapus NAS: ' + error.message);
+            notify('Gagal menghapus NAS: ' + error.message);
         }
     };
 
@@ -66,15 +69,15 @@ export default function NasPage() {
         <div className="space-y-6">
             {/* Global Header Banner */}
             <HeaderBanner
-                title="NAS List (Network Access Servers)"
-                description="Daftar router NAS yang terhubung dan terautentikasi dengan sistem Radius."
+                title={t('radius.nasTitle')}
+                description={t('radius.nasDesc')}
                 icon={Server}
             >
                 <button
                     onClick={() => setShowModal(true)}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
                 >
-                    <Plus size={16} /> Add NAS
+                    <Plus size={16} /> {t('radius.addNas')}
                 </button>
             </HeaderBanner>
 
@@ -85,26 +88,27 @@ export default function NasPage() {
                     className="w-full bg-accent text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs font-semibold"
                 >
                     <Plus size={14} />
-                    <span>Add NAS</span>
+                    <span>{t('radius.addNas')}</span>
                 </button>
             </div>
 
             <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
-                            <th className="p-4 font-semibold text-gray-700">NAS IP (nasname)</th>
-                            <th className="p-4 font-semibold text-gray-700">Shortname</th>
-                            <th className="p-4 font-semibold text-gray-700">Secret</th>
-                            <th className="p-4 font-semibold text-gray-700">Description</th>
-                            <th className="p-4 font-semibold text-gray-700">Actions</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('radius.nasIp')}</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('radius.shortname')}</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('radius.secret')}</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('common.description')}</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('common.actions')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan="5" className="p-4 text-center">Loading...</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center">{t('common.loading')}</td></tr>
                         ) : nasList.length === 0 ? (
-                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">No NAS found.</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">{t('radius.noNas')}</td></tr>
                         ) : (
                             nasList.map(nas => (
                                 <tr key={nas.id} className="border-b hover:bg-gray-50">
@@ -116,7 +120,7 @@ export default function NasPage() {
                                         <button
                                             onClick={() => handleDeleteNas(nas.id)}
                                             className="text-red-500 hover:text-red-700 transition-colors"
-                                            title="Hapus NAS"
+                                            title={t('common.delete')}
                                         >
                                             <Trash2 size={18} />
                                         </button>
@@ -126,15 +130,16 @@ export default function NasPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">Add New NAS</h2>
+                        <h2 className="text-xl font-bold mb-4">{t('radius.addNewNas')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">NAS IP Address</label>
+                                <label className="block text-sm font-medium mb-1">{t('radius.nasIp')}</label>
                                 <input
                                     required
                                     className="w-full border rounded px-3 py-2"
@@ -144,7 +149,7 @@ export default function NasPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Secret</label>
+                                <label className="block text-sm font-medium mb-1">{t('radius.secret')}</label>
                                 <input
                                     required
                                     className="w-full border rounded px-3 py-2"
@@ -154,7 +159,7 @@ export default function NasPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Shortname (Optional)</label>
+                                <label className="block text-sm font-medium mb-1">{t('radius.shortnameOpt')}</label>
                                 <input
                                     className="w-full border rounded px-3 py-2"
                                     placeholder="mikrotik-pusat"
@@ -168,13 +173,13 @@ export default function NasPage() {
                                     onClick={() => setShowModal(false)}
                                     className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
                                 >
-                                    Save NAS
+                                    {t('radius.saveNas')}
                                 </button>
                             </div>
                         </form>

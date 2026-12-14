@@ -1,33 +1,38 @@
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/security';
+import { verifyToken, isValidSessionPayload } from '@/lib/security';
 
 export async function proxy(request) {
     const authToken = request.cookies.get('auth_token');
     const { pathname } = request.nextUrl;
 
-    // Allow access to public pages and static assets
+    // Allow access to public pages, PWA manifest, and downloadable APKs
     if (
         pathname.startsWith('/login') ||
         pathname.startsWith('/invoice') ||
         pathname.startsWith('/isolir') ||
-        pathname.startsWith('/_next')
+        pathname.startsWith('/_next') ||
+        pathname === '/manifest.json' ||
+        pathname === '/billing-app.apk' ||
+        pathname === '/portal-app.apk'
     ) {
         return NextResponse.next();
     }
 
-    // Allow public API routes
+    // Allow public API routes (masing-masing memverifikasi signature/token sendiri)
     if (
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/logout' ||
-        // Aktivasi pelanggan pertama kali: belum punya session token,
-        // route memverifikasi activationToken sendiri
         pathname === '/api/auth/activate' ||
         pathname.startsWith('/api/isolir') ||
         (pathname === '/api/app-settings' && request.method === 'GET') ||
         (pathname === '/api/bing-wallpaper' && request.method === 'GET') ||
         pathname.startsWith('/api/uploads') ||
         pathname.startsWith('/api/webhooks/midtrans') ||
-        pathname.startsWith('/api/cron')
+        pathname.startsWith('/api/webhooks/tripay') ||
+        (pathname.startsWith('/api/webhooks/ppp-notify') && request.method === 'POST') ||
+        pathname.startsWith('/api/cron') ||
+        pathname.startsWith('/api/app-version') ||
+        (pathname === '/api/client-errors' && request.method === 'POST')
     ) {
         return NextResponse.next();
     }
@@ -38,7 +43,7 @@ export async function proxy(request) {
     // Also check for Bearer token in Authorization header (for mobile app)
     const authHeader = request.headers.get('authorization');
     if (authHeader && authHeader.startsWith('Bearer ')) {
-        token = authHeader.substring(7);
+        token = authHeader.substring(7).trim();
     }
 
     if (!token) {
@@ -50,7 +55,7 @@ export async function proxy(request) {
 
     const user = await verifyToken(token);
 
-    if (!user) {
+    if (!user || !isValidSessionPayload(user)) {
         if (pathname.startsWith('/api/')) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -126,5 +131,9 @@ export async function proxy(request) {
 }
 
 export const config = {
-    matcher: ['/((?!_next/static|_next/image|favicon.ico|logo.png|uploads|.*\\.(?:jpg|jpeg|gif|png|webp|svg)).*)'],
+    // Pastikan SEMUA /api/* selalu melewati proxy walau diakhiri ekstensi gambar
+    matcher: [
+        '/api/:path*',
+        '/((?!_next/static|_next/image|favicon.ico|manifest.json|logo.png|uploads|.*\\.(?:jpg|jpeg|gif|png|webp|svg|apk)).*)'
+    ],
 };

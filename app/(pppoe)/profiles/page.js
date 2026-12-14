@@ -1,6 +1,8 @@
 'use client';
+import { cachedFetch } from '@/lib/cached-fetch';
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
-import { CreditCard, Plus, Trash2, Gauge, Search, Save, Edit2 } from 'lucide-react';
+import { Bell, CreditCard, Plus, Trash2, Gauge, Search, Save, Edit2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 
@@ -10,6 +12,25 @@ export default function ProfilesPage() {
     const [pools, setPools] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+    const [applyingNotify, setApplyingNotify] = useState(false);
+
+    const handleApplyNotify = async () => {
+        if (!await confirmDialog('Terapkan script notifikasi PPPoE (On Up & On Down) ke semua profil di MikroTik?')) return;
+        setApplyingNotify(true);
+        try {
+            const res = await fetch('/api/pppoe/profiles/apply-notify', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                notify(`Berhasil menerapkan script notifikasi ke ${data.updated} profil (owner: ${data.owner}).`);
+            } else {
+                notify(data.error || 'Gagal menerapkan script notifikasi');
+            }
+        } catch (err) {
+            notify('Error: ' + err.message);
+        } finally {
+            setApplyingNotify(false);
+        }
+    };
     const [searchTerm, setSearchTerm] = useState('');
     const [form, setForm] = useState({
         id: null,
@@ -24,7 +45,7 @@ export default function ProfilesPage() {
     const [userRole, setUserRole] = useState(null);
 
     useEffect(() => {
-        fetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data.user.role));
+        cachedFetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data?.user?.role || '')).catch(() => setUserRole(''));
         fetchData();
     }, []);
 
@@ -118,12 +139,12 @@ export default function ProfilesPage() {
             fetchData();
         } else {
             const err = await res.json();
-            alert(t('messages.failedToSaveProfile', { error: err.error || t('messages.unknownError') }));
+            notify(t('messages.failedToSaveProfile', { error: err.error || t('messages.unknownError') }));
         }
     };
 
     const handleDelete = async (id, name) => {
-        if (!confirm(t('messages.confirmDeleteProfile', { name }))) return;
+        if (!await confirmDialog(t('messages.confirmDeleteProfile', { name }))) return;
         try {
             // Pass .id (Mikrotik ID) if available, else name
             const params = new URLSearchParams();
@@ -135,10 +156,10 @@ export default function ProfilesPage() {
                 fetchData();
             } else {
                 const err = await res.json();
-                alert(t('messages.failedToDeleteProfile', { error: err.error }));
+                notify(t('messages.failedToDeleteProfile', { error: err.error }));
             }
         } catch (e) {
-            alert(t('messages.error') + ': ' + e.message);
+            notify(t('messages.error') + ': ' + e.message);
         }
     };
 
@@ -165,6 +186,14 @@ export default function ProfilesPage() {
                 </div>
 
                 {['superadmin', 'admin', 'manager'].includes(userRole) && (
+                    <>
+                    <button
+                        onClick={handleApplyNotify}
+                        disabled={applyingNotify}
+                        className="bg-amber-500 text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-amber-600 transition-colors shadow-md text-xs sm:text-sm font-semibold disabled:opacity-50"
+                    >
+                        <Bell size={16} /> {applyingNotify ? 'Menerapkan...' : 'Terapkan Notifikasi'}
+                    </button>
                     <button
                         onClick={() => {
                             setForm({ id: null, name: '', price: 0, speedUp: 1024, speedDown: 2048, localAddress: '', remoteAddress: '', comment: '' });
@@ -174,6 +203,7 @@ export default function ProfilesPage() {
                     >
                         <Plus size={16} /> {t('profiles.addProfile')}
                     </button>
+                    </>
                 )}
             </HeaderBanner>
 
@@ -223,7 +253,7 @@ export default function ProfilesPage() {
                                     <div>
                                         <h4 className="font-bold text-gray-900 dark:text-white text-[15px] leading-tight">{p.name}</h4>
                                         {p.comment && p.comment !== `price:${p.price}` && (
-                                            <p className="text-[10px] text-gray-500 mt-0.5">{p.comment.replace(`price:${p.price}`, '')}</p>
+                                            <p className="text-xs text-gray-500 mt-0.5">{p.comment.replace(`price:${p.price}`, '')}</p>
                                         )}
                                     </div>
                                 </div>
@@ -247,25 +277,25 @@ export default function ProfilesPage() {
 
                             <div className="grid grid-cols-2 gap-2 mb-3 mt-1">
                                 <div className="p-2 bg-green-50/50 dark:bg-green-900/10 rounded-lg border border-green-100/50 dark:border-green-800/20">
-                                    <p className="text-[9px] text-green-600 dark:text-green-400 uppercase tracking-wider font-bold mb-0.5">{t('profiles.down')}</p>
+                                    <p className="text-xs text-green-600 dark:text-green-400 uppercase tracking-wider font-bold mb-0.5">{t('profiles.down')}</p>
                                     <p className="text-[13px] font-mono font-bold text-green-700 dark:text-green-300">{p.speedDown} Kbps</p>
                                 </div>
                                 <div className="p-2 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100/50 dark:border-blue-800/20">
-                                    <p className="text-[9px] text-blue-600 dark:text-blue-400 uppercase tracking-wider font-bold mb-0.5">{t('profiles.up')}</p>
+                                    <p className="text-xs text-blue-600 dark:text-blue-400 uppercase tracking-wider font-bold mb-0.5">{t('profiles.up')}</p>
                                     <p className="text-[13px] font-mono font-bold text-blue-700 dark:text-blue-300">{p.speedUp} Kbps</p>
                                 </div>
                             </div>
 
                             <div className="flex justify-between items-center pt-2.5 border-t border-gray-100 dark:border-gray-700/50">
                                 <div className="flex flex-col">
-                                    <span className="text-[9px] text-gray-400 uppercase tracking-wider">{t('users.price')}</span>
+                                    <span className="text-xs text-gray-400 uppercase tracking-wider">{t('users.price')}</span>
                                     <span className="text-[13px] font-bold text-orange-600 dark:text-orange-400">
                                         {p.price ? `Rp ${parseInt(p.price).toLocaleString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US')}` : t('profiles.noPrice')}
                                     </span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="text-[9px] text-gray-400 uppercase tracking-wider block">{t('profiles.addressPool')}</span>
-                                    <span className="text-[11px] text-gray-600 dark:text-gray-400 font-medium">
+                                    <span className="text-xs text-gray-400 uppercase tracking-wider block">{t('profiles.addressPool')}</span>
+                                    <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">
                                         {p.remoteAddress || p.localAddress || '-'}
                                     </span>
                                 </div>
@@ -276,6 +306,7 @@ export default function ProfilesPage() {
 
                 {/* Desktop Table View */}
                 <div className="hidden md:block">
+                    <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead className="bg-gray-50 dark:bg-white/5 border-b border-gray-100 dark:border-white/10">
                             <tr>
@@ -332,6 +363,7 @@ export default function ProfilesPage() {
                             ))}
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
             )}
@@ -363,7 +395,7 @@ export default function ProfilesPage() {
                                         value={form.localAddress}
                                         onChange={e => setForm({ ...form, localAddress: e.target.value })}
                                     />
-                                    <p className="text-[10px] text-gray-400 mt-1">{t('profiles.gatewayInfo')}</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t('profiles.gatewayInfo')}</p>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-1">{t('profiles.remoteAddress')}</label>
@@ -375,7 +407,7 @@ export default function ProfilesPage() {
                                         value={form.remoteAddress}
                                         onChange={e => setForm({ ...form, remoteAddress: e.target.value })}
                                     />
-                                    <p className="text-[10px] text-gray-400 mt-1">{t('profiles.clientInfo')}</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t('profiles.clientInfo')}</p>
                                 </div>
                             </div>
 

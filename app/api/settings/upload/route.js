@@ -11,8 +11,8 @@ const ALLOWED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".
 export async function POST(request) {
   try {
     const user = await getUserFromRequest(request);
-    if (!user || (user.role !== "superadmin" && user.role !== "admin")) {
-      return unauthorizedResponse();
+    if (!user || user.role !== "superadmin") {
+      return NextResponse.json({ error: "Forbidden: Superadmin only" }, { status: 403 });
     }
 
     const formData = await request.formData();

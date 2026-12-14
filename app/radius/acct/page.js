@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { Activity, RefreshCcw } from 'lucide-react';
 import { formatBytes } from '@/lib/utils';
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AccountingPage() {
+    const { t } = useLanguage();
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -25,17 +27,17 @@ export default function AccountingPage() {
     return (
         <div className="space-y-6">
             <HeaderBanner
-                title="Online Users (Accounting)"
-                description="View active RADIUS accounting sessions, IP addresses, and real-time usage stats."
+                title={t('radius.acctTitle')}
+                description={t('radius.acctDesc')}
                 icon={Activity}
             >
                 <button
                     onClick={fetchSessions}
-                    className="bg-accent/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
-                    title="Refresh"
+                    className="bg-primary/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs sm:text-sm font-semibold border border-accent-500/30"
+                    title={t('common.refresh')}
                 >
                     <RefreshCcw size={16} className={loading ? 'animate-spin' : ''} />
-                    <span>Refresh</span>
+                    <span>{t('common.refresh')}</span>
                 </button>
             </HeaderBanner>
 
@@ -46,26 +48,27 @@ export default function AccountingPage() {
                     className="w-full bg-accent text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs font-semibold"
                 >
                     <RefreshCcw size={14} className={loading ? 'animate-spin' : ''} />
-                    <span>Refresh</span>
+                    <span>{t('common.refresh')}</span>
                 </button>
             </div>
 
             <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-gray-50 border-b">
                         <tr>
-                            <th className="p-3 font-semibold text-gray-700">Username</th>
-                            <th className="p-3 font-semibold text-gray-700">IP Address</th>
-                            <th className="p-3 font-semibold text-gray-700">Start Time</th>
-                            <th className="p-3 font-semibold text-gray-700">NAS IP</th>
-                            <th className="p-3 font-semibold text-gray-700">Usage (Up/Down)</th>
+                            <th className="p-3 font-semibold text-gray-700">{t('common.username')}</th>
+                            <th className="p-3 font-semibold text-gray-700">{t('pppoe.ipAddress')}</th>
+                            <th className="p-3 font-semibold text-gray-700">{t('radius.startTime')}</th>
+                            <th className="p-3 font-semibold text-gray-700">{t('radius.nasIp')}</th>
+                            <th className="p-3 font-semibold text-gray-700">{t('radius.usageUpDown')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan="5" className="p-4 text-center">Loading Data...</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center">{t('pppoe.loadingData')}</td></tr>
                         ) : sessions.length === 0 ? (
-                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">No online users found.</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">{t('radius.noOnlineUsers')}</td></tr>
                         ) : (
                             sessions.map((s) => (
                                 <tr key={s.radacctid} className="border-b hover:bg-gray-50">
@@ -83,6 +86,7 @@ export default function AccountingPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     );

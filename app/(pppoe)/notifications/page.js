@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { 
@@ -41,7 +42,7 @@ export default function NotificationsPage() {
 
     const fetchCurrentUser = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 setCurrentUser(data.user);
@@ -200,7 +201,7 @@ export default function NotificationsPage() {
                             {notifications.some(n => !n.isRead) && (
                                 <button
                                     onClick={markAllRead}
-                                    className="flex items-center gap-2 px-4 py-2 bg-accent/10 text-accent rounded-lg hover:bg-accent/20 transition-colors text-sm font-medium"
+                                    className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-accent rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium"
                                 >
                                     <Check size={16} /> {t("notifications.markAllRead")}
                                 </button>
@@ -217,7 +218,7 @@ export default function NotificationsPage() {
                                         placeholder={t("notifications.searchPlaceholder")}
                                         value={notificationsSearch}
                                         onChange={(e) => setNotificationsSearch(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                        className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/50"
                                     />
                                 </div>
                                 <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
@@ -282,9 +283,9 @@ export default function NotificationsPage() {
                                                         {n.notification.sender && (
                                                             <div className="flex items-center gap-2">
                                                                 {n.notification.sender.avatar ? (
-                                                                    <img src={n.notification.sender.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
+                                                                    <img loading="lazy" decoding="async" src={n.notification.sender.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
                                                                 ) : (
-                                                                    <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center text-[10px] uppercase font-bold text-gray-500">
+                                                                    <div className="w-5 h-5 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center text-xs uppercase font-bold text-gray-500">
                                                                         {n.notification.sender.fullName?.[0] || 'S'}
                                                                     </div>
                                                                 )}
@@ -294,7 +295,7 @@ export default function NotificationsPage() {
                                                             </div>
                                                         )}
                                                         <span className="text-xs text-gray-300 dark:text-gray-700">|</span>
-                                                        <span className={`text-[10px] px-2 py-0.5 rounded-full uppercase font-bold ${
+                                                        <span className={`text-xs px-2 py-0.5 rounded-full uppercase font-bold ${
                                                             n.notification.type === 'alert' ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/20' :
                                                             n.notification.type === 'error' ? 'bg-red-100 text-red-600 dark:bg-red-950/20' :
                                                             n.notification.type === 'success' ? 'bg-green-100 text-green-600 dark:bg-green-900/20' :
@@ -346,7 +347,7 @@ export default function NotificationsPage() {
                                     {/* Target Selection */}
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t("notifications.target")}</label>
-                                        <div className="grid grid-cols-3 gap-2 p-1 bg-gray-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1 bg-gray-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
                                             {[
                                                 { id: 'all', label: t('notifications.targetAll'), icon: Users, desc: t('notifications.targetAllDesc') },
                                                 { id: 'customers', label: t('notifications.targetCustomers'), icon: Users, desc: t('notifications.targetCustomersDesc') },
@@ -363,8 +364,8 @@ export default function NotificationsPage() {
                                                     }`}
                                                 >
                                                     <tVal.icon size={18} />
-                                                    <span className="text-[10px] font-bold uppercase">{tVal.label}</span>
-                                                    <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[9px] px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                                                    <span className="text-xs font-bold uppercase">{tVal.label}</span>
+                                                    <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                                                         {tVal.desc}
                                                     </div>
                                                 </button>
@@ -375,7 +376,7 @@ export default function NotificationsPage() {
                                     {/* Type Selection */}
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t("notifications.messageType")}</label>
-                                        <div className="grid grid-cols-4 gap-2">
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                             {[
                                                 { id: 'info', color: 'bg-blue-500', text: t('notifications.typeInfo') },
                                                 { id: 'success', color: 'bg-green-500', text: t('notifications.typeSuccess') },
@@ -388,12 +389,12 @@ export default function NotificationsPage() {
                                                     onClick={() => setBroadcastType(tColor.id)}
                                                     className={`h-10 rounded-xl flex items-center justify-center border-2 transition-all ${
                                                         broadcastType === tColor.id 
-                                                        ? `border-accent ring-2 ring-accent/20` 
+                                                        ? `border-accent ring-2 ring-primary/20` 
                                                         : 'border-transparent'
                                                     } bg-gray-50 dark:bg-slate-950`}
                                                 >
                                                     <div className={`w-3 h-3 rounded-full ${tColor.color} mr-2`}></div>
-                                                    <span className="text-[10px] font-bold uppercase text-gray-600 dark:text-gray-400">
+                                                    <span className="text-xs font-bold uppercase text-gray-600 dark:text-gray-400">
                                                         {tColor.text}
                                                     </span>
                                                 </button>
@@ -410,7 +411,7 @@ export default function NotificationsPage() {
                                         value={broadcastTitle}
                                         onChange={(e) => setBroadcastTitle(e.target.value)}
                                         placeholder={t("notifications.inputTitlePlaceholder")}
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all"
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                                     />
                                 </div>
 
@@ -422,12 +423,12 @@ export default function NotificationsPage() {
                                         value={broadcastMessage}
                                         onChange={(e) => setBroadcastMessage(e.target.value)}
                                         placeholder={t("notifications.inputMessagePlaceholder")}
-                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all resize-none"
+                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
                                     />
                                 </div>
 
                                 <div className="pt-4 flex flex-col md:flex-row gap-4 items-center justify-between">
-                                    <div className="text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-950 px-4 py-2 rounded-lg flex items-center gap-2">
+                                    <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-950 px-4 py-2 rounded-lg flex items-center gap-2">
                                         <Info size={14} className="text-accent shrink-0" />
                                         {t("notifications.infoNote")}
                                     </div>

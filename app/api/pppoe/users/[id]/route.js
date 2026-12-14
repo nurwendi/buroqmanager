@@ -1,127 +1,137 @@
 import { NextResponse } from 'next/server';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getMikrotikClient, clearSharedRouterCache } from '@/lib/mikrotik';
+
+const ALLOWED_DIRECT_MUTATE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'technician'];
+
+function withTimeout(promise, ms = 5000, label = 'Router operation') {
+    let timer;
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+        })
+    ]).finally(() => clearTimeout(timer));
+}
 
 export async function PUT(request, { params }) {
     try {
         const { id } = await params;
         const body = await request.json();
-        const { name, password, profile, service, comment } = body;
-
-        console.log(`PUT /api/pppoe/users/${id} - Starting update`);
+        const { name, password, profile, service, comment, disconnectActive } = body;
 
         if (!id) {
             return NextResponse.json({ error: "User ID is required" }, { status: 400 });
         }
 
-        // Determine Connection ID
         const { getUserFromRequest } = await import('@/lib/api-auth');
-        const { getConfig, getUserConnectionId } = await import('@/lib/config');
+        const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');
 
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        if (user.role === 'customer') {
+        if (!ALLOWED_DIRECT_MUTATE_ROLES.includes(user.role)) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
-        const config = await getConfig();
-        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
-        let connectionId = getUserConnectionId(user, config);
 
+        const config = await getConfig();
+        let requestedConnId = null;
         let targetId = id;
+
         if (id && id.includes('_')) {
             const parts = id.split('_');
-            const requestedConnId = parts[0];
+            requestedConnId = parts[0];
             targetId = parts.slice(1).join('_');
-            if (user.role === 'superadmin') {
-                connectionId = requestedConnId;
-            } else {
-                const conn = config.connections?.find(c => c.id === requestedConnId && c.ownerId === effectiveOwnerId);
-                if (!conn) {
-                    return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
-                }
-                connectionId = conn.id;
-            }
         }
 
-        // Fallback Logic (Same as POST)
-        if (!connectionId && effectiveOwnerId) {
-            const ownerConn = config.connections?.find(c => c.ownerId === effectiveOwnerId);
-            if (ownerConn) connectionId = ownerConn.id;
+        let connectionId;
+        try {
+            connectionId = resolveAuthorizedRouterId(user, requestedConnId, config);
+        } catch (authErr) {
+            if (authErr.message === 'FORBIDDEN_ROUTER') {
+                return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
+            }
+            throw authErr;
         }
-        if (!connectionId && user?.role === 'superadmin' && config.connections?.length > 0) {
-            connectionId = config.connections[0].id;
+
+        if (!connectionId && user.role !== 'superadmin') {
+            return NextResponse.json({ error: "Forbidden: Router tidak ditemukan untuk akun Anda" }, { status: 403 });
         }
 
         let client;
         try {
-            client = await getMikrotikClient(connectionId);
+            client = await withTimeout(getMikrotikClient(connectionId), 4000, 'Router connection');
         } catch (connError) {
             console.error('Connection error:', connError);
-            // Handle timeout or connection errors
-            if (connError.errno === 'SOCKTMOUT' || connError.message?.includes('Timed out')) {
-                return NextResponse.json({ error: "Connection to router timed out. Please try again." }, { status: 503 });
-            }
-            return NextResponse.json({ error: "Failed to connect to router: " + connError.message }, { status: 503 });
+            return NextResponse.json({ error: "Gagal terhubung ke router" }, { status: 503 });
         }
 
+        if (name) {
+            try {
+                const existingSecrets = await withTimeout(
+                    client.write('/ppp/secret/print', [`?name=${name}`, '.proplist=.id,name']),
+                    3500,
+                    'Secret lookup'
+                );
+                if (Array.isArray(existingSecrets) && existingSecrets.length > 0 && existingSecrets[0]['.id']) {
+                    targetId = existingSecrets[0]['.id'];
+                }
+            } catch (lookupErr) {
+                console.warn(`Secret lookup warning on router ${connectionId}:`, lookupErr.message);
+            }
+        }
+
+        const effectivePassword = (password && password !== '******') ? password : null;
         const updateParams = [`=.id=${targetId}`];
         if (name) updateParams.push(`=name=${name}`);
-        if (password) updateParams.push(`=password=${password}`);
+        if (effectivePassword) updateParams.push(`=password=${effectivePassword}`);
         if (profile) updateParams.push(`=profile=${profile}`);
-        // Only add service if it's a specific value (not empty or 'any')
         if (service && service !== 'any') updateParams.push(`=service=${service}`);
         if (comment !== undefined) updateParams.push(`=comment=${comment || ''}`);
 
-        console.log('Update params:', updateParams);
-
-        // Perform the update with error handling for empty replies and timeouts
         try {
-            await client.write('/ppp/secret/set', updateParams);
-            console.log('User update completed successfully');
+            await withTimeout(client.write('/ppp/secret/set', updateParams), 5000, 'Secret update');
         } catch (updateError) {
-            // Handle !empty reply - this is normal for set operations
             if (updateError.errno === 'UNKNOWNREPLY' || updateError.message?.includes('!empty')) {
-                console.log('User update completed (empty reply is normal)');
-            } else if (updateError.errno === 'SOCKTMOUT' || updateError.message?.includes('Timed out')) {
-                return NextResponse.json({ error: "Router connection timed out during update. Please try again." }, { status: 503 });
+                // normal empty reply
+            } else if (updateError.errno === 'SOCKTMOUT' || updateError.message?.includes('timed out') || updateError.message?.includes('Timed out')) {
+                return NextResponse.json({ error: "Koneksi ke router timeout saat menyimpan perubahan. Silakan coba lagi." }, { status: 503 });
             } else {
                 throw updateError;
             }
         }
 
-        // For online users, disconnect to apply changes immediately
-        // This is optional - if it fails, the update was still successful
-        if (name) {
+        const shouldDisconnect = name && disconnectActive !== false && Boolean(effectivePassword || profile || service);
+        if (shouldDisconnect) {
             try {
-                const activeConnections = await client.write('/ppp/active/print', [`?name=${name}`]);
+                const activeConnections = await withTimeout(
+                    client.write('/ppp/active/print', [`?name=${name}`, '.proplist=.id,name']),
+                    3000,
+                    'Active session check'
+                );
                 if (activeConnections && Array.isArray(activeConnections) && activeConnections.length > 0) {
                     for (const conn of activeConnections) {
                         if (conn['.id']) {
                             try {
-                                await client.write(['/ppp/active/remove', `=.id=${conn['.id']}`]);
+                                await withTimeout(
+                                    client.write('/ppp/active/remove', [`=.id=${conn['.id']}`]),
+                                    2500,
+                                    'Remove active session'
+                                );
                             } catch (removeError) {
-                                // Ignore empty reply and timeout errors
-                                if (removeError.errno !== 'UNKNOWNREPLY' && removeError.errno !== 'SOCKTMOUT') {
-                                    console.log(`Remove session warning: ${removeError.message}`);
-                                }
+                                // ignore transient session disconnect errors
                             }
                         }
                     }
-                    console.log(`Disconnected active session for ${name} to apply changes`);
-                } else {
-                    console.log(`User ${name} is offline, no session to disconnect`);
                 }
-            } catch (disconnectError) {
-                // User is offline or disconnect failed - this is fine, update already succeeded
-                console.log(`Disconnect skipped for ${name}: ${disconnectError.message}`);
+            } catch {
+                // ignore
             }
         }
 
-        globalThis._routerCache?.clear();
-
+        clearSharedRouterCache();
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('Update error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memperbarui user PPPoE' }, { status: 500 });
     }
 }
 
@@ -129,66 +139,55 @@ export async function DELETE(request, { params }) {
     try {
         const { id } = await params;
 
-        // Determine Connection ID
         const { getUserFromRequest } = await import('@/lib/api-auth');
-        const { getConfig, getUserConnectionId } = await import('@/lib/config');
+        const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');
 
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        if (user.role === 'customer') {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if (!['superadmin', 'admin', 'manager'].includes(user.role)) {
+            return NextResponse.json({ error: "Forbidden: hanya Admin/Manager yang dapat menghapus langsung" }, { status: 403 });
         }
-        const config = await getConfig();
-        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
-        let connectionId = getUserConnectionId(user, config);
 
+        const config = await getConfig();
+        let requestedConnId = null;
         let targetId = id;
+
         if (id && id.includes('_')) {
             const parts = id.split('_');
-            const requestedConnId = parts[0];
+            requestedConnId = parts[0];
             targetId = parts.slice(1).join('_');
-            if (user.role === 'superadmin') {
-                connectionId = requestedConnId;
-            } else {
-                const conn = config.connections?.find(c => c.id === requestedConnId && c.ownerId === effectiveOwnerId);
-                if (!conn) {
-                    return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
-                }
-                connectionId = conn.id;
+        }
+
+        let connectionId;
+        try {
+            connectionId = resolveAuthorizedRouterId(user, requestedConnId, config);
+        } catch (authErr) {
+            if (authErr.message === 'FORBIDDEN_ROUTER') {
+                return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
             }
+            throw authErr;
         }
 
-        // Fallback Logic (Same as POST)
-        if (!connectionId && effectiveOwnerId) {
-            const ownerConn = config.connections?.find(c => c.ownerId === effectiveOwnerId);
-            if (ownerConn) connectionId = ownerConn.id;
-        }
-        if (!connectionId && user?.role === 'superadmin' && config.connections?.length > 0) {
-            connectionId = config.connections[0].id;
+        if (!connectionId && user.role !== 'superadmin') {
+            return NextResponse.json({ error: "Forbidden: Router tidak ditemukan untuk akun Anda" }, { status: 403 });
         }
 
-        const client = await getMikrotikClient(connectionId);
-
-        console.log(`Attempting to delete user with ID: ${targetId} on router ${connectionId}`);
+        const client = await withTimeout(getMikrotikClient(connectionId), 4000, 'Router connection');
 
         try {
-            await client.write(['/ppp/secret/remove', `=.id=${targetId}`]);
+            await withTimeout(client.write('/ppp/secret/remove', [`=.id=${targetId}`]), 5000, 'Delete secret');
         } catch (deleteError) {
-            // Handle !empty reply - this is normal for remove operations
             if (deleteError.errno === 'UNKNOWNREPLY' || deleteError.message?.includes('!empty')) {
-                console.log('Delete completed (empty reply is normal)');
+                // normal
             } else {
                 throw deleteError;
             }
         }
 
-        globalThis._routerCache?.clear();
-
-        console.log(`Successfully deleted user with ID: ${id}`);
-
+        clearSharedRouterCache();
         return NextResponse.json({ success: true });
     } catch (error) {
-        console.error(`Error deleting user with ID ${(await params).id}:`, error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        console.error('Error deleting PPPoE user:', error);
+        return NextResponse.json({ error: 'Gagal menghapus user PPPoE' }, { status: 500 });
     }
 }
