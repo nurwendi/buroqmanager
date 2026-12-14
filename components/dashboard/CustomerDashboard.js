@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
@@ -178,7 +179,7 @@ export default function CustomerDashboard() {
         fetchStats();
 
         // Fetch Theme Settings
-        fetch('/api/app-settings')
+        cachedFetch('/api/app-settings')
             .then(res => res.json())
             .then(data => {
                 if (data.dashboardBgUrl) {
@@ -213,7 +214,7 @@ export default function CustomerDashboard() {
 
     const handleLogout = async () => {
         try {
-            await fetch('/api/auth/logout', { method: 'POST' });
+            invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
             router.push('/login');
             router.refresh(); // Ensure layout updates
         } catch (error) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect, useCallback } from "react";
 import {
   RefreshCw,
@@ -76,7 +77,7 @@ export default function DashboardContent() {
 
   // Fetch User Role and Name
   useEffect(() => {
-    fetch("/api/auth/me")
+    cachedFetch("/api/auth/me")
       .then((res) => res.json())
       .then((data) => {
         if (!data?.user) return; // sesi habis / tidak valid
@@ -87,7 +88,7 @@ export default function DashboardContent() {
       .catch((err) => console.error("Failed to fetch user role", err));
 
     // Fetch Theme Settings
-    fetch("/api/app-settings")
+    cachedFetch("/api/app-settings")
       .then((res) => res.json())
       .then((data) => {
         if (data.dashboardBgUrl) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -22,7 +23,7 @@ export default function StaffBillingPage() {
 
     useEffect(() => {
         // Fetch User Info
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
                 setUser({

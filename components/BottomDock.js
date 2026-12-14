@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -21,7 +22,7 @@ export default function BottomDock() {
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => {
                 if (res.ok) return res.json();
                 throw new Error('Failed to fetch user');
@@ -37,7 +38,7 @@ export default function BottomDock() {
     }, []);
 
     const handleLogout = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
     };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Edit2, Plus, Trash2, Shield, ShieldAlert, User, Users } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function SystemUsersPage() {
 
     useEffect(() => {
         fetchUsers();
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
                 if (!data?.user) return; // sesi habis / tidak valid

@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify } from '@/lib/notify';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -44,7 +45,7 @@ function BillingSummaryContent() {
     const isCustomer = me?.role === 'customer';
 
     useEffect(() => {
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(r => (r.ok ? r.json() : null))
             .then(d => setMe(d?.user || d || null))
             .catch(() => setMe(null));

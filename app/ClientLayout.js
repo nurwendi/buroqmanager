@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -19,7 +20,7 @@ export default function ClientLayout({ children }) {
 
     useEffect(() => {
         // Sync Title from Settings
-        fetch('/api/app-settings')
+        cachedFetch('/api/app-settings')
             .then(res => res.json())
             .then(data => {
                 if (data.appName) {

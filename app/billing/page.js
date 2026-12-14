@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { DollarSign, CreditCard, Calendar, Plus, Search, FileText, Settings, Printer, ArrowUpDown, UserX, MessageCircle, X, Trash2 } from 'lucide-react';
@@ -149,7 +150,7 @@ export default function BillingPage() {
 
     const fetchUserRole = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 setUserRole(data.user.role);

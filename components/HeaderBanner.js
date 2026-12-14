@@ -1,12 +1,13 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useEffect, useState } from 'react';
 
 // Pengaturan latar diambil sekali per sesi browser (bukan setiap pindah halaman)
 let settingsPromise = null;
 function loadHeaderSettings() {
     if (!settingsPromise) {
-        settingsPromise = fetch('/api/app-settings')
+        settingsPromise = cachedFetch('/api/app-settings')
             .then((res) => (res.ok ? res.json() : {}))
             .catch(() => ({}));
     }

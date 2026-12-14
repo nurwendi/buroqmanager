@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
@@ -55,7 +56,7 @@ export default function GenieAcsPage() {
 
     const checkPermission = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 const role = data.user?.role;

@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, ArrowLeft, Printer, Download, Calendar, TrendingUp, AlertCircle, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -27,7 +28,7 @@ export default function FinancialReportPage() {
 
     const fetchAppSettings = async () => {
         try {
-            const res = await fetch('/api/app-settings');
+            const res = await cachedFetch('/api/app-settings');
             if (res.ok) {
                 setAppSettings(await res.json());
             }

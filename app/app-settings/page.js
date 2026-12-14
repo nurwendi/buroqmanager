@@ -1,5 +1,6 @@
 "use client";
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from "react";
 import {
@@ -200,7 +201,7 @@ export default function AppSettingsPage() {
   }, [contextPreferences]);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    cachedFetch("/api/auth/me")
       .then((res) => {
         if (res.ok) return res.json();
         throw new Error("Failed to fetch user");
@@ -233,7 +234,7 @@ export default function AppSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch("/api/app-settings");
+      const res = await cachedFetch("/api/app-settings");
       if (res.ok) {
         const data = await res.json();
         const useBing = Boolean(
@@ -330,6 +331,7 @@ export default function AppSettingsPage() {
     setMessage({ type: "", text: "" });
 
     try {
+      invalidateCachedFetch('/api/app-settings');
       const res = await fetch("/api/app-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -466,7 +468,7 @@ export default function AppSettingsPage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    invalidateCachedFetch(); await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   };
 

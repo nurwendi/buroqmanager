@@ -1,5 +1,6 @@
 
 'use client';
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { ShieldAlert, ShieldCheck, RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
@@ -27,7 +28,7 @@ export default function DropUsersPage() {
 
     const fetchAppSettings = async () => {
         try {
-            const res = await fetch('/api/app-settings');
+            const res = await cachedFetch('/api/app-settings');
             if (res.ok) {
                 setAppSettings(await res.json());
             }

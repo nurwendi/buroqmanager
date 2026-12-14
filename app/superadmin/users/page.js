@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 /**
  * ============================================================================
  * HALAMAN DAFTAR SEMUA PELANGGAN LINTAS ROUTER - KHUSUS SUPERADMIN
@@ -43,7 +44,7 @@ export default function SuperadminUsersPage() {
     useEffect(() => {
         const verifyAndFetch = async () => {
             try {
-                const res = await fetch('/api/auth/me');
+                const res = await cachedFetch('/api/auth/me');
                 if (!res.ok) {
                     router.push('/login');
                     return;

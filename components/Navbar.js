@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { MapPin, Home, Users, Settings, LogOut, Menu, X, Network, Share2, DollarSign, Wallet, FileText, Lock, Globe, Server, Cloud, Database, Palette, ClipboardList, ShieldAlert, Activity, ChevronDown, Router, Megaphone, Bell, MessageSquare, MessageCircle, CreditCard, WifiOff, UserCog, Shield, Sun, Moon } from 'lucide-react';
@@ -54,7 +55,7 @@ export default function Navbar() {
 
     const fetchUserRole = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 setUserRole(data.user?.role?.toLowerCase());
@@ -66,7 +67,7 @@ export default function Navbar() {
 
     const fetchAppSettings = async () => {
         try {
-            const res = await fetch('/api/app-settings');
+            const res = await cachedFetch('/api/app-settings');
             if (res.ok) {
                 const data = await res.json();
                 setAppSettings(data);
@@ -77,7 +78,7 @@ export default function Navbar() {
     };
 
     const handleLogout = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
     };
 

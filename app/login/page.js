@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch, invalidateCachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -48,7 +49,7 @@ export default function LoginPage() {
         : null;
 
     useEffect(() => {
-        fetch('/api/app-settings')
+        cachedFetch('/api/app-settings')
             .then(res => res.json())
             .then(data => {
                 if (data.logoUrl) setLogoUrl(data.logoUrl);
@@ -95,6 +96,7 @@ export default function LoginPage() {
             }
 
             if (res.ok && data.success) {
+                invalidateCachedFetch(); // data akun baru, jangan pakai cache sesi sebelumnya
                 router.push('/');
                 router.refresh();
             } else {

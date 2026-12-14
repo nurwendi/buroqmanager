@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Plus, Edit2, Trash2, Users as UsersIcon, Shield, Globe, User, MapPin, Phone, Building, Search, ArrowUpDown, Server, RefreshCw, CheckCircle, XCircle, Clock, AlertTriangle, Mail, Loader2, Activity, ExternalLink, Power, Wifi, RotateCcw, Smartphone, Database, Info, MoreHorizontal, X, ChevronDown, MessageSquare, KeyRound } from 'lucide-react';
@@ -420,7 +421,7 @@ export default function UsersPage() {
     };
 
     useEffect(() => {
-        fetch('/api/auth/me')
+        cachedFetch('/api/auth/me')
             .then(res => res.json())
             .then(data => {
                 if (!data?.user) return; // sesi habis / tidak valid

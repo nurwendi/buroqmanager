@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { WifiOff, Phone, AlertTriangle, Loader2 } from 'lucide-react';
 
@@ -11,7 +12,7 @@ export default function IsolirPage() {
     useEffect(() => {
         Promise.all([
             fetch('/api/isolir/contact').then(res => res.json()).catch(() => null),
-            fetch('/api/app-settings').then(res => res.json()).catch(() => null)
+            cachedFetch('/api/app-settings').then(res => res.json()).catch(() => null)
         ])
             .then(([contactData, settingsData]) => {
                 if (contactData) setContact(contactData);

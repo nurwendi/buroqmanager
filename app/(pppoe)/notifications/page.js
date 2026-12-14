@@ -1,5 +1,6 @@
 'use client';
 
+import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { 
@@ -41,7 +42,7 @@ export default function NotificationsPage() {
 
     const fetchCurrentUser = async () => {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await cachedFetch('/api/auth/me');
             if (res.ok) {
                 const data = await res.json();
                 setCurrentUser(data.user);

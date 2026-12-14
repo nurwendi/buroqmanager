@@ -1,4 +1,5 @@
 'use client';
+import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Bell, CreditCard, Plus, Trash2, Gauge, Search, Save, Edit2 } from 'lucide-react';
@@ -44,7 +45,7 @@ export default function ProfilesPage() {
     const [userRole, setUserRole] = useState(null);
 
     useEffect(() => {
-        fetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data?.user?.role || '')).catch(() => setUserRole(''));
+        cachedFetch('/api/auth/me').then(res => res.json()).then(data => setUserRole(data?.user?.role || '')).catch(() => setUserRole(''));
         fetchData();
     }, []);
 
