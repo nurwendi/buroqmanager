@@ -17,6 +17,11 @@ const MAX_BODY_CHARS = 4096;
 const POST_RATE_WINDOW_MS = 60 * 1000;
 const MAX_POSTS_PER_IP_MIN = 1000;
 const INBOX_FILE = path.join(os.tmpdir(), 'buroq-ppp-notify-inbox.json');
+// Anti-replay: pesan identik (owner + isi) dalam jendela ini diabaikan.
+// Catatan: RouterOS tidak bisa menghitung HMAC per-request, jadi signature bersifat statis per owner.
+// Jika URL webhook bocor, ganti WEBHOOK_SECRET di .env lalu terapkan ulang skrip notifikasi ke router
+// (menu Profil PPPoE -> Terapkan Notifikasi). URL lama otomatis ditolak.
+const REPLAY_WINDOW_MS = 30 * 1000;
 
 const state = globalThis.__pppNotifyState || {
     buffers: new Map(),
@@ -24,8 +29,10 @@ const state = globalThis.__pppNotifyState || {
     tokenCache: new Map(),
     ownerAliasCache: new Map(),
     ipRate: new Map(),
+    recent: new Map(),
 };
 if (!state.ipRate) state.ipRate = new Map();
+if (!state.recent) state.recent = new Map();
 globalThis.__pppNotifyState = state;
 
 function getClientIp(request) {
@@ -415,6 +422,20 @@ export async function POST(request) {
         }
 
         const title = (request.headers.get('x-title') || request.nextUrl.searchParams.get('title') || '').slice(0, 120);
+
+        // Anti-replay: abaikan pesan identik yang dikirim ulang dalam REPLAY_WINDOW_MS
+        const nowTs = Date.now();
+        const replayKey = `${ownerKey}|${title}|${text}`;
+        const lastSeen = state.recent.get(replayKey);
+        if (lastSeen && nowTs - lastSeen < REPLAY_WINDOW_MS) {
+            return NextResponse.json({ ok: true, owner: ownerKey, duplicate: true });
+        }
+        state.recent.set(replayKey, nowTs);
+        if (state.recent.size > 5000) {
+            for (const [k, t] of state.recent) {
+                if (nowTs - t > REPLAY_WINDOW_MS) state.recent.delete(k);
+            }
+        }
 
         if (!state.buffers.has(ownerKey)) {
             state.buffers.set(ownerKey, []);
