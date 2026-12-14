@@ -50,6 +50,7 @@ model User {
   @@index([ownerId])
   @@index([role])
   @@index([isAutoIsolationEnabled, autoIsolationDate])
+  @@index([expoPushToken])
 }
 
 model SystemMetric {
@@ -100,6 +101,7 @@ model Customer {
   @@index([profileId])
   @@index([username])
   @@map("Customer")
+  @@index([expoPushToken])
 }
 
 model Payment {
@@ -352,6 +354,8 @@ model Notification {
   recipients NotificationRecipient[]
 
   @@index([ticketId])
+  @@index([ownerId, createdAt])
+  @@index([createdAt])
 }
 
 model NotificationRecipient {
@@ -496,6 +500,7 @@ model ChatMessage {
   replies   ChatMessage[] @relation("ChatMessageReplies")
 
   @@index([roomId, createdAt])
+  @@index([senderId])
 }
 
 
