@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { summarizePppoeStatus } from '@/lib/customer-status';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
@@ -279,27 +280,15 @@ export async function GET(request) {
             }
         }
 
-        for (const { data } of combinedResults) {
-            if (!data.online) continue;
-            const allSecrets = data.secrets || [];
-            const activeConnections = data.active || [];
-            const activeMap = new Set(activeConnections.map(a => a.name));
-
-            let myTotalUsers = 0;
-            let activeCountForThisRouter = 0;
-
-            if (currentUser.role === 'superadmin') {
-                myTotalUsers = allSecrets.length;
-                activeCountForThisRouter = allSecrets.filter(s => activeMap.has(s.name)).length;
-            } else {
-                const mySecrets = allSecrets.filter(s => allowedUsernames.has(s.name));
-                myTotalUsers = mySecrets.length;
-                activeCountForThisRouter = mySecrets.filter(s => activeMap.has(s.name)).length;
-            }
-
-            myActiveCount += activeCountForThisRouter;
-            pppoeOffline += Math.max(0, myTotalUsers - activeCountForThisRouter);
-        }
+        // Satu rumus untuk semua layar (lihat lib/customer-status.js).
+        // Admin/manager: semua akun PPPoE di router miliknya (sama dengan halaman PPPoE).
+        // Teknisi/staf: hanya pelanggan yang ditanganinya.
+        const scopeNames = (currentUser.role === 'superadmin' || currentUser.role === 'admin' || currentUser.role === 'manager')
+            ? null
+            : new Set([...(allowedUsernames || [])].map((n) => String(n).toLowerCase()));
+        const pppoeStatus = summarizePppoeStatus(combinedResults, scopeNames);
+        myActiveCount = pppoeStatus.online;
+        pppoeOffline = pppoeStatus.offline;
 
         // --- Hardware stats for effective router (cached for 10s across cluster) ---
         try {
@@ -384,9 +373,16 @@ export async function GET(request) {
             }
         }
 
+        // Total = Online + Offline (akun PPPoE di router). Jika tidak ada router terjangkau, pakai jumlah di database.
+        const registeredCustomers = totalCustomers; // jumlah pelanggan terdaftar di database
+        if (pppoeStatus.reachableRouters > 0) totalCustomers = pppoeStatus.total;
+        else { myActiveCount = 0; pppoeOffline = totalCustomers; }
+
         return NextResponse.json({
             pppoeActive: myActiveCount,
             pppoeOffline: pppoeOffline,
+            pppoeTotal: pppoeStatus.total,
+            registeredCustomers,
             cpuLoad,
             memoryUsed,
             memoryTotal,

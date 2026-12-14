@@ -12,6 +12,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
+import { summarizeUserRows } from '@/lib/customer-status';
 
 export default function UsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -1242,9 +1243,12 @@ export default function UsersPage() {
     };
 
     // Compute accurate online count for local users (exclude RADIUS/other router sessions not in our list)
-    const onlineUsersCount = useMemo(() => {
-        return users.filter(user => activeConnectionsMap.has(user.name) || user._active).length;
-    }, [users, activeConnectionsMap]);
+    // Rumus sama dengan dashboard & widget (lib/customer-status.js): nama unik, Online + Offline = Total
+    const statusSummary = useMemo(
+        () => summarizeUserRows(users.map(u => ({ ...u, _active: u._active || activeConnectionsMap.has(u.name) }))),
+        [users, activeConnectionsMap]
+    );
+    const onlineUsersCount = statusSummary.online;
 
     return (
         <div className="space-y-6">
@@ -1441,7 +1445,7 @@ export default function UsersPage() {
                                 <div className="absolute inset-x-0 bottom-0 h-1 bg-blue-500 z-20" />
                             )}
 
-                            <p className={`text-xl md:text-2xl font-bold transition-colors z-10 ${filterStatus === 'all' ? 'text-blue-700 dark:text-blue-200' : 'text-gray-800 dark:text-white'}`}>{users.length}</p>
+                            <p className={`text-xl md:text-2xl font-bold transition-colors z-10 ${filterStatus === 'all' ? 'text-blue-700 dark:text-blue-200' : 'text-gray-800 dark:text-white'}`}>{statusSummary.total}</p>
                             <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider z-10">{t('pppoe.all')}</p>
                         </button>
 
@@ -1489,7 +1493,7 @@ export default function UsersPage() {
                                 <div className="absolute inset-x-0 bottom-0 h-1 bg-gray-500 z-20" />
                             )}
 
-                            <p className={`text-xl md:text-2xl font-bold transition-colors z-10 ${filterStatus === 'offline' ? 'text-gray-700 dark:text-gray-200' : 'text-gray-600 dark:text-gray-300'}`}>{users.length - onlineUsersCount}</p>
+                            <p className={`text-xl md:text-2xl font-bold transition-colors z-10 ${filterStatus === 'offline' ? 'text-gray-700 dark:text-gray-200' : 'text-gray-600 dark:text-gray-300'}`}>{statusSummary.offline}</p>
                             <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider z-10">{t('pppoe.offline')}</p>
                         </button>
 
