@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { summarizePppoeStatus } from '@/lib/customer-status';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
+import { refreshRouter } from '@/lib/router-poller';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import os from 'os';
@@ -10,48 +11,8 @@ const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds for active sessions & router r
 const HW_CACHE_TTL_MS = 15000;      // 15 seconds for active router interfaces/health
 const revalidatingDashRouters = new Set();
 
-async function refreshDashboardRouter(conn, cached, needIdentity, needResource, needSecrets, needActive) {
-    const nowMs = Date.now();
-    const client = await getMikrotikClient(conn.id);
-    const tasks = [
-        needIdentity
-            ? client.write('/system/identity/print').then(r => r[0]?.name || 'Unknown')
-            : Promise.resolve(cached?.identity || 'Unknown'),
-        needResource
-            ? client.write('/system/resource/print').then(r => r[0] || {})
-            : Promise.resolve(cached?.resource || {}),
-        needSecrets
-            ? client.write('/ppp/secret/print', ['.proplist=.id,name,password,profile,service,comment,disabled,remote-address,last-logged-out'])
-            : Promise.resolve(cached?.secrets || []),
-        needActive
-            ? client.write('/ppp/active/print', ['.proplist=.id,name,service,caller-id,address,uptime'])
-            : Promise.resolve(cached?.active || [])
-    ];
-
-    const [identity, resInfo, allSecrets, activeConnections] = await Promise.race([
-        Promise.all(tasks),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Router Query Timeout')), 3500))
-    ]);
-
-    setSharedRouterCache(conn.id, {
-        identity,
-        identityTimestamp: needIdentity ? nowMs : (cached?.identityTimestamp || nowMs),
-        resource: resInfo,
-        resourceTimestamp: needResource ? nowMs : (cached?.resourceTimestamp || nowMs),
-        secrets: allSecrets,
-        timestamp: needSecrets ? nowMs : (cached?.timestamp || nowMs),
-        active: activeConnections,
-        activeTimestamp: needActive ? nowMs : (cached?.activeTimestamp || nowMs)
-    });
-
-    return {
-        online: true,
-        identity: identity || 'Unknown',
-        resource: resInfo || {},
-        secrets: allSecrets || [],
-        active: activeConnections || []
-    };
-}
+// Pengambilan data router dipusatkan di lib/router-poller.js (juga dipakai penjadwal latar belakang)
+const refreshDashboardRouter = refreshRouter;
 
 let lastCpuSnapshot = os.cpus();
 let lastCpuCalc = { serverCpuLoad: 0, serverCpus: lastCpuSnapshot.map(() => 0), timestamp: Date.now() };
