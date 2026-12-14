@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { triggerConnectionRequest } from '@/lib/genieacs';
 import db from '@/lib/db';
@@ -96,7 +97,7 @@ export async function POST(request) {
         });
     } catch (error) {
         console.error('[API_ACS_DIAGNOSTICS_POST]', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
@@ -166,6 +167,6 @@ export async function GET(request) {
         });
     } catch (error) {
         console.error('[API_ACS_DIAGNOSTICS_GET]', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

@@ -9,6 +9,7 @@ import {
     Megaphone, Users, UserCog, Loader2, Bell, Check, Info, Trash2
 } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function AdminTicketsPage() {
     const { t } = useLanguage();
@@ -282,7 +283,7 @@ export default function AdminTicketsPage() {
                                         />
                                     </div>
                                     <div className="flex gap-2">
-                                        <select 
+                                        <Select 
                                             className="flex-1 px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-950 text-xs font-semibold focus:outline-none"
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -292,8 +293,8 @@ export default function AdminTicketsPage() {
                                             <option value="in_progress">{t('tickets.statusInProgress')}</option>
                                             <option value="resolved">{t('tickets.statusResolved')}</option>
                                             <option value="closed">{t('tickets.statusClosed')}</option>
-                                        </select>
-                                        <select 
+                                        </Select>
+                                        <Select 
                                             className="flex-1 px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-950 text-xs font-semibold focus:outline-none"
                                             value={categoryFilter}
                                             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -302,7 +303,7 @@ export default function AdminTicketsPage() {
                                             <option value="teknis">{t('tickets.categoryTechnical')}</option>
                                             <option value="tagihan">{t('tickets.categoryBilling')}</option>
                                             <option value="umum">{t('tickets.categoryGeneral')}</option>
-                                        </select>
+                                        </Select>
                                     </div>
                                 </div>
 
@@ -373,7 +374,7 @@ export default function AdminTicketsPage() {
                                             {/* Quick Actions Dropdowns */}
                                             <div className="flex gap-2">
                                                 {/* Status Setter */}
-                                                <select
+                                                <Select
                                                     className="px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 font-semibold focus:outline-none"
                                                     value={selectedTicket.status}
                                                     onChange={(e) => handleUpdateStatus(e.target.value)}
@@ -382,10 +383,10 @@ export default function AdminTicketsPage() {
                                                     <option value="in_progress">{t('tickets.statusInProgress')}</option>
                                                     <option value="resolved">{t('tickets.statusResolved')}</option>
                                                     <option value="closed">{t('tickets.statusClosed')}</option>
-                                                </select>
+                                                </Select>
 
                                                 {/* Assignee Setter */}
-                                                <select
+                                                <Select
                                                     className="px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 font-semibold focus:outline-none max-w-[150px]"
                                                     value={selectedTicket.technicianId || ''}
                                                     onChange={(e) => handleAssignStaff(e.target.value)}
@@ -396,7 +397,7 @@ export default function AdminTicketsPage() {
                                                             {staff.fullName || staff.username} ({staff.role === 'admin' ? t('tickets.roleAdmin') : staff.isTechnician ? t('tickets.roleTechnician') : t('tickets.roleAgent')})
                                                         </option>
                                                     ))}
-                                                </select>
+                                                </Select>
                                             </div>
                                         </div>
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
 
@@ -175,6 +176,6 @@ export async function PATCH(request, { params }) {
         return NextResponse.json(updatedTicket);
     } catch (error) {
         console.error(`[PATCH /api/tickets/${id}] Error:`, error);
-        return NextResponse.json({ error: error.message || 'Failed to update ticket' }, { status: 500 });
+        return serverError(error, 'Failed to update ticket');
     }
 }

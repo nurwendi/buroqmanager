@@ -1,4 +1,5 @@
 import { getUserFromRequest } from '@/lib/api-auth';
+import { serverError } from '@/lib/http-errors';
 import { generateInvoices } from '@/lib/billing';
 import { NextResponse } from 'next/server';
 import { getConfig, getUserConnectionId } from '@/lib/config';
@@ -64,6 +65,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('Invoice generation error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

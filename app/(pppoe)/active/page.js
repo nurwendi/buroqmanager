@@ -6,6 +6,7 @@ import { Activity, RefreshCw, ArrowUpDown, Search, ExternalLink, Power, Wifi, Ro
 import { useDashboard } from '@/contexts/DashboardContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function ActiveConnectionsPage() {
     const { t } = useLanguage();
@@ -546,7 +547,7 @@ export default function ActiveConnectionsPage() {
                                 <span className="font-medium mx-1">{getSortedConnections().length}</span> {t('common.results')}
                             </div>
 
-                            <select
+                            <Select
                                 value={rowsPerPage}
                                 onChange={(e) => {
                                     const val = e.target.value === 'All' ? 'All' : parseInt(e.target.value);
@@ -560,7 +561,7 @@ export default function ActiveConnectionsPage() {
                                 <option value={50}>50</option>
                                 <option value={100}>100</option>
                                 <option value="All">{t('users.all')}</option>
-                            </select>
+                            </Select>
                         </div>
 
                         <div className="flex gap-2">

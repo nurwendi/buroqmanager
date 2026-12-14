@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { getConfig } from '@/lib/config';
@@ -85,6 +86,6 @@ export async function GET(request) {
 
     } catch (error) {
         console.error('Error fetching owner stats:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

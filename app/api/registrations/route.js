@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
@@ -38,7 +39,7 @@ export async function GET(request) {
 
         return NextResponse.json(pending);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
@@ -718,6 +719,6 @@ export async function POST(request) {
         }
     } catch (error) {
         console.error('Registration action error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

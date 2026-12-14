@@ -5,6 +5,7 @@ import { DollarSign, Calendar, Users, ArrowLeft } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import Link from 'next/link';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function CommissionsPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -109,7 +110,7 @@ export default function CommissionsPage() {
             <div className="flex justify-between items-center bg-white dark:bg-gray-900/30 backdrop-blur-xl p-4 rounded-lg shadow-sm border border-transparent dark:border-white/5">
                 <div className="flex items-center gap-2">
                     <Calendar className="text-gray-500" />
-                    <select
+                    <Select
                         value={`${selectedYear}-${selectedMonth}`}
                         onChange={(e) => {
                             const [year, month] = e.target.value.split('-');
@@ -123,7 +124,7 @@ export default function CommissionsPage() {
                                 {new Date(year, month, 1).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' })}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
                 <div className="text-right">
                     <p className="text-sm text-gray-500">{t('billing.totalPayout')}</p>

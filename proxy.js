@@ -32,6 +32,7 @@ export async function proxy(request) {
         (pathname.startsWith('/api/webhooks/ppp-notify') && request.method === 'POST') ||
         pathname.startsWith('/api/cron') ||
         pathname.startsWith('/api/app-version') ||
+        (pathname.startsWith('/api/chat/image/') && request.method === 'GET') || // memverifikasi tanda tangan / sesi sendiri
         (pathname === '/api/client-errors' && request.method === 'POST')
     ) {
         return NextResponse.next();

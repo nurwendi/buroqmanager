@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getMikrotikClient } from '@/lib/mikrotik';
@@ -40,7 +41,7 @@ export async function GET(request, { params }) {
         const { password: _pw, expoPushToken: _pt, activationCode: _ac, activationCodeExpiresAt: _ae, ...safeCustomer } = customer;
         return NextResponse.json(safeCustomer);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
@@ -93,7 +94,7 @@ export async function PUT(request, { params }) {
 
         return NextResponse.json({ success: true, count: updatedCustomer.count });
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
@@ -251,6 +252,6 @@ export async function DELETE(request, { params }) {
 
     } catch (error) {
         console.error('Delete Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

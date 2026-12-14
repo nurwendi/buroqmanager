@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CHAT_DIR, newChatFilename, chatImageUrl } from '@/lib/chat-media';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
@@ -36,7 +37,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Ukuran gambar maksimal 10MB' }, { status: 400 });
         }
 
-        const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'chat');
+        const uploadDir = CHAT_DIR; // di luar public: hanya bisa dibuka lewat tautan bertanda tangan
         await mkdir(uploadDir, { recursive: true });
 
         // Tentukan ekstensi dari isi file (magic bytes), BUKAN dari nama file kiriman,
@@ -45,12 +46,12 @@ export async function POST(request) {
         if (!ext) {
             return NextResponse.json({ error: 'Hanya gambar JPG, PNG, WEBP, atau GIF yang diizinkan' }, { status: 400 });
         }
-        const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+        const filename = newChatFilename(ext);
         const filePath = path.join(uploadDir, filename);
 
-        await writeFile(filePath, buffer, { mode: 0o644 });
+        await writeFile(filePath, buffer, { mode: 0o640 });
 
-        return NextResponse.json({ url: `/uploads/chat/${filename}` }, { status: 201 });
+        return NextResponse.json({ url: chatImageUrl(filename) }, { status: 201 });
     } catch (error) {
         console.error('Error uploading chat image:', error);
         return NextResponse.json({ error: 'Gagal mengunggah gambar' }, { status: 500 });

@@ -8,6 +8,7 @@ import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function BillingPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -627,7 +628,7 @@ Terima Kasih
                 description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, dan komisi agen secara langsung."
                 icon={CreditCard}
             >
-                <select
+                <Select
                     value={`${selectedYear}-${selectedMonth}`}
                     onChange={(e) => {
                         const [year, month] = e.target.value.split('-');
@@ -641,7 +642,7 @@ Terima Kasih
                             {new Date(year, month, 1).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' })}
                         </option>
                     ))}
-                </select>
+                </Select>
 
                 {(userRole === 'admin' || userRole === 'superadmin') && (
                     <>
@@ -674,7 +675,7 @@ Terima Kasih
                     {t('common.actions') || 'Aksi Cepat'}
                 </div>
                 <div className="flex gap-2 w-full">
-                    <select
+                    <Select
                         value={`${selectedYear}-${selectedMonth}`}
                         onChange={(e) => {
                             const [year, month] = e.target.value.split('-');
@@ -688,7 +689,7 @@ Terima Kasih
                                 {new Date(year, month, 1).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' })}
                             </option>
                         ))}
-                    </select>
+                    </Select>
 
                     <button
                         onClick={() => setShowModal(true)}
@@ -1044,7 +1045,7 @@ Terima Kasih
                                 <span className="font-medium mx-1">{getSortedPayments().length}</span> {t('billing.results')}
                             </div>
 
-                            <select
+                            <Select
                                 value={rowsPerPage}
                                 onChange={(e) => {
                                     const val = e.target.value === 'All' ? 'All' : parseInt(e.target.value);
@@ -1058,7 +1059,7 @@ Terima Kasih
                                 <option value={50}>50</option>
                                 <option value={100}>100</option>
                                 <option value="All">{t('users.all')}</option>
-                            </select>
+                            </Select>
                         </div>
 
                         <div className="flex gap-2">

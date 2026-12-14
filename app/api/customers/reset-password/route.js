@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
@@ -115,6 +116,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('[API] Error reset customer password:', error);
-        return NextResponse.json({ error: error.message || 'Gagal mereset password pelanggan' }, { status: 500 });
+        return serverError(error, 'Gagal mereset password pelanggan');
     }
 }

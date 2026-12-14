@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { Edit2, Plus, Trash2, Shield, ShieldAlert, User, Users } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function SystemUsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -622,7 +623,7 @@ export default function SystemUsersPage() {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('systemUsers.systemRole')}</label>
-                                    <select
+                                    <Select
                                         value={formData.role ?? (currentUserRole === 'superadmin' ? 'admin' : 'technician')}
                                         onChange={(e) => { const role = e.target.value; const field = role === 'technician'; setFormData({ ...formData, role, isAgent: field || formData.isAgent, isTechnician: field || formData.isTechnician }); }}
                                         className="w-full border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
@@ -639,7 +640,7 @@ export default function SystemUsersPage() {
                                                 <option value="editor">{t('systemUsers.editorCanEdit')}</option>
                                             </>
                                         )}
-                                    </select>
+                                    </Select>
                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                         {currentUserRole === 'superadmin'
                                             ? t('systemUsers.superadminInfo')

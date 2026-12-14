@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
@@ -258,6 +259,6 @@ export async function GET(request) {
         return NextResponse.json(enriched);
     } catch (error) {
         console.error('[API_CUSTOMERS_MAP_GET]', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

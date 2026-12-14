@@ -44,6 +44,7 @@ import PaymentGatewaySettings from "@/components/settings/PaymentGatewaySettings
 import InvoiceSettings from "@/components/settings/InvoiceSettings";
 import BackupSettings from "@/components/settings/BackupSettings";
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function AppSettingsPage() {
   const { language, setLanguage, t } = useLanguage();
@@ -1283,7 +1284,7 @@ export default function AppSettingsPage() {
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                           Metode Isolir MikroTik
                         </label>
-                        <select
+                        <Select
                           value={profile.isolationType || "drop"}
                           onChange={(e) =>
                             setProfile({
@@ -1295,7 +1296,7 @@ export default function AppSettingsPage() {
                         >
                           <option value="drop">Pindah Profile DROP / ISOLIR (Redirect Halaman Isolir)</option>
                           <option value="disable">Disable Secret PPPoE (Putus Koneksi Total)</option>
-                        </select>
+                        </Select>
                         <p className="text-xs text-gray-500 mt-1">
                           Pilih apakah pelanggan yang belum bayar dipindah ke profil DROP/ISOLIR atau dinonaktifkan secret-nya.
                         </p>
@@ -1376,7 +1377,7 @@ export default function AppSettingsPage() {
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       {t("appSettings.dateFormat")}
                     </label>
-                    <select
+                    <Select
                       value={preferences.display.dateFormat}
                       onChange={(e) =>
                         setPreferences({
@@ -1392,14 +1393,14 @@ export default function AppSettingsPage() {
                       <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                       <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                       <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t("appSettings.timeFormat")}
                     </label>
-                    <select
+                    <Select
                       value={preferences.display.timeFormat}
                       onChange={(e) =>
                         setPreferences({
@@ -1414,14 +1415,14 @@ export default function AppSettingsPage() {
                     >
                       <option value="12h">{t("common.12h")}</option>
                       <option value="24h">{t("common.24h")}</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t("appSettings.bandwidthUnit")}
                     </label>
-                    <select
+                    <Select
                       value={preferences.display.bandwidthUnit}
                       onChange={(e) =>
                         setPreferences({
@@ -1439,14 +1440,14 @@ export default function AppSettingsPage() {
                       <option value="Kbps">Kbps</option>
                       <option value="Mbps">Mbps</option>
                       <option value="Gbps">Gbps</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t("appSettings.memoryUnit")}
                     </label>
-                    <select
+                    <Select
                       value={preferences.display.memoryUnit}
                       onChange={(e) =>
                         setPreferences({
@@ -1464,14 +1465,14 @@ export default function AppSettingsPage() {
                       <option value="KB">KB</option>
                       <option value="MB">MB</option>
                       <option value="GB">GB</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t("appSettings.temperatureUnit")}
                     </label>
-                    <select
+                    <Select
                       value={preferences.display.temperatureUnit}
                       onChange={(e) =>
                         setPreferences({
@@ -1490,7 +1491,7 @@ export default function AppSettingsPage() {
                       <option value="fahrenheit">
                         {t("common.fahrenheit")} (°F)
                       </option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -1523,7 +1524,7 @@ export default function AppSettingsPage() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     {t("appSettings.sessionTimeout")}
                   </label>
-                  <select
+                  <Select
                     value={preferences.security?.sessionTimeout || 0}
                     onChange={(e) =>
                       setPreferences({
@@ -1541,7 +1542,7 @@ export default function AppSettingsPage() {
                     <option value="30">30 {t("common.minutes")}</option>
                     <option value="60">1 {t("common.hour")}</option>
                     <option value="240">4 {t("common.hours")}</option>
-                  </select>
+                  </Select>
                   <p className="text-xs text-gray-500 mt-1">
                     {t("appSettings.sessionTimeoutNote")}
                   </p>
@@ -1576,7 +1577,7 @@ export default function AppSettingsPage() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     {t("appSettings.refreshInterval")}
                   </label>
-                  <select
+                  <Select
                     value={preferences.dashboard.refreshInterval}
                     onChange={(e) =>
                       setPreferences({
@@ -1607,7 +1608,7 @@ export default function AppSettingsPage() {
                     <option value="300000">
                       5 {t("common.minutes") || "minutes"}
                     </option>
-                  </select>
+                  </Select>
                 </div>
 
                 <button

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { getMikrotikClient } from '@/lib/mikrotik';
@@ -75,6 +76,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('[Import Virtual] Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

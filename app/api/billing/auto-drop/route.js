@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { checkAndDropUsers } from '@/lib/auto-drop';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 
@@ -24,6 +25,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('Auto-drop error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

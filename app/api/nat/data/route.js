@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { verifyToken } from '@/lib/security';
 import { getConfig } from '@/lib/config';
@@ -151,6 +152,6 @@ export async function GET(request) {
         return NextResponse.json({ routers: natData });
     } catch (error) {
         console.error('[NAT API] Fatal error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

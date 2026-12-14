@@ -20,6 +20,7 @@ import { motion } from '@/lib/motion';
 import { Wifi, RefreshCw, CreditCard, Activity, AlertCircle, CheckCircle, LogOut, Signal, Lock, X, Router, MessageSquare, Send, Plus, ChevronRight, Smartphone, Download } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRouter } from 'next/navigation';
+import Select from '@/components/ui/form-select';
 
 export default function CustomerDashboard() {
     const { t } = useLanguage();
@@ -757,7 +758,7 @@ export default function CustomerDashboard() {
                         <form onSubmit={handleCreateTicket} className="p-6 space-y-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">{t('customerTickets.categoryLabel')}</label>
-                                <select
+                                <Select
                                     value={newTicket.category}
                                     onChange={e => setNewTicket({ ...newTicket, category: e.target.value })}
                                     className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white"
@@ -765,7 +766,7 @@ export default function CustomerDashboard() {
                                     <option value="teknis">{t('customerTickets.catTech')}</option>
                                     <option value="tagihan">{t('customerTickets.catBilling')}</option>
                                     <option value="umum">{t('customerTickets.catGeneral')}</option>
-                                </select>
+                                </Select>
                             </div>
 
                             <div>

@@ -11,6 +11,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import Select from '@/components/ui/form-select';
 
 export default function UsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -2112,7 +2113,7 @@ export default function UsersPage() {
 
                         <div className="flex items-center gap-2">
                             <span className="text-sm text-gray-700 dark:text-gray-300">{t('pppoe.rowsPerPage')}</span>
-                            <select
+                            <Select
                                 value={rowsPerPage}
                                 onChange={(e) => {
                                     const val = e.target.value;
@@ -2125,7 +2126,7 @@ export default function UsersPage() {
                                 <option value={50}>50</option>
                                 <option value={100}>100</option>
                                 <option value="All">{t('users.all')}</option>
-                            </select>
+                            </Select>
 
                             <div className="flex gap-1 ml-4">
                                 <button
@@ -2237,7 +2238,7 @@ export default function UsersPage() {
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('users.service')}</label>
-                                            <select
+                                            <Select
                                                 value={formData.service}
                                                 onChange={(e) => setFormData({ ...formData, service: e.target.value })}
                                                 className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
@@ -2248,7 +2249,7 @@ export default function UsersPage() {
                                                 <option value="l2tp">l2tp</option>
                                                 <option value="ovpn">ovpn</option>
                                                 <option value="sstp">sstp</option>
-                                            </select>
+                                            </Select>
                                         </div>
                                     </div>
                                 </div>
@@ -2413,7 +2414,7 @@ export default function UsersPage() {
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                             Teknisi Penanggung Jawab <span className="text-red-500">*</span>
                                         </label>
-                                        <select
+                                        <Select
                                             required
                                             value={formData.technicianId || formData.agentId || ''}
                                             onChange={(e) => setFormData({
@@ -2429,7 +2430,7 @@ export default function UsersPage() {
                                                     {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </Select>
                                     </div>
                                 )}
 
@@ -2605,14 +2606,14 @@ export default function UsersPage() {
                                                 </div>
                                                 <div>
                                                     <label className="text-xs text-gray-500 dark:text-gray-400">{t('users.service')}</label>
-                                                    <select
+                                                    <Select
                                                         value={reviewFormData.service}
                                                         onChange={(e) => setReviewFormData({ ...reviewFormData, service: e.target.value })}
                                                         className="w-full px-2 py-1 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded text-gray-900 dark:text-white"
                                                     >
                                                         <option value="pppoe">pppoe</option>
                                                         <option value="hotspot">hotspot</option>
-                                                    </select>
+                                                    </Select>
                                                 </div>
                                                 <div className="md:col-span-2 mt-2 pt-2 border-t dark:border-gray-600">
                                                     <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">{t('users.targetRouters')}</label>
@@ -2721,7 +2722,7 @@ export default function UsersPage() {
                                                 <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
                                                     Teknisi Penanggung Jawab <span className="text-red-500">*</span>
                                                 </label>
-                                                <select
+                                                <Select
                                                     value={reviewFormData.technicianId || reviewFormData.agentId || ''}
                                                     onChange={(e) => setReviewFormData({
                                                         ...reviewFormData,
@@ -2741,7 +2742,7 @@ export default function UsersPage() {
                                                             {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                         </option>
                                                     ))}
-                                                </select>
+                                                </Select>
                                                 {!(reviewFormData.technicianId || reviewFormData.agentId) && (
                                                     <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">
                                                         ⚠️ Wajib dipilih! Pilih teknisi yang menangani pelanggan ini sebelum menyetujui.
@@ -2811,7 +2812,7 @@ export default function UsersPage() {
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                         Teknisi Penanggung Jawab
                                     </label>
-                                    <select
+                                    <Select
                                         value={bulkEditData.technicianId || bulkEditData.agentId || ''}
                                         onChange={(e) => setBulkEditData({
                                             ...bulkEditData,
@@ -2826,7 +2827,7 @@ export default function UsersPage() {
                                                 {u.agentNumber ? `[${u.agentNumber}] ` : ''}{u.fullName || u.username}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </div>
 
                                 <div className="flex justify-end gap-3 mt-6">

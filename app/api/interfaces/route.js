@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getConfig, getUserConnectionId } from '@/lib/config';
@@ -31,7 +32,7 @@ export async function GET(request) {
 
         return NextResponse.json(simplifiedInterfaces);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
