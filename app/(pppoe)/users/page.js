@@ -5,7 +5,7 @@ import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Plus, Edit2, Trash2, Users as UsersIcon, Shield, Globe, User, MapPin, Phone, Building, Search, ArrowUpDown, Server, RefreshCw, CheckCircle, XCircle, Clock, AlertTriangle, Mail, Loader2, Activity, ExternalLink, Power, Wifi, RotateCcw, Smartphone, Database, Info, MoreHorizontal, X, ChevronDown, MessageSquare, KeyRound } from 'lucide-react';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from '@/lib/motion';
 import { useDashboard } from '@/contexts/DashboardContext';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 

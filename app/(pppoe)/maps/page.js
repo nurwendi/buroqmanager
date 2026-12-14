@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { MapPin, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import HeaderBanner from '@/components/HeaderBanner';
 
 // Leaflet needs to be dynamically imported with ssr: false

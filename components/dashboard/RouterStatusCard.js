@@ -1,7 +1,7 @@
 'use client';
 
 import { Server, Cpu, HardDrive, Wifi, WifiOff } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function RouterStatusCard({ router }) {

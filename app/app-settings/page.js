@@ -39,7 +39,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDashboard } from "@/contexts/DashboardContext";
 import { useTheme, accentColors } from "@/contexts/ThemeContext";
-import { motion } from "framer-motion";
+import { motion } from '@/lib/motion';
 import PaymentGatewaySettings from "@/components/settings/PaymentGatewaySettings";
 import InvoiceSettings from "@/components/settings/InvoiceSettings";
 import BackupSettings from "@/components/settings/BackupSettings";

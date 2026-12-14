@@ -4,7 +4,7 @@ import { cachedFetch } from '@/lib/cached-fetch';
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { DollarSign, CreditCard, Calendar, Plus, Search, FileText, Settings, Printer, ArrowUpDown, UserX, MessageCircle, X, Trash2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';

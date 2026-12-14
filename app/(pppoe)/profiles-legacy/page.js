@@ -3,7 +3,7 @@
 import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { ArrowUpDown, Edit, Plus, Layers } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from '@/lib/motion';
 import { useDashboard } from '@/contexts/DashboardContext';
 import HeaderBanner from '@/components/HeaderBanner';
 

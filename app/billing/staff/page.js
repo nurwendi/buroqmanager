@@ -4,7 +4,7 @@ import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import dynamic from 'next/dynamic';
 
 // Grafik dimuat terpisah (recharts besar) agar halaman & dashboard staf tampil lebih cepat

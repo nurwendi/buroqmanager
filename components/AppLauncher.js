@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from '@/lib/motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AppLauncher({ isOpen, onClose, navItems, currentPath }) {

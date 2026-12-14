@@ -3,7 +3,7 @@
 import { cachedFetch } from '@/lib/cached-fetch';
 import { confirmDialog } from '@/lib/notify';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from '@/lib/motion';
 import {
     Send,
     Pin,

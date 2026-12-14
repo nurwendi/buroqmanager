@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import { colorSchemes } from './constants';
 
 const StatCard = ({ icon: Icon, title, value, subtitle, color = 'blue', alert = false, onClick }) => {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Users, AlertCircle, Server, Database, Shield, Activity, Cpu, HardDrive } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from '@/lib/motion';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import RouterStatusCard from './RouterStatusCard';

@@ -658,6 +658,24 @@
   .page-enter { animation: none; }
 }
 
+/* Animasi ringan pengganti framer-motion (lib/motion.js) */
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes motion-zoom { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes motion-slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.motion-enter-fade { animation: motion-fade 180ms ease-out both; }
+.motion-enter-rise { animation: motion-rise 220ms ease-out both; }
+.motion-enter-zoom { animation: motion-zoom 180ms ease-out both; }
+.motion-enter-slide { animation: motion-slide 220ms ease-out both; }
+.motion-size { transition: width 500ms ease, height 300ms ease; }
+.motion-hover { transition: transform 150ms ease; }
+.motion-hover:hover { transform: translateY(-1px) scale(1.01); }
+.motion-tap:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter-fade, .motion-enter-rise, .motion-enter-zoom, .motion-enter-slide { animation: none; }
+  .motion-size, .motion-hover { transition: none; }
+}
+
 /* Kartu standar */
 @layer components {
   .card {

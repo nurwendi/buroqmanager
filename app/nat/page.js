@@ -17,7 +17,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Server, RefreshCw, Wifi, WifiOff, Shield, Network, Cpu, MemoryStick, Clock, ChevronDown, ChevronRight, Activity, Globe, AlertTriangle, CheckCircle, XCircle, Info, Filter, ArrowLeftRight, Zap } from 'lucide-react';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from '@/lib/motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 
