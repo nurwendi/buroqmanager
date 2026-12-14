@@ -12,31 +12,32 @@ export async function GET(request) {
             return unauthorizedResponse();
         }
 
-        // Determine effective OwnerId for filtering
         let ownerId = null;
         if (user.role === 'admin') ownerId = user.id;
         else if (user.role !== 'superadmin') ownerId = user.ownerId;
 
-        // Customer fast path: query customer's own logs directly from DB
+        // Customer hanya boleh membaca log milik username PPPoE-nya sendiri (bukan log sistem username: null)
         if (user.role === 'customer') {
             const customer = await db.customer.findFirst({
                 where: {
                     OR: [
+                        ...(user.id ? [{ id: user.id }] : []),
                         { customerId: user.username },
                         { username: user.username }
                     ]
                 },
                 select: { username: true, ownerId: true }
             });
-            const pppoeUser = customer?.username || user.username;
-            const custOwnerId = customer?.ownerId || ownerId;
+            if (!customer) return NextResponse.json([]);
+
+            const pppoeUser = customer.username;
+            const custOwnerId = customer.ownerId || ownerId;
 
             const userLogs = await db.log.findMany({
                 where: {
                     ...(custOwnerId ? { ownerId: custOwnerId } : {}),
                     OR: [
                         { username: pppoeUser },
-                        { username: null },
                         { message: { startsWith: `${pppoeUser} :` } }
                     ]
                 },
@@ -49,8 +50,7 @@ export async function GET(request) {
                 timestamp: log.createdAt.toISOString(),
                 message: log.message,
                 username: log.username,
-                status: log.status,
-                ownerId: log.ownerId
+                status: log.status
             })));
         }
 
@@ -60,15 +60,12 @@ export async function GET(request) {
 
         let logs = await getLogs(ownerId);
 
-        // Self-healing: If logs are empty, try to sync immediately
-        if (logs.length === 0) {
-            console.log(`Logs empty for owner ${ownerId}, forcing sync...`);
+        if (logs.length === 0 && connectionId) {
             const { syncLogs } = await import('@/lib/logs-db');
             await syncLogs(ownerId, connectionId);
             logs = await getLogs(ownerId);
         }
 
-        // Admins/Partners/Others see all tenant logs
         return NextResponse.json(logs);
     } catch (error) {
         console.error('Error fetching logs:', error);
@@ -80,7 +77,7 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const body = await request.json();
@@ -90,12 +87,11 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Message is required' }, { status: 400 });
         }
 
-        // Determine Owner Context
         const ownerId = user.role === 'admin' ? user.id : user.ownerId;
 
         const { addLog } = await import('@/lib/logs-db');
-        await addLog(message, {
-            username: username || null,
+        await addLog(String(message).slice(0, 1000), {
+            username: username ? String(username).slice(0, 120) : null,
             ownerId: ownerId,
             status: status || 'info'
         });

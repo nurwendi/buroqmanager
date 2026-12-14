@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { CreditCard, Plus, Trash2, Gauge, Search, Save, Edit2 } from 'lucide-react';
+import { Bell, CreditCard, Plus, Trash2, Gauge, Search, Save, Edit2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 
@@ -10,6 +10,25 @@ export default function ProfilesPage() {
     const [pools, setPools] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+    const [applyingNotify, setApplyingNotify] = useState(false);
+
+    const handleApplyNotify = async () => {
+        if (!confirm('Terapkan script notifikasi PPPoE (On Up & On Down) ke semua profil di MikroTik?')) return;
+        setApplyingNotify(true);
+        try {
+            const res = await fetch('/api/pppoe/profiles/apply-notify', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                alert(`Berhasil menerapkan script notifikasi ke ${data.updated} profil (owner: ${data.owner}).`);
+            } else {
+                alert(data.error || 'Gagal menerapkan script notifikasi');
+            }
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            setApplyingNotify(false);
+        }
+    };
     const [searchTerm, setSearchTerm] = useState('');
     const [form, setForm] = useState({
         id: null,
@@ -165,6 +184,14 @@ export default function ProfilesPage() {
                 </div>
 
                 {['superadmin', 'admin', 'manager'].includes(userRole) && (
+                    <>
+                    <button
+                        onClick={handleApplyNotify}
+                        disabled={applyingNotify}
+                        className="bg-amber-500 text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-amber-600 transition-colors shadow-md text-xs sm:text-sm font-semibold disabled:opacity-50"
+                    >
+                        <Bell size={16} /> {applyingNotify ? 'Menerapkan...' : 'Terapkan Notifikasi'}
+                    </button>
                     <button
                         onClick={() => {
                             setForm({ id: null, name: '', price: 0, speedUp: 1024, speedDown: 2048, localAddress: '', remoteAddress: '', comment: '' });
@@ -174,6 +201,7 @@ export default function ProfilesPage() {
                     >
                         <Plus size={16} /> {t('profiles.addProfile')}
                     </button>
+                    </>
                 )}
             </HeaderBanner>
 

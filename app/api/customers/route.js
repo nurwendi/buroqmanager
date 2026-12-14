@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
-
 import { generateCustomerId } from '@/lib/customer-utils';
+import { generateActivationCode, ACTIVATION_CODE_TTL_MS } from '@/lib/activation-code';
 
 export async function GET(request) {
     try {
@@ -10,35 +10,33 @@ export async function GET(request) {
         const isLite = searchParams.get('lite') === 'true';
         const search = (searchParams.get('search') || '').trim();
         const limitParam = searchParams.get('limit');
-        const limit = limitParam && !isNaN(parseInt(limitParam)) ? parseInt(limitParam) : null;
+        const parsedLimit = limitParam && !isNaN(parseInt(limitParam, 10)) ? parseInt(limitParam, 10) : null;
+        const limit = parsedLimit && parsedLimit > 0 ? Math.min(parsedLimit, 5000) : null;
         const user = await getUserFromRequest(request);
 
         if (!user) {
             return unauthorizedResponse();
         }
+        if (user.role === 'customer') {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
 
         let where = {};
 
-        if (user) {
-            // Role-based filtering
-            if (user.role === 'admin') {
-                where.ownerId = user.id;
-            } else if (user.role === 'superadmin') {
-                // No filter
-            } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
-                // Combined restriction logic (Matches api/pppoe/users mapping exactly)
-                where.OR = [
-                    { agentId: user.id },
-                    { technicianId: user.id }
-                ];
-
-                if (user.ownerId) {
-                    where.ownerId = user.ownerId;
-                }
-            } else {
-                // Fallback for other tenant roles
-                if (user.ownerId) where.ownerId = user.ownerId;
-            }
+        if (user.role === 'admin') {
+            where.ownerId = user.id;
+        } else if (user.role === 'superadmin') {
+            // Global view for superadmin
+        } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
+            where.OR = [
+                { agentId: user.id },
+                { technicianId: user.id }
+            ];
+            where.ownerId = user.ownerId || 'unassigned_tenant';
+        } else if (user.role === 'manager') {
+            where.ownerId = user.ownerId || 'unassigned_tenant';
+        } else {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         if (search) {
@@ -89,12 +87,10 @@ export async function GET(request) {
 
         const customersList = await db.customer.findMany(queryOptions);
 
-        let mergedList = [...customersList];
-
-        // Convert array to object to maintain API compatibility
-        const customers = mergedList.reduce((acc, curr) => {
+        const customers = customersList.reduce((acc, curr) => {
+            const { password: _pw, expoPushToken: _pt, ...safeCurr } = curr;
             acc[curr.username] = {
-                ...curr,
+                ...safeCurr,
                 isIsolir: curr.profile?.name?.toLowerCase().includes('isolir') || false
             };
             return acc;
@@ -102,50 +98,47 @@ export async function GET(request) {
 
         return NextResponse.json(customers);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        console.error('[GET /api/customers] Error:', error);
+        return NextResponse.json({ error: 'Failed to load customers' }, { status: 500 });
     }
 }
 
 export async function POST(request) {
     try {
+        const user = await getUserFromRequest(request);
+        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+        const allowedWriteRoles = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
+        if (!allowedWriteRoles.includes(user.role)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         const body = await request.json();
-        const { username, name, address, phone, email, password, profileId, profile, coordinates, comment, disabled, service, identityNumber } = body; // Extract extra fields, IGNORE customerId
+        const { username, name, address, phone, email, password, profileId, profile, coordinates, comment, identityNumber } = body;
 
-
-        // Radius Sync Flags
         const createRadiusUser = true;
-
-        console.log(`[API] Updating customer data for username: ${username}`, body);
 
         if (!username) {
             return NextResponse.json({ error: 'Username is required' }, { status: 400 });
         }
 
-        const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
         let agentId = body.agentId || null;
         let technicianId = body.technicianId || null;
-        let ownerId = body.ownerId || null; // Allow superadmin to specify?
+        let ownerId = body.ownerId || null;
 
-        // Auto-assign ownerId based on User
         if (user.role === 'admin') {
-            ownerId = user.id; // Admin owns the customer
+            ownerId = user.id;
         } else if (user.role === 'superadmin') {
-            // Keep provided ownerId or null. If null, creates 'global' customer?
-            // Ideally should require ownerId if strictly multi-tenant.
+            // Keep provided ownerId or null
         } else {
-            // Staff -> assign to their owner
-            if (user.ownerId) ownerId = user.ownerId;
+            if (!user.ownerId) {
+                return NextResponse.json({ error: "Forbidden: tenant context missing" }, { status: 403 });
+            }
+            ownerId = user.ownerId;
         }
 
-        // Auto-assign agent/tech if IsAgent/IsTechnician
         if (user.isAgent && !agentId) agentId = user.id;
         if (user.isTechnician && !technicianId) technicianId = user.id;
-
-        // Verify Ownership / Existence
-        // We must scope this by ownerId if we have it, or findFirst if we don't (risky)
-        // With ownerId determined, we can check specifically.
 
         let existing = null;
         if (body.id) {
@@ -168,62 +161,60 @@ export async function POST(request) {
             if (user.role === 'admin' && existingCustomer.ownerId !== user.id) {
                 return NextResponse.json({ error: "Unauthorized: not your customer" }, { status: 403 });
             }
-            if ((user.role === 'agent' || user.role === 'staff') && existingCustomer.agentId !== user.id) {
-                // Check if they belong to same owner at least
+            if (user.role !== 'superadmin' && user.role !== 'admin') {
                 if (existingCustomer.ownerId !== user.ownerId) {
                     return NextResponse.json({ error: "Unauthorized: not your tenant" }, { status: 403 });
+                }
+                if (['agent', 'partner', 'staff', 'technician'].includes(user.role)) {
+                    if (existingCustomer.agentId !== user.id && existingCustomer.technicianId !== user.id) {
+                        return NextResponse.json({ error: "Forbidden: pelanggan ini tidak ditugaskan kepada Anda" }, { status: 403 });
+                    }
                 }
             }
         }
 
-        // Resolve profile name to ID if only name is provided
         let effectiveProfileId = profileId;
         if (!effectiveProfileId && profile) {
             const profileObj = await db.profile.findUnique({ where: { name: profile } });
             if (profileObj) effectiveProfileId = profileObj.id;
         }
 
-        // Verify agent/tech existence if IDs provided
         if (agentId) {
             const agent = await db.user.findUnique({ where: { id: agentId } });
-            if (!agent) agentId = null;
+            if (!agent || (ownerId && agent.id !== ownerId && agent.ownerId !== ownerId && user.role !== 'superadmin')) {
+                agentId = null;
+            } else if (!ownerId) {
+                ownerId = agent.role === 'admin' ? agent.id : (agent.ownerId || null);
+            }
         }
         if (technicianId) {
             const tech = await db.user.findUnique({ where: { id: technicianId } });
-            if (!tech) technicianId = null;
+            if (!tech || (ownerId && tech.id !== ownerId && tech.ownerId !== ownerId && user.role !== 'superadmin')) {
+                technicianId = null;
+            } else if (!ownerId) {
+                ownerId = tech.role === 'admin' ? tech.id : (tech.ownerId || null);
+            }
+        }
+        if (!ownerId && existingCustomer?.ownerId) {
+            ownerId = existingCustomer.ownerId;
         }
 
-        // Handle Customer ID Auto-generation
         let finalCustomerId = null;
-
         if (existingCustomer && existingCustomer.customerId) {
             finalCustomerId = existingCustomer.customerId;
         } else {
-            // Generate new Customer ID
             finalCustomerId = await generateCustomerId(ownerId);
         }
 
-        // Upsert Logic
-        // We MUST rely on the composite key for upsert if we want it to work with @@unique([username, ownerId])
-        // If ownerId is null, we pass null.
-
-        // Check for orphan adoption
-        if (ownerId && username) {
-            // Check if there is an orphan record with this username
-            // Only adopt if we are not editing an existing owned record (which we shouldn't be here if upsert logic is correct, but let's be safe)
-            // Actually, if we are here, we are about to Upsert based on (username, ownerId).
-            // If that pair doesn't exist, we might be about to collide with an orphan's customerId.
-
+        // Hanya superadmin yang boleh mengadopsi record yatim (ownerId: null) agar tenant lain tidak mengklaim data bebas
+        if (user.role === 'superadmin' && ownerId && username && !existingCustomer) {
             const orphan = await db.customer.findFirst({
                 where: {
                     username: username,
                     ownerId: null
                 }
             });
-
             if (orphan) {
-                console.log(`[API] Found orphan customer ${username}. Adopting to owner ${ownerId}.`);
-                // Update the orphan to belong to this owner
                 await db.customer.update({
                     where: { id: orphan.id },
                     data: { ownerId: ownerId }
@@ -231,12 +222,6 @@ export async function POST(request) {
             }
         }
 
-
-        // Manual Upsert to avoid Prisma Unique Constraint nuances with Compound Keys
-        // (Using already resolved 'existing' from the top of the function)
-
-        // Customer portal password is separate from PPPoE password.
-        // For new customers, default portal password is 'buroq' unless body.customerPassword is explicitly set.
         const bcrypt = (await import('bcryptjs')).default;
         let storedPassword = undefined;
         if (body.customerPassword) {
@@ -244,8 +229,14 @@ export async function POST(request) {
                 ? await bcrypt.hash(body.customerPassword, 10)
                 : body.customerPassword;
         } else if (!existing || !existing.password) {
-            storedPassword = await bcrypt.hash('buroq', 10);
+            storedPassword = await bcrypt.hash('buroq', 10); // penanda "belum diaktivasi"
         }
+
+        // Pelanggan yang belum diaktivasi otomatis mendapat kode aktivasi sekali pakai (diberikan teknisi)
+        const isNewUnactivated = !body.customerPassword && (!existing || !existing.password);
+        const activationFields = isNewUnactivated
+            ? { activationCode: generateActivationCode(), activationCodeExpiresAt: new Date(Date.now() + ACTIVATION_CODE_TTL_MS), activationCodePurpose: 'activation' }
+            : {};
 
         let customer;
         if (existing) {
@@ -265,6 +256,7 @@ export async function POST(request) {
                     coordinates: coordinates || undefined,
                     comment: comment || undefined,
                     ...(storedPassword ? { password: storedPassword } : {}),
+                    ...activationFields,
                     profileId: effectiveProfileId || undefined
                 }
             });
@@ -284,104 +276,95 @@ export async function POST(request) {
                     coordinates: coordinates || undefined,
                     comment: comment || undefined,
                     password: storedPassword,
+                    ...activationFields,
                     profileId: effectiveProfileId || undefined
                 }
             });
         }
 
-        // ---------------------------------------------------------
-        // AUTO-SYNC TO RADIUS (User & Group)
-        // ---------------------------------------------------------
+        // AUTO-SYNC TO RADIUS — hanya jika username tersebut tidak dimiliki oleh tenant lain
         if (createRadiusUser) {
             try {
-                // 1. Sync Password (radcheck)
-                if (password) {
-                    const existingCheck = await db.radCheck.findFirst({
-                        where: { username, attribute: 'Cleartext-Password' }
-                    });
+                const otherTenantConflict = ownerId
+                    ? await db.customer.findFirst({
+                        where: {
+                            username,
+                            ownerId: { not: ownerId }
+                        },
+                        select: { id: true }
+                    })
+                    : null;
 
-                    if (existingCheck) {
-                        await db.radCheck.update({
-                            where: { id: existingCheck.id },
-                            data: { value: password }
-                        });
-                    } else {
-                        await db.radCheck.create({
-                            data: {
-                                username,
-                                attribute: 'Cleartext-Password',
-                                op: ':=',
-                                value: password
-                            }
-                        });
-                    }
-                    console.log(`[Radius-Sync] Synced password for ${username}`);
-                }
-
-                // 2. Sync Profile/Group (radusergroup)
-                if (profileId) {
-                    const profile = await db.profile.findUnique({ where: { id: profileId } });
-                    if (profile) {
-                        // Check if group assignment exists
-                        // Note: RadUserGroup uses composite logic usually, but here ID is primary.
-                        // We check by username. User usually has 1 main profile.
-
-                        // Clear existing group to avoid duplicates/conflicts? 
-                        // Or just update if specific logic used?
-                        // Simple approach: Delete all groups for user and add new one.
-
-                        await db.radUserGroup.deleteMany({ where: { username } });
-
-                        await db.radUserGroup.create({
-                            data: {
-                                username,
-                                groupname: profile.name,
-                                priority: 1
-                            }
-                        });
-                        console.log(`[Radius-Sync] Assigned user ${username} to group ${profile.name}`);
-                    }
-                }
-
-                // 3. Sync IP Pool (Framed-Pool) if Owner has specific pool
-                if (ownerId) {
-                    const owner = await db.user.findUnique({ where: { id: ownerId } });
-                    if (owner && owner.radiusPool) {
-                        const poolName = owner.radiusPool;
-
-                        // Upsert Framed-Pool in RadReply
-                        const existingReply = await db.radReply.findFirst({
-                            where: { username, attribute: 'Framed-Pool' }
+                if (!otherTenantConflict) {
+                    if (password && password !== '******') {
+                        const existingCheck = await db.radCheck.findFirst({
+                            where: { username, attribute: 'Cleartext-Password' }
                         });
 
-                        if (existingReply) {
-                            if (existingReply.value !== poolName) {
-                                await db.radReply.update({
-                                    where: { id: existingReply.id },
-                                    data: { value: poolName }
-                                });
-                            }
+                        if (existingCheck) {
+                            await db.radCheck.update({
+                                where: { id: existingCheck.id },
+                                data: { value: password }
+                            });
                         } else {
-                            await db.radReply.create({
+                            await db.radCheck.create({
                                 data: {
                                     username,
-                                    attribute: 'Framed-Pool',
-                                    op: '=',
-                                    value: poolName
+                                    attribute: 'Cleartext-Password',
+                                    op: ':=',
+                                    value: password
                                 }
                             });
                         }
-                        console.log(`[Radius-Sync] Assigned user ${username} to pool ${poolName}`);
+                    }
+
+                    if (profileId) {
+                        const profileObj = await db.profile.findUnique({ where: { id: profileId } });
+                        if (profileObj) {
+                            await db.radUserGroup.deleteMany({ where: { username } });
+                            await db.radUserGroup.create({
+                                data: {
+                                    username,
+                                    groupname: profileObj.name,
+                                    priority: 1
+                                }
+                            });
+                        }
+                    }
+
+                    if (ownerId) {
+                        const owner = await db.user.findUnique({ where: { id: ownerId } });
+                        if (owner && owner.radiusPool) {
+                            const poolName = owner.radiusPool;
+                            const existingReply = await db.radReply.findFirst({
+                                where: { username, attribute: 'Framed-Pool' }
+                            });
+
+                            if (existingReply) {
+                                if (existingReply.value !== poolName) {
+                                    await db.radReply.update({
+                                        where: { id: existingReply.id },
+                                        data: { value: poolName }
+                                    });
+                                }
+                            } else {
+                                await db.radReply.create({
+                                    data: {
+                                        username,
+                                        attribute: 'Framed-Pool',
+                                        op: '=',
+                                        value: poolName
+                                    }
+                                });
+                            }
+                        }
                     }
                 }
-
             } catch (rErr) {
                 console.error("[Radius-Sync] Error syncing to Radius tables:", rErr);
-                // Do not fail the whole request, just log it.
             }
         }
 
-        // Notify Technician if assigned/changed
         if (technicianId && (!existing || existing.technicianId !== technicianId)) {
             try {
                 const { sendNotification } = await import('@/lib/notifications-db');
@@ -397,9 +380,10 @@ export async function POST(request) {
             }
         }
 
-        return NextResponse.json({ success: true, customer });
+        const { password: _pw, expoPushToken: _pt, ...safeCustomer } = customer;
+        return NextResponse.json({ success: true, customer: safeCustomer });
     } catch (error) {
         console.error('[API] Error saving customer data:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menyimpan data pelanggan' }, { status: 500 });
     }
 }

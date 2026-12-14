@@ -17,8 +17,8 @@ export async function POST(request) {
             return NextResponse.json({ error: 'New password is required' }, { status: 400 });
         }
 
-        if (newPassword.length < 4) {
-            return NextResponse.json({ error: 'Password must be at least 4 characters' }, { status: 400 });
+        if (newPassword.length < 6) {
+            return NextResponse.json({ error: 'Password baru minimal 6 karakter' }, { status: 400 });
         }
 
         const targetUsername = username || currentUser.username;

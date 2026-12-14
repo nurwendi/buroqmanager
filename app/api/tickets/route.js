@@ -168,58 +168,43 @@ export async function POST(request) {
         });
 
         // Trigger Notification
+        const { sendNotification } = await import('@/lib/notifications-db');
         // 1. Notify Assigned Staff (if any)
         if (assignedStaffId) {
-            const notification = await db.notification.create({
-                data: {
-                    type: 'ticket_new',
-                    title: `Tiket Baru: ${ticket.ticketId}`,
-                    message: `Tiket baru dari ${customer.name} tentang ${title}`,
-                    ticketId: ticket.id,
-                    ownerId
-                }
-            });
-
-            await db.notificationRecipient.create({
-                data: {
-                    notificationId: notification.id,
-                    userId: assignedStaffId
-                }
+            await sendNotification({
+                type: 'ticket_new',
+                title: `Tiket Baru: ${ticket.ticketId}`,
+                message: `Tiket baru dari ${customer.name} tentang ${title}`,
+                ticketId: ticket.id,
+                ownerId,
+                recipients: [{ userId: assignedStaffId }]
             });
         }
 
         // 2. Notify Owner/Admin
         if (ownerId) {
-            const adminNotification = await db.notification.create({
-                data: {
-                    type: 'ticket_new',
-                    title: `Tiket Baru Masuk: ${ticket.ticketId}`,
-                    message: `Pelanggan ${customer.name} membuat tiket baru.`,
-                    ticketId: ticket.id,
-                    ownerId
-                }
-            });
-
-            // Find all active admins for this owner
             const admins = await db.user.findMany({
                 where: {
                     OR: [
                         { id: ownerId },
                         { ownerId: ownerId, role: 'admin' }
                     ]
-                }
+                },
+                select: { id: true }
             });
+            const adminRecipients = admins
+                .filter(a => a.id !== assignedStaffId)
+                .map(a => ({ userId: a.id }));
 
-            for (const admin of admins) {
-                // Don't notify the assigned staff twice
-                if (admin.id !== assignedStaffId) {
-                    await db.notificationRecipient.create({
-                        data: {
-                            notificationId: adminNotification.id,
-                            userId: admin.id
-                        }
-                    });
-                }
+            if (adminRecipients.length > 0) {
+                await sendNotification({
+                    type: 'ticket_new',
+                    title: `Tiket Baru Masuk: ${ticket.ticketId}`,
+                    message: `Pelanggan ${customer.name} membuat tiket baru.`,
+                    ticketId: ticket.id,
+                    ownerId,
+                    recipients: adminRecipients
+                });
             }
         }
 

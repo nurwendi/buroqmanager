@@ -1,7 +1,7 @@
-
 import { NextResponse } from 'next/server';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { restoreUserConnection } from '@/lib/billing-actions';
+import { isIsolationProfile, resolveRouterIsolationProfile } from '@/lib/auto-drop';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 
@@ -17,14 +17,14 @@ async function getUsersWithUnpaidInvoices(ownerId = null) {
     const [customers, paidInvoices] = await Promise.all([
         db.customer.findMany({
             where: ownerFilter,
-            select: { username: true, name: true }
+            select: { username: true, name: true, ownerId: true }
         }),
         db.payment.findMany({
             where: {
                 ...ownerFilter,
                 month: currentMonth,
                 year: currentYear,
-                status: 'completed'
+                status: { in: ['completed', 'paid'] }
             },
             select: { username: true }
         })
@@ -36,8 +36,25 @@ async function getUsersWithUnpaidInvoices(ownerId = null) {
         .filter(c => !paidUsernames.has(c.username))
         .map(c => ({
             username: c.username,
-            name: c.name
+            name: c.name,
+            ownerId: c.ownerId
         }));
+}
+
+function getTargetConnectionsForUser(currentUser, config) {
+    const connections = config.connections || [];
+    if (currentUser.role === 'admin') {
+        // Jangan pernah jatuh ke router milik tenant lain apabila admin belum mengatur router sendiri
+        return connections.filter(c => c.ownerId === currentUser.id);
+    }
+    if (currentUser.role === 'superadmin') {
+        if (config.activeConnectionId) {
+            const active = connections.find(c => c.id === config.activeConnectionId);
+            if (active) return [active];
+        }
+        return connections.length > 0 ? [connections[0]] : [];
+    }
+    return [];
 }
 
 export async function GET(request) {
@@ -48,50 +65,62 @@ export async function GET(request) {
         }
 
         const ownerId = currentUser.role === 'admin' ? currentUser.id : null;
-        const { getConfig, getUserConnectionId } = await import('@/lib/config');
+        const { getConfig } = await import('@/lib/config');
         const config = await getConfig();
-        const connId = getUserConnectionId(currentUser, config);
-        const client = await getMikrotikClient(connId);
+        const targetConnections = getTargetConnectionsForUser(currentUser, config);
 
-        // 1. Get Unpaid Users from DB
         const unpaidUsersList = await getUsersWithUnpaidInvoices(ownerId);
         const unpaidUserMap = new Map(unpaidUsersList.map(u => [u.username, u]));
 
-        // 2. Get All PPP Secrets from Mikrotik to check status
-        // We need this to see who is ALREADY dropped vs who NEEDS drop
-        const secrets = await client.write('/ppp/secret/print');
-
         const droppedUsers = [];
         const usersToDrop = [];
+        const seenDropped = new Set();
+        const seenToDrop = new Set();
 
-        for (const secret of secrets) {
-            const isDropped = secret.profile === 'DROP';
+        for (const conn of targetConnections) {
+            try {
+                const client = await getMikrotikClient(conn.id);
+                const secrets = await client.write('/ppp/secret/print');
 
-            if (isDropped) {
-                // If dropped, try to parse original profile from comment
-                let originalProfile = 'Unknown';
-                const match = secret.comment ? secret.comment.match(/OLD:([^\s]+)/) : null;
-                if (match) {
-                    originalProfile = match[1];
+                for (const secret of secrets) {
+                    const isDropped = isIsolationProfile(secret.profile) || secret.disabled === 'true' || secret.disabled === true;
+
+                    if (isDropped) {
+                        if (seenDropped.has(secret.name)) continue;
+                        seenDropped.add(secret.name);
+
+                        let originalProfile = secret.profile && !isIsolationProfile(secret.profile) ? secret.profile : 'Unknown';
+                        const match = secret.comment ? secret.comment.match(/OLD:([^\s]+)/) : null;
+                        if (match) {
+                            originalProfile = match[1];
+                        }
+
+                        droppedUsers.push({
+                            username: secret.name,
+                            originalProfile: originalProfile,
+                            comment: secret.comment,
+                            id: secret['.id'],
+                            routerId: conn.id,
+                            routerName: conn.name
+                        });
+                    } else {
+                        const dbUser = unpaidUserMap.get(secret.name);
+                        if (dbUser && !seenToDrop.has(secret.name)) {
+                            seenToDrop.add(secret.name);
+                            usersToDrop.push({
+                                username: secret.name,
+                                name: dbUser.name || secret.name,
+                                currentProfile: secret.profile,
+                                comment: secret.comment || '',
+                                id: secret['.id'],
+                                routerId: conn.id,
+                                routerName: conn.name
+                            });
+                        }
+                    }
                 }
-
-                droppedUsers.push({
-                    username: secret.name,
-                    originalProfile: originalProfile,
-                    comment: secret.comment,
-                    id: secret['.id']
-                });
-            } else {
-                // If NOT dropped, check if they are in the unpaid list
-                const dbUser = unpaidUserMap.get(secret.name);
-                if (dbUser) {
-                    usersToDrop.push({
-                        username: secret.name,
-                        name: dbUser.name || secret.name,
-                        currentProfile: secret.profile,
-                        id: secret['.id']
-                    });
-                }
+            } catch (routerErr) {
+                console.error(`Router ${conn.name} error in /api/drop-users GET:`, routerErr.message);
             }
         }
 
@@ -102,7 +131,7 @@ export async function GET(request) {
 
     } catch (error) {
         console.error('Failed to fetch drop users:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat daftar isolir' }, { status: 500 });
     }
 }
 
@@ -120,24 +149,42 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Users array required' }, { status: 400 });
         }
 
-        const client = await getMikrotikClient();
+        const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');
+        const config = await getConfig();
+        const ownerId = currentUser.role === 'admin' ? currentUser.id : null;
+
         const results = [];
         const errors = [];
 
         for (const user of users) {
             try {
-                if (action === 'drop') {
-                    // DROP LOGIC
-                    // 1. Construct new comment preserving existing comment if needed, or just overwrite
-                    // Format: "AUTO-ISOLIR | OLD:{profile}"
-                    // We should append if possible or just replace active status.
-                    // Let's replace to be safe and consistent with previous logic.
-                    await client.write('/ppp/secret/set', [
-                        `=.id=${user.id}`,
-                        '=profile=DROP'
-                    ]);
+                // Validasi kepemilikan routerId untuk setiap item sebelum eksekusi perintah MikroTik
+                const connId = resolveAuthorizedRouterId(currentUser, user.routerId || null, config);
+                if (!connId && currentUser.role !== 'superadmin') {
+                    throw new Error('Router tidak ditemukan atau bukan milik akun Anda');
+                }
 
-                    // Remove active connections
+                if (action === 'drop') {
+                    const client = await getMikrotikClient(connId);
+
+                    const profiles = await client.write('/ppp/profile/print').catch(() => []);
+                    const dropProfileName = resolveRouterIsolationProfile(profiles);
+
+                    const existingComment = user.comment || '';
+                    const updatedComment = (!existingComment.includes('OLD:') && user.currentProfile && !isIsolationProfile(user.currentProfile))
+                        ? `${existingComment} OLD:${user.currentProfile}`.trim()
+                        : existingComment;
+
+                    const setParams = [
+                        `=.id=${user.id}`,
+                        `=profile=${dropProfileName}`
+                    ];
+                    if (updatedComment) {
+                        setParams.push(`=comment=${updatedComment}`);
+                    }
+
+                    await client.write('/ppp/secret/set', setParams);
+
                     const activeConnections = await client.write('/ppp/active/print', [
                         `?name=${user.username}`
                     ]);
@@ -151,8 +198,7 @@ export async function POST(request) {
                     results.push(user.username);
 
                 } else if (action === 'restore') {
-                    // RESTORE LOGIC using shared helper
-                    const result = await restoreUserConnection(user.username);
+                    const result = await restoreUserConnection(user.username, ownerId, connId);
                     if (result.success) {
                         results.push(user.username);
                     } else {
@@ -161,7 +207,7 @@ export async function POST(request) {
                 }
             } catch (err) {
                 console.error(`Error processing ${user.username}:`, err);
-                errors.push({ username: user.username, error: err.message });
+                errors.push({ username: user.username, error: err.message === 'FORBIDDEN_ROUTER' ? 'Akses router ditolak' : err.message });
             }
         }
 
@@ -173,8 +219,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('API Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memproses aksi isolir' }, { status: 500 });
     }
 }
-
-

@@ -44,8 +44,8 @@ export default function ActiveConnectionsPage() {
         const sorted = [...filtered].sort((a, b) => {
             // Handle ACS field sorting
             if (['ssid', 'rx_power', 'temp', 'serial'].includes(sortConfig.key)) {
-                const acsA = getAcsData(a.name) || {};
-                const acsB = getAcsData(b.name) || {};
+                const acsA = getAcsData(a.name, a.address) || {};
+                const acsB = getAcsData(b.name, b.address) || {};
 
                 // Treat Signal (rx_power) as number for correct sorting
                 if (sortConfig.key === 'rx_power') {
@@ -87,8 +87,8 @@ export default function ActiveConnectionsPage() {
         try {
             setLoading(true);
 
-            // Parallel fetch: Active Connections + GenieACS Devices
-            // NOTE: GenieACS API uses the user's cookie, so it automatically filters devices by ownerId for admins!
+            // Parallel fetch: Active Connections + Buroq ACS Devices
+            // NOTE: Buroq ACS API uses the user's cookie, so it automatically filters devices by ownerId for admins!
             const [activesRes, acsRes] = await Promise.all([
                 fetch('/api/pppoe/active'),
                 fetch('/api/genieacs/devices')
@@ -113,9 +113,17 @@ export default function ActiveConnectionsPage() {
         }
     };
 
-    const getAcsData = (username) => {
+    const getAcsData = (username, address) => {
         if (!username || acsDevices.length === 0) return null;
-        return acsDevices.find(d => d.pppoe_user === username);
+        const uLower = String(username).trim().toLowerCase();
+        const uClean = uLower.split('@')[0].trim();
+        return acsDevices.find(d => {
+            const pLower = String(d.pppoe_user || '').trim().toLowerCase();
+            const pClean = pLower.split('@')[0].trim();
+            if (pLower && pLower !== '-' && (pLower === uLower || pClean === uClean)) return true;
+            if (address && d.ip && d.ip === address) return true;
+            return false;
+        });
     };
 
     const [editingDevice, setEditingDevice] = useState(null);
@@ -166,7 +174,7 @@ export default function ActiveConnectionsPage() {
 
             if (res.ok) {
                 // Refresh list
-                fetchConnections();
+                if (!document.hidden) fetchConnections();
             } else {
                 const data = await res.json();
                 alert(t('pppoe.disconnectFailed', { error: data.error }));
@@ -205,7 +213,7 @@ export default function ActiveConnectionsPage() {
         if (!autoRefresh) return;
 
         const interval = setInterval(() => {
-            fetchConnections();
+            if (!document.hidden) fetchConnections();
         }, 5000); // Refresh every 5 seconds
 
         return () => clearInterval(interval);
@@ -413,7 +421,7 @@ export default function ActiveConnectionsPage() {
                                             rowsPerPage === 'All' ? connections.length : currentPage * rowsPerPage
                                         )
                                         .map((conn, index) => {
-                                            const acs = getAcsData(conn.name);
+                                            const acs = getAcsData(conn.name, conn.address);
                                             return (
                                                 <tr key={index} className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
                                                     <td className="md:hidden px-3 py-4 whitespace-nowrap">

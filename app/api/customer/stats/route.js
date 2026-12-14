@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/api-auth';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getMikrotikClient, getSharedRouterCache } from '@/lib/mikrotik';
 import { getMonthlyUsage } from '@/lib/usage-tracker';
 import db from '@/lib/db';
 
@@ -20,8 +20,17 @@ export async function GET(request) {
         const searchId = searchParams.get('customerId');
 
         if (searchId) {
+            if (!isUserAdmin && searchId !== decoded.username && searchId !== decoded.pppoeUsername && searchId !== decoded.id) {
+                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            }
             const customer = await db.customer.findFirst({
-                where: { customerId: searchId },
+                where: {
+                    OR: [
+                        { customerId: searchId },
+                        { username: { equals: searchId, mode: 'insensitive' } }
+                    ],
+                    ...(targetOwnerId ? { ownerId: targetOwnerId } : {})
+                },
                 include: { profile: { select: { name: true, price: true } } }
             });
             if (customer) {
@@ -72,7 +81,7 @@ export async function GET(request) {
                 ? (config.connections || []).filter(c => c.id === config.activeConnectionId)
                 : (config.connections || []));
 
-        // 1. Get Session Status (Mikrotik) using targeted ?name= filter instead of full table dump
+        // 1. Get Session Status (Mikrotik) — check shared active cache first, then targeted query in parallel
         let session = {
             id: null,
             uptime: '-',
@@ -80,51 +89,91 @@ export async function GET(request) {
             routerId: null
         };
 
+        const lowerUser = (username || '').toLowerCase();
+
+        // Fast-path: check shared router cache across all candidate routers first (0ms network delay!)
         for (const conn of connectionsToScan) {
-            try {
-                const client = await getMikrotikClient(conn.id);
-
-                // Fast targeted query by exact username first
-                let activeConnections = await client.write('/ppp/active/print', [
-                    `?name=${username}`
-                ]);
-
-                let active = activeConnections?.[0];
-
-                // Fallback to cached active list if case differs
-                if (!active && globalThis._routerCache) {
-                    const cached = globalThis._routerCache.get(conn.id);
-                    if (Array.isArray(cached?.active)) {
-                        active = cached.active.find(a => a.name && a.name.toLowerCase() === username.toLowerCase());
-                    }
-                }
-
-                if (active) {
-                    session.id = active['.id'];
-                    session.uptime = active.uptime;
+            const cached = getSharedRouterCache(conn.id);
+            const activeList = cached?.active || cached?.activeEnriched;
+            if (Array.isArray(activeList)) {
+                const matched = activeList.find(a => a.name && a.name.toLowerCase() === lowerUser);
+                if (matched) {
+                    session.id = matched['.id'];
+                    session.uptime = matched.uptime;
                     session.active = true;
                     session.routerId = conn.id;
-                    session.ipAddress = active['address'];
-
-                    try {
-                        const traffic = await client.write('/interface/monitor-traffic', [
-                            `=interface=<pppoe-${active.name || username}>`,
-                            '=once='
-                        ]);
-                        if (traffic && traffic[0]) {
-                            session.currentSpeed = {
-                                tx: traffic[0]['tx-bits-per-second'] || '0',
-                                rx: traffic[0]['rx-bits-per-second'] || '0'
-                            };
-                        }
-                    } catch (tErr) {
-                        console.warn('Traffic monitor failed', tErr.message);
-                    }
-
+                    session.ipAddress = matched.address;
                     break;
                 }
-            } catch (mikrotikError) {
-                console.error(`Mikrotik connection failed for ${conn.id}:`, mikrotikError.message);
+            }
+        }
+
+        // If found in cache, optionally fetch live traffic only from that 1 matched router;
+        // otherwise query candidate routers in parallel (deduplicated by host:port)
+        if (session.active && session.routerId) {
+            try {
+                const client = await getMikrotikClient(session.routerId);
+                const [freshActive, traffic] = await Promise.all([
+                    client.write('/ppp/active/print', [`?name=${username}`]).catch(() => null),
+                    client.write('/interface/monitor-traffic', [
+                        `=interface=<pppoe-${username}>`,
+                        '=once='
+                    ]).catch(() => null)
+                ]);
+                if (freshActive?.[0]) {
+                    session.id = freshActive[0]['.id'];
+                    session.uptime = freshActive[0].uptime;
+                    session.ipAddress = freshActive[0].address;
+                }
+                if (traffic?.[0]) {
+                    session.currentSpeed = {
+                        tx: traffic[0]['tx-bits-per-second'] || '0',
+                        rx: traffic[0]['rx-bits-per-second'] || '0'
+                    };
+                }
+            } catch {}
+        } else {
+            const seenHp = new Set();
+            const uniqueConns = connectionsToScan.filter(c => {
+                const hp = `${c.host}:${c.port || 8728}`;
+                if (seenHp.has(hp)) return false;
+                seenHp.add(hp);
+                return true;
+            });
+
+            const results = await Promise.all(uniqueConns.map(async (conn) => {
+                try {
+                    const client = await getMikrotikClient(conn.id);
+                    const activeConnections = await client.write('/ppp/active/print', [`?name=${username}`]);
+                    if (activeConnections?.[0]) {
+                        return { conn, active: activeConnections[0] };
+                    }
+                } catch {}
+                return null;
+            }));
+
+            const found = results.find(Boolean);
+            if (found) {
+                const { conn, active } = found;
+                session.id = active['.id'];
+                session.uptime = active.uptime;
+                session.active = true;
+                session.routerId = conn.id;
+                session.ipAddress = active.address;
+
+                try {
+                    const client = await getMikrotikClient(conn.id);
+                    const traffic = await client.write('/interface/monitor-traffic', [
+                        `=interface=<pppoe-${active.name || username}>`,
+                        '=once='
+                    ]);
+                    if (traffic?.[0]) {
+                        session.currentSpeed = {
+                            tx: traffic[0]['tx-bits-per-second'] || '0',
+                            rx: traffic[0]['rx-bits-per-second'] || '0'
+                        };
+                    }
+                } catch {}
             }
         }
 
@@ -134,7 +183,7 @@ export async function GET(request) {
             ...(targetOwnerId ? { ownerId: targetOwnerId } : {})
         };
 
-        const [usageVals, payments, latestRecipient] = await Promise.all([
+        const [usageVals, payments, latestRecipient, acsDevice] = await Promise.all([
             getMonthlyUsage(username).catch(() => ({ tx: 0, rx: 0 })),
             db.payment.findMany({
                 where: paymentWhere,
@@ -152,7 +201,28 @@ export async function GET(request) {
                     orderBy: { notification: { createdAt: 'desc' } },
                     include: { notification: { select: { message: true, createdAt: true } } }
                 }).catch(() => null)
-                : Promise.resolve(null)
+                : Promise.resolve(null),
+            db.acsDevice.findFirst({
+                where: {
+                    OR: [
+                        { pppoeUsername: { equals: username, mode: 'insensitive' } },
+                        { pppoeUsername: { startsWith: `${username}@`, mode: 'insensitive' } },
+                        ...(session.ipAddress ? [{ externalIp: session.ipAddress }] : [])
+                    ]
+                },
+                select: {
+                    id: true,
+                    serialNumber: true,
+                    model: true,
+                    manufacturer: true,
+                    ssid: true,
+                    rxPower: true,
+                    temperature: true,
+                    externalIp: true,
+                    pppoeUsername: true,
+                    lastInform: true
+                }
+            }).catch(() => null)
         ]);
 
         const usage = {
@@ -175,14 +245,16 @@ export async function GET(request) {
             year: currentYearId
         };
 
-        const unpaidInvoices = payments.filter(p => p.status === 'pending' || p.status === 'unpaid');
+        // Tagihan ditunda tetap utang: ikut dijumlah & bisa dibayar, tapi tidak menyebabkan isolir
+        const unpaidInvoices = payments.filter(p => ['pending', 'unpaid', 'failed', 'challenge', 'postponed'].includes(p.status));
 
         if (unpaidInvoices.length > 0) {
             const totalUnpaid = unpaidInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
             billing.status = 'unpaid';
             billing.amount = totalUnpaid;
             billing.invoice = unpaidInvoices.length === 1 ? unpaidInvoices[0].invoiceNumber : `${unpaidInvoices.length} Pending Invoices`;
-            billing.firstPendingInvoiceNumber = unpaidInvoices[0]?.invoiceNumber || null;
+            // Tagihan per periode tidak digabung: bayar dari tagihan PALING LAMA dulu (payments diurutkan terbaru -> terlama)
+            billing.firstPendingInvoiceNumber = unpaidInvoices[unpaidInvoices.length - 1]?.invoiceNumber || null;
             const latestUnpaid = unpaidInvoices[0];
             if (latestUnpaid.month !== null && latestUnpaid.month !== undefined) {
                 billing.month = latestUnpaid.month;
@@ -210,6 +282,14 @@ export async function GET(request) {
         const profilePrice = asCustomer?.profile?.price || 0;
         const latestNotification = latestRecipient?.notification?.message || 'Belum ada notifikasi baru.';
 
+        // Ringkasan tagihan per pelanggan (semua periode)
+        try {
+            const { getCustomerBillingSummary } = await import('@/lib/billing-summary');
+            billing.summary = await getCustomerBillingSummary(username, targetOwnerId || null);
+        } catch (sumErr) {
+            console.warn('[Customer Stats] Billing summary error:', sumErr.message);
+        }
+
         return NextResponse.json({
             name,
             avatar,
@@ -221,7 +301,20 @@ export async function GET(request) {
             profilePrice,
             latestNotification,
             customerId: asCustomer?.customerId || decoded.username,
-            pppoeUsername: username
+            pppoeUsername: username,
+            device: acsDevice ? {
+                _id: acsDevice.id,
+                id: acsDevice.id,
+                serial: acsDevice.serialNumber || '-',
+                model: acsDevice.model || 'Unknown',
+                manufacturer: acsDevice.manufacturer || '-',
+                ssid: acsDevice.ssid || '-',
+                rx_power: acsDevice.rxPower || '-',
+                temp: acsDevice.temperature || '-',
+                ip: acsDevice.externalIp || session.ipAddress || '-',
+                pppoe_user: acsDevice.pppoeUsername || username || '-',
+                lastInform: acsDevice.lastInform
+            } : null
         });
 
     } catch (error) {
@@ -229,5 +322,3 @@ export async function GET(request) {
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
-
-

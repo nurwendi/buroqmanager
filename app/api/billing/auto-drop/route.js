@@ -15,7 +15,10 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
         }
 
-        const result = await checkAndDropUsers();
+        const result = await checkAndDropUsers({
+            manual: true,
+            specificUserId: user.role === 'admin' ? user.id : null
+        });
 
         return NextResponse.json(result);
 

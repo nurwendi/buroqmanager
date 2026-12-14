@@ -4,6 +4,12 @@ import { getUserFromRequest } from "@/lib/api-auth";
 
 const SETTINGS_KEY = "app_settings";
 
+function isSafeAssetUrl(val) {
+  if (!val) return true;
+  const s = String(val).trim();
+  return s.startsWith('/') || s.startsWith('https://') || s.startsWith('http://');
+}
+
 export async function GET() {
   try {
     const setting = await db.systemSetting.findUnique({
@@ -13,12 +19,15 @@ export async function GET() {
     if (setting) {
       const parsed = JSON.parse(setting.value);
       return NextResponse.json({
-        ...parsed,
+        appName: parsed.appName || "Buroq Billing",
+        logoUrl: parsed.logoUrl || "",
+        faviconUrl: parsed.faviconUrl || "",
+        dashboardBgUrl: parsed.dashboardBgUrl || "",
+        loginBgUrl: parsed.loginBgUrl || "",
         loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === "/api/bing-wallpaper"),
       });
     }
 
-    // Default
     return NextResponse.json({
       appName: "Buroq Billing",
       logoUrl: "",
@@ -37,14 +46,18 @@ export async function GET() {
 export async function POST(request) {
   try {
     const user = await getUserFromRequest(request);
-    if (!user || (user.role !== "superadmin" && user.role !== "admin")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    // Pengaturan branding global aplikasi hanya boleh diubah oleh Superadmin
+    if (!user || user.role !== "superadmin") {
+      return NextResponse.json({ error: "Forbidden: Hanya Superadmin yang dapat mengubah tampilan global sistem" }, { status: 403 });
     }
 
     const body = await request.json();
     const { appName, logoUrl, dashboardBgUrl, loginBgUrl, loginBgUseBing } = body;
 
-    // Fetch existing settings to preserve other fields like faviconUrl
+    if (!isSafeAssetUrl(logoUrl) || !isSafeAssetUrl(dashboardBgUrl) || !isSafeAssetUrl(loginBgUrl)) {
+      return NextResponse.json({ error: "URL aset tidak valid" }, { status: 400 });
+    }
+
     const existingRecord = await db.systemSetting.findUnique({
       where: { key: SETTINGS_KEY },
     });
@@ -69,7 +82,7 @@ export async function POST(request) {
 
     const settings = {
       ...currentSettings,
-      appName: appName || currentSettings.appName || "Buroq Billing",
+      appName: appName ? String(appName).slice(0, 80) : currentSettings.appName || "Buroq Billing",
       logoUrl: logoUrl !== undefined ? logoUrl : currentSettings.logoUrl || "",
       dashboardBgUrl:
         dashboardBgUrl !== undefined

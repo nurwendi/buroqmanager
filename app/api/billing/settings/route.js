@@ -1,13 +1,21 @@
-
 import { NextResponse } from 'next/server';
-import { getConfig, saveConfig } from '@/lib/config';
+import { getConfig, saveConfig, isDisallowedRouterHost } from '@/lib/config';
 import db from '@/lib/db';
-import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
 const SETTINGS_KEY = 'billing_config';
 
-async function getBillingSettings() {
+async function getBillingSettings(ownerId = null) {
     try {
+        if (ownerId) {
+            const tenantSetting = await db.systemSetting.findUnique({
+                where: { key: `${SETTINGS_KEY}:${ownerId}` }
+            });
+            if (tenantSetting) {
+                return JSON.parse(tenantSetting.value);
+            }
+        }
+
         const setting = await db.systemSetting.findUnique({
             where: { key: SETTINGS_KEY }
         });
@@ -16,14 +24,13 @@ async function getBillingSettings() {
             return JSON.parse(setting.value);
         }
 
-        // Default settings
         return {
             companyName: 'Mikrotik Manager',
             companyAddress: 'Jalan Raya Internet No. 1',
-            companyContact: '', // Default was phone, now empty as it's used for email
+            companyContact: '',
             invoiceFooter: 'Terima kasih atas kepercayaan Anda.',
             logoUrl: '',
-            autoDropDate: 10, // Day of month to auto-drop unpaid users
+            autoDropDate: 10,
             isolir: {
                 poolName: 'DROPPOOL',
                 poolRange: '10.100.1.2-10.100.254',
@@ -46,17 +53,21 @@ async function getBillingSettings() {
 
 export async function GET(request) {
     const user = await getUserFromRequest(request);
-    // Allow authenticated users to view company billing details (needed by mobile app for thermal receipts)
     if (!user) {
         return unauthorizedResponse();
     }
 
-    const settings = await getBillingSettings();
+    const effectiveOwnerId = user.role === 'superadmin'
+        ? null
+        : (user.role === 'admin' ? user.id : user.ownerId);
+
+    const settings = await getBillingSettings(effectiveOwnerId);
     const config = await getConfig();
 
-    // Mask password and only show email config to admin/superadmin
-    const isPrivileged = user.role === 'superadmin' || user.role === 'admin';
-    const emailConfig = isPrivileged && config.email ? { ...config.email, password: config.email.password ? '******' : '' } : {};
+    // Hanya superadmin yang dapat membaca konfigurasi email SMTP global
+    const emailConfig = user.role === 'superadmin' && config.email
+        ? { ...config.email, password: config.email.password ? '******' : '' }
+        : {};
 
     return NextResponse.json({
         ...settings,
@@ -67,37 +78,44 @@ export async function GET(request) {
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || (user.role !== 'superadmin' && user.role !== 'admin')) {
-            return unauthorizedResponse();
+        if (!user) return unauthorizedResponse();
+        if (user.role !== 'superadmin' && user.role !== 'admin') {
+            return forbiddenResponse();
         }
 
         const body = await request.json();
-
-        // Separate email config from billing settings
         const { email, ...billingSettings } = body;
 
-        // 1. Save Billing Settings
+        // Validasi skema logoUrl agar tidak menerima javascript: / data: berbahaya
+        if (billingSettings.logoUrl && !/^(https?:\/\/|\/)/i.test(String(billingSettings.logoUrl).trim())) {
+            return NextResponse.json({ error: 'Format URL logo tidak valid' }, { status: 400 });
+        }
+
+        // Superadmin menyimpan konfigurasi global, Admin menyimpan di namespace tenant sendiri
+        const targetKey = user.role === 'superadmin' ? SETTINGS_KEY : `${SETTINGS_KEY}:${user.id}`;
+
         await db.systemSetting.upsert({
-            where: { key: SETTINGS_KEY },
+            where: { key: targetKey },
             update: { value: JSON.stringify(billingSettings) },
-            create: { key: SETTINGS_KEY, value: JSON.stringify(billingSettings) }
+            create: { key: targetKey, value: JSON.stringify(billingSettings) }
         });
 
-        // 2. Save Email Settings if present
-        if (email) {
+        // Pengaturan SMTP global HANYA boleh diubah oleh Superadmin
+        if (email && user.role === 'superadmin') {
+            if (email.host && isDisallowedRouterHost(email.host)) {
+                return NextResponse.json({ error: 'Host SMTP tidak valid' }, { status: 400 });
+            }
             const oldConfig = await getConfig();
-            let newEmailConfig = email;
+            const newEmailConfig = { ...email };
 
-            // Handle Password Masking
             if (newEmailConfig.password === '******') {
                 newEmailConfig.password = oldConfig.email?.password || '';
             }
 
-            const newConfig = {
+            await saveConfig({
                 ...oldConfig,
                 email: newEmailConfig
-            };
-            await saveConfig(newConfig);
+            });
         }
 
         return NextResponse.json({ message: 'Settings saved successfully' });

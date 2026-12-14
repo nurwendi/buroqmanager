@@ -152,76 +152,48 @@ export async function POST(request, { params }) {
         });
 
         // Trigger notifications to the relevant counterparty
+        const { sendNotification } = await import('@/lib/notifications-db');
         const title = `Pesan Baru: ${ticket.ticketId}`;
         const previewText = message.length > 50 ? `${message.substring(0, 50)}...` : message;
 
         // 1. If customer sends a message -> notify assigned technician & owner/admin
         if (senderType === 'customer') {
             if (ticket.technicianId) {
-                const staffNotif = await db.notification.create({
-                    data: {
-                        type: 'ticket_reply',
-                        title,
-                        message: `${senderName}: ${previewText}`,
-                        ticketId: ticket.id,
-                        ownerId: ticket.ownerId
-                    }
-                });
-                await db.notificationRecipient.create({
-                    data: {
-                        notificationId: staffNotif.id,
-                        userId: ticket.technicianId
-                    }
+                await sendNotification({
+                    type: 'ticket_reply',
+                    title,
+                    message: `${senderName}: ${previewText}`,
+                    ticketId: ticket.id,
+                    ownerId: ticket.ownerId,
+                    recipients: [{ userId: ticket.technicianId }]
                 });
             }
         } 
         // 2. If staff (technician/agent) sends a message -> notify customer
         else if (senderType === 'technician') {
-            const custNotif = await db.notification.create({
-                data: {
-                    type: 'ticket_reply',
-                    title,
-                    message: `${senderName} (Staff): ${previewText}`,
-                    ticketId: ticket.id,
-                    ownerId: ticket.ownerId
-                }
-            });
-            await db.notificationRecipient.create({
-                data: {
-                    notificationId: custNotif.id,
-                    customerId: ticket.customerId
-                }
+            await sendNotification({
+                type: 'ticket_reply',
+                title,
+                message: `${senderName} (Staff): ${previewText}`,
+                ticketId: ticket.id,
+                ownerId: ticket.ownerId,
+                recipients: [{ customerId: ticket.customerId }]
             });
         } 
         // 3. If Admin/Supervisor sends a message -> notify both Customer and Technician (Intervention)
         else if (senderType === 'admin') {
-            const supervisorNotif = await db.notification.create({
-                data: {
-                    type: 'ticket_reply',
-                    title: `Intervensi Supervisor: ${ticket.ticketId}`,
-                    message: `Supervisor: ${previewText}`,
-                    ticketId: ticket.id,
-                    ownerId: ticket.ownerId
-                }
-            });
-
-            // Notify Customer
-            await db.notificationRecipient.create({
-                data: {
-                    notificationId: supervisorNotif.id,
-                    customerId: ticket.customerId
-                }
-            });
-
-            // Notify Technician if assigned
+            const recipients = [{ customerId: ticket.customerId }];
             if (ticket.technicianId) {
-                await db.notificationRecipient.create({
-                    data: {
-                        notificationId: supervisorNotif.id,
-                        userId: ticket.technicianId
-                    }
-                });
+                recipients.push({ userId: ticket.technicianId });
             }
+            await sendNotification({
+                type: 'ticket_reply',
+                title: `Intervensi Supervisor: ${ticket.ticketId}`,
+                message: `Supervisor: ${previewText}`,
+                ticketId: ticket.id,
+                ownerId: ticket.ownerId,
+                recipients
+            });
         }
 
         return NextResponse.json(ticketMessage);

@@ -63,3 +63,6 @@ data/
 /tmp/
 app/api/notifications/test-seed/
 /home/hudi/.gemini/antigravity/brain/
+
+# Build APK yang disajikan untuk diunduh (terlalu besar untuk git)
+public/*.apk

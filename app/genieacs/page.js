@@ -2,22 +2,23 @@
 
 /**
  * ============================================================================
- * HALAMAN MANAJEMEN PERANGKAT GENIEACS / TR-069 (app/genieacs/page.js)
+ * HALAMAN MANAJEMEN PERANGKAT BUROQ ACS / TR-069 (app/genieacs/page.js)
  * ============================================================================
  * Halaman ini menampilkan daftar perangkat ONT/ONU pelanggan dari server ACS,
- * termasuk sinyal optik (RX Power), suhu perangkat, SSID Wi-Fi, serta tombol
- * untuk mengubah nama/sandi Wi-Fi dan me-reboot perangkat dari jarak jauh.
+ * termasuk sinyal optik (RX Power), suhu perangkat, SSID Wi-Fi, tombol
+ * untuk mengubah nama/sandi Wi-Fi dan me-reboot perangkat, serta Panel
+ * Pengaturan Server ACS khusus untuk Superadmin (tanpa perlu edit .env).
  * ============================================================================
  */
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Router, Hourglass, Power, Search, Wifi } from 'lucide-react';
+import { Router, Hourglass, Power, Search, Wifi, Settings, Shield, Globe, Lock, Copy, Check, X } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 import HeaderBanner from '@/components/HeaderBanner';
 
-const ALLOWED_ROLES = ['superadmin', 'admin', 'manager', 'technician', 'staff', 'agent'];
+const ALLOWED_ROLES = ['superadmin'];
 
 export default function GenieAcsPage() {
     const { t } = useLanguage();
@@ -26,6 +27,26 @@ export default function GenieAcsPage() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [accessDenied, setAccessDenied] = useState(false);
+    const [userRole, setUserRole] = useState(null);
+
+    // State khusus Superadmin untuk Konfigurasi Server ACS
+    const [showSettingsModal, setShowSettingsModal] = useState(false);
+    const [savingSettings, setSavingSettings] = useState(false);
+    const [copiedUrl, setCopiedUrl] = useState(false);
+    const [serverStatus, setServerStatus] = useState({ online: false, port: 7547, activeSessions: 0, blockedIps: 0 });
+    const [acsConfig, setAcsConfig] = useState({
+        enabled: true,
+        port: 7547,
+        domain: '',
+        enforceDomainOnly: false,
+        secretPath: '/',
+        cwmpUser: '',
+        cwmpPassword: '',
+        allowedIps: '',
+        connectionReqUser: '',
+        connectionReqPass: '',
+        customParameters: ''
+    });
 
     useEffect(() => {
         checkPermission();
@@ -37,6 +58,7 @@ export default function GenieAcsPage() {
             if (res.ok) {
                 const data = await res.json();
                 const role = data.user?.role;
+                setUserRole(role);
                 if (!ALLOWED_ROLES.includes(role)) {
                     setAccessDenied(true);
                     setLoading(false);
@@ -44,6 +66,9 @@ export default function GenieAcsPage() {
                     return;
                 }
                 fetchDevices();
+                if (role === 'superadmin') {
+                    fetchAcsSettings();
+                }
             } else {
                 router.push('/login');
             }
@@ -51,6 +76,61 @@ export default function GenieAcsPage() {
             console.error('Auth check failed', e);
             setLoading(false);
         }
+    };
+
+    const fetchAcsSettings = async () => {
+        try {
+            const res = await fetch('/api/genieacs/settings');
+            if (res.ok) {
+                const data = await res.json();
+                if (data.config) setAcsConfig(data.config);
+                if (data.serverStatus) setServerStatus(data.serverStatus);
+            }
+        } catch (e) {
+            console.error('Failed to load ACS settings', e);
+        }
+    };
+
+    const handleSaveAcsSettings = async (e) => {
+        e.preventDefault();
+        setSavingSettings(true);
+        try {
+            const res = await fetch('/api/genieacs/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(acsConfig)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setAcsConfig(data.config);
+                alert(data.message || 'Konfigurasi Server ACS berhasil disimpan!');
+                setShowSettingsModal(false);
+                fetchAcsSettings();
+            } else {
+                alert(data.error || 'Gagal menyimpan pengaturan ACS');
+            }
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            setSavingSettings(false);
+        }
+    };
+
+    const getPreviewAcsUrl = () => {
+        const hostPart = acsConfig.domain
+            ? acsConfig.domain.trim()
+            : (typeof window !== 'undefined' ? window.location.hostname : 'IP-SERVER');
+        const portPart = acsConfig.port && Number(acsConfig.port) !== 80 ? `:${acsConfig.port}` : '';
+        const pathPart = acsConfig.secretPath && acsConfig.secretPath !== '/'
+            ? (acsConfig.secretPath.startsWith('/') ? acsConfig.secretPath : `/${acsConfig.secretPath}`)
+            : '';
+        return `http://${hostPart}${portPart}${pathPart}`;
+    };
+
+    const copyAcsUrl = () => {
+        navigator.clipboard.writeText(getPreviewAcsUrl());
+        setCopiedUrl(true);
+        setTimeout(() => setCopiedUrl(false), 2000);
     };
 
     const fetchDevices = async (query = '') => {
@@ -61,11 +141,9 @@ export default function GenieAcsPage() {
             if (res.ok) {
                 setDevices(await res.json());
             } else {
-                // console.warn("GenieACS unreachable or error."); // Suppress error for manual setup
                 setDevices([]);
             }
         } catch (e) {
-            // console.warn("GenieACS fetch error:", e); 
             setDevices([]);
         }
         setLoading(false);
@@ -123,8 +201,9 @@ export default function GenieAcsPage() {
             if (res.ok) {
                 alert(t('genieacs.wifiSuccess'));
                 setEditingDevice(null);
+                fetchDevices(search);
             } else {
-                alert(t('genieacs.wifiError'));
+                alert(data.error || t('genieacs.wifiError'));
             }
         } catch (err) {
             alert('Error: ' + err.message);
@@ -147,34 +226,48 @@ export default function GenieAcsPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('genieacs.title')}
-                description="Manage TR-069 ONU / ONT devices directly from the ACS server."
+                description="Kelola perangkat ONU / ONT TR-069 secara langsung melalui Buroq ACS Server."
                 icon={Router}
             >
-                <form onSubmit={handleSearch} className="flex gap-2">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60" size={16} />
-                        <input
-                            className="pl-9 pr-4 py-1.5 border border-white/30 rounded-lg bg-black/40 backdrop-blur-md text-white placeholder-white/60 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-orange-500"
-                            placeholder={t('genieacs.placeholder')}
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        className="bg-orange-600 text-white px-3 py-1.5 rounded-lg flex items-center justify-center hover:bg-orange-700 transition-colors shadow-md text-xs sm:text-sm font-semibold border border-orange-500/30"
-                    >
-                        {t('common.search')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => { setSearch(''); fetchDevices(); }}
-                        className="bg-white/20 backdrop-blur-sm text-white p-1.5 rounded-lg hover:bg-white/30 transition-all border border-white/30 flex items-center justify-center"
-                        title={t('common.refresh')}
-                    >
-                        <Hourglass size={16} className={loading ? 'animate-spin' : ''} />
-                    </button>
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                    <form onSubmit={handleSearch} className="flex gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60" size={16} />
+                            <input
+                                className="pl-9 pr-4 py-1.5 border border-white/30 rounded-lg bg-black/40 backdrop-blur-md text-white placeholder-white/60 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-orange-500"
+                                placeholder={t('genieacs.placeholder')}
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            className="bg-orange-600 text-white px-3 py-1.5 rounded-lg flex items-center justify-center hover:bg-orange-700 transition-colors shadow-md text-xs sm:text-sm font-semibold border border-orange-500/30"
+                        >
+                            {t('common.search')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setSearch(''); fetchDevices(); if (userRole === 'superadmin') fetchAcsSettings(); }}
+                            className="bg-white/20 backdrop-blur-sm text-white p-1.5 rounded-lg hover:bg-white/30 transition-all border border-white/30 flex items-center justify-center"
+                            title={t('common.refresh')}
+                        >
+                            <Hourglass size={16} className={loading ? 'animate-spin' : ''} />
+                        </button>
+                    </form>
+
+                    {userRole === 'superadmin' && (
+                        <button
+                            type="button"
+                            onClick={() => { fetchAcsSettings(); setShowSettingsModal(true); }}
+                            className="bg-slate-900/80 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all border border-white/30 text-xs sm:text-sm font-semibold shadow-md"
+                            title="Pengaturan Server ACS (Superadmin)"
+                        >
+                            <Settings size={15} />
+                            <span>Setting Server ACS</span>
+                        </button>
+                    )}
+                </div>
             </HeaderBanner>
 
             {/* Mobile Controls Section (Visible only on mobile) */}
@@ -192,7 +285,7 @@ export default function GenieAcsPage() {
                     <div className="flex gap-2">
                         <button
                             type="submit"
-                            className="flex-1 bg-orange-650 text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:bg-orange-700 transition-colors shadow-md text-xs font-semibold"
+                            className="flex-1 bg-orange-600 text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:bg-orange-700 transition-colors shadow-md text-xs font-semibold"
                         >
                             {t('common.search')}
                         </button>
@@ -204,6 +297,15 @@ export default function GenieAcsPage() {
                         >
                             <Hourglass size={14} className={loading ? 'animate-spin' : ''} />
                         </button>
+                        {userRole === 'superadmin' && (
+                            <button
+                                type="button"
+                                onClick={() => { fetchAcsSettings(); setShowSettingsModal(true); }}
+                                className="bg-slate-800 text-white px-3 py-2 rounded-lg flex items-center gap-1 text-xs font-semibold"
+                            >
+                                <Settings size={14} /> ACS
+                            </button>
+                        )}
                     </div>
                 </form>
             </div>
@@ -270,7 +372,7 @@ export default function GenieAcsPage() {
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2">
                                                     <Wifi size={14} className="text-blue-500" />
-                                                    <span className="font-bold text-gray-700 text-sm" title={device.ssid}>
+                                                    <span className="font-bold text-gray-700 dark:text-gray-200 text-sm" title={device.ssid}>
                                                         {device.ssid || '-'}
                                                     </span>
                                                 </div>
@@ -286,7 +388,7 @@ export default function GenieAcsPage() {
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="text-gray-400 w-10">Temp:</span>
                                                         <span className="font-semibold">
-                                                            {device.temp !== '-' ? device.temp + '°C' : '-'}
+                                                            {device.temp !== '-' ? `${device.temp}\u00B0C` : '-'}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -321,7 +423,6 @@ export default function GenieAcsPage() {
             {/* Mobile Card View */}
             <div className="grid grid-cols-1 gap-4 md:hidden">
                 {devices.map(device => {
-                    // Dynamic background based on RX Power
                     let bgClass = "bg-white dark:bg-gray-800";
                     const rx = parseFloat(device.rx_power);
                     if (!isNaN(rx)) {
@@ -330,9 +431,7 @@ export default function GenieAcsPage() {
 
                     return (
                         <div key={device.id} className={`${bgClass} rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden`}>
-                            {/* Unified Header Area */}
                             <div className="p-4 border-b border-gray-100/50 dark:border-gray-700/50 bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm">
-                                {/* Top Row: Icon, Model, Status */}
                                 <div className="flex justify-between items-start mb-3">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-white dark:bg-gray-700 rounded-lg shadow-sm border border-gray-100 dark:border-gray-600 text-orange-500">
@@ -351,7 +450,6 @@ export default function GenieAcsPage() {
                                     </span>
                                 </div>
 
-                                {/* Metadata Row: User | IP | SN */}
                                 <div className="flex flex-col gap-1.5 text-xs text-gray-600 mt-3 bg-white/50 dark:bg-gray-900/50 p-2.5 rounded-lg border border-gray-100/50 dark:border-gray-700/50">
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-400">User</span>
@@ -368,10 +466,8 @@ export default function GenieAcsPage() {
                                 </div>
                             </div>
 
-                            {/* Card Body: Single Line Metrics */}
                             <div className="px-4 py-3 flex-1 flex items-center">
                                 <div className="w-full bg-white/70 dark:bg-gray-800/70 rounded-xl p-3 border border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs gap-2">
-                                    {/* SSID */}
                                     <div className="flex items-center gap-2 min-w-0 flex-1">
                                         <Wifi size={14} className="text-blue-500 flex-shrink-0" />
                                         <div className="flex flex-col truncate">
@@ -379,32 +475,23 @@ export default function GenieAcsPage() {
                                             <span className="font-bold text-gray-700 dark:text-gray-200 truncate" title={device.ssid}>{device.ssid || '-'}</span>
                                         </div>
                                     </div>
-
-                                    {/* Divider */}
                                     <div className="w-px h-8 bg-gray-200 dark:bg-gray-700 mx-1"></div>
-
-                                    {/* Signal */}
                                     <div className="flex flex-col items-center min-w-[50px]">
                                         <span className="text-[10px] text-gray-400 leading-none mb-0.5">Signal</span>
                                         <span className={`font-bold ${parseFloat(device.rx_power) < -25 ? 'text-red-500' : 'text-green-500'}`}>
                                             {device.rx_power !== '-' ? device.rx_power + ' dBm' : '-'}
                                         </span>
                                     </div>
-
-                                    {/* Divider */}
                                     <div className="w-px h-8 bg-gray-200 dark:bg-gray-700 mx-1"></div>
-
-                                    {/* Temp */}
                                     <div className="flex flex-col items-end min-w-[40px]">
                                         <span className="text-[10px] text-gray-400 leading-none mb-0.5">Temp</span>
                                         <span className="font-bold text-gray-700 dark:text-gray-200">
-                                            {device.temp !== '-' ? device.temp + '°C' : '-'}
+                                            {device.temp !== '-' ? `${device.temp}\u00B0C` : '-'}
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Actions Footer */}
                             <div className="px-4 pb-4 pt-1 flex gap-3">
                                 <button
                                     onClick={() => openEditWifi(device)}
@@ -433,27 +520,27 @@ export default function GenieAcsPage() {
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-                        <h2 className="text-xl font-bold mb-4">{t('genieacs.editWifiTitle')}</h2>
-                        <p className="text-sm text-gray-500 mb-4">
+                    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
+                        <h2 className="text-xl font-bold mb-4 dark:text-white">{t('genieacs.editWifiTitle')}</h2>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                             {t('genieacs.deviceInfo')}: {editingDevice.serial} <br />
                             {t('genieacs.wifiNote')}
                         </p>
 
                         <form onSubmit={handleSaveWifi} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('genieacs.ssidName')}</label>
+                                <label className="block text-sm font-medium mb-1 dark:text-gray-200">{t('genieacs.ssidName')}</label>
                                 <input
-                                    className="w-full border rounded-lg px-3 py-2"
+                                    className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2"
                                     value={wifiForm.ssid}
                                     onChange={e => setWifiForm({ ...wifiForm, ssid: e.target.value })}
                                     required
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('genieacs.newPassword')}</label>
+                                <label className="block text-sm font-medium mb-1 dark:text-gray-200">{t('genieacs.newPassword')}</label>
                                 <input
-                                    className="w-full border rounded-lg px-3 py-2"
+                                    className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2"
                                     type="text"
                                     placeholder={t('genieacs.leaveEmpty')}
                                     value={wifiForm.password}
@@ -467,7 +554,7 @@ export default function GenieAcsPage() {
                                 <button
                                     type="button"
                                     onClick={() => setEditingDevice(null)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
                                 >
                                     {t('common.cancel')}
                                 </button>
@@ -476,6 +563,235 @@ export default function GenieAcsPage() {
                                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                                 >
                                     {t('genieacs.saveChanges') || t('common.save')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Pengaturan Server ACS Khusus Superadmin (Tanpa Perlu Edit .env) */}
+            {showSettingsModal && userRole === 'superadmin' && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-200 dark:border-gray-700 my-8 overflow-hidden">
+                        {/* Header Modal */}
+                        <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-orange-500/20 text-orange-400 rounded-lg border border-orange-500/30">
+                                    <Shield size={20} />
+                                </div>
+                                <div>
+                                    <h2 className="text-lg font-bold">Pengaturan Buroq ACS Server</h2>
+                                    <p className="text-xs text-slate-400">Khusus Superadmin • Tersimpan di Database & Langsung Aktif Tanpa Edit .env</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setShowSettingsModal(false)}
+                                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSaveAcsSettings} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                            {/* Status Daemon & URL Preview Box */}
+                            <div className="p-4 rounded-xl bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-gray-700 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <span className={`w-2.5 h-2.5 rounded-full ${serverStatus.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                                        <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                            Daemon ACS: {serverStatus.online ? `Aktif (Port ${serverStatus.port})` : 'Menunggu Service PM2 (acs-server)'}
+                                        </span>
+                                    </div>
+                                    <div className="text-xs text-slate-500">
+                                        Sesi Aktif: <b>{serverStatus.activeSessions || 0}</b> • IP Diblokir: <b className="text-red-600">{serverStatus.blockedIps || 0}</b>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-semibold uppercase text-slate-400 mb-1">
+                                        URL ACS untuk Diisi di Modem ONT / OLT (TR-069):
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <code className="flex-1 bg-white dark:bg-gray-800 px-3 py-2 rounded-lg border border-slate-200 dark:border-gray-700 text-xs sm:text-sm font-mono font-bold text-blue-600 dark:text-blue-400 select-all">
+                                            {getPreviewAcsUrl()}
+                                        </code>
+                                        <button
+                                            type="button"
+                                            onClick={copyAcsUrl}
+                                            className="px-3 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg border border-blue-200 dark:border-blue-800 text-xs font-semibold flex items-center gap-1 hover:bg-blue-100"
+                                        >
+                                            {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
+                                            {copiedUrl ? 'Disalin' : 'Salin'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Bagian 1: Domain, Port & Secret Path */}
+                            <div className="space-y-3">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                                    <Globe size={14} className="text-blue-500" />
+                                    1. Pengaturan Domain, Port & URL Rahasia
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                            Domain / Subdomain ACS (Opsional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Contoh: acs.domainanda.com"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.domain}
+                                            onChange={e => setAcsConfig({ ...acsConfig, domain: e.target.value })}
+                                        />
+                                        <p className="text-[11px] text-gray-400 mt-1">
+                                            Kosongkan jika ingin tetap menggunakan IP Server.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                            Port CWMP ACS
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min="80"
+                                            max="65535"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm font-mono font-bold"
+                                            value={acsConfig.port}
+                                            onChange={e => setAcsConfig({ ...acsConfig, port: e.target.value })}
+                                            required
+                                        />
+                                        <p className="text-[11px] text-gray-400 mt-1">
+                                            Default: 7547 (Bisa diubah misal 9547).
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                            Secret URL Path (Anti-Scanner)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="/ atau /tr069-rahasia"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm font-mono"
+                                            value={acsConfig.secretPath}
+                                            onChange={e => setAcsConfig({ ...acsConfig, secretPath: e.target.value })}
+                                        />
+                                        <p className="text-[11px] text-gray-400 mt-1">
+                                            Jika diisi <code>/cwmp-rahasia</code>, bot yang menembak <code>/</code> langsung diputus.
+                                        </p>
+                                    </div>
+
+                                    <div className="pt-2">
+                                        <label className="flex items-start gap-2.5 cursor-pointer select-none p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900/50">
+                                            <input
+                                                type="checkbox"
+                                                className="mt-1 rounded text-blue-600"
+                                                checked={Boolean(acsConfig.enforceDomainOnly)}
+                                                onChange={e => setAcsConfig({ ...acsConfig, enforceDomainOnly: e.target.checked })}
+                                                disabled={!acsConfig.domain}
+                                            />
+                                            <div className="text-xs">
+                                                <span className="font-bold block text-gray-800 dark:text-gray-200">
+                                                    Tolak Akses via IP Langsung (Wajib Domain)
+                                                </span>
+                                                <span className="text-gray-400 text-[11px]">
+                                                    Memblokir semua scanner/hacker yang menembak IP VPS tanpa nama domain di atas.
+                                                </span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr className="border-gray-200 dark:border-gray-700" />
+
+                            {/* Bagian 2: Keamanan Autentikasi & Whitelist IP */}
+                            <div className="space-y-3">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                                    <Lock size={14} className="text-emerald-500" />
+                                    2. Keamanan Autentikasi CWMP & Firewall IP Whitelist
+                                </h3>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                            CWMP Username (Diisi di ONT)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Kosongkan jika tanpa auth"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.cwmpUser}
+                                            onChange={e => setAcsConfig({ ...acsConfig, cwmpUser: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                            CWMP Password (Diisi di ONT)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Kosongkan jika tanpa auth"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.cwmpPassword}
+                                            onChange={e => setAcsConfig({ ...acsConfig, cwmpPassword: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-semibold mb-1 dark:text-gray-200">
+                                        Whitelist IP / Subnet Router yang Diizinkan (Pisahkan dengan koma)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="Contoh: 10., 172., 192.168., 103.120.45."
+                                        className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm font-mono"
+                                        value={acsConfig.allowedIps}
+                                        onChange={e => setAcsConfig({ ...acsConfig, allowedIps: e.target.value })}
+                                    />
+                                    <p className="text-[11px] text-gray-400 mt-1">
+                                        Kosongkan jika mengizinkan semua IP. Jika diisi prefix IP MikroTik Anda, koneksi dari IP asing luar negeri akan langsung diputus.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <hr className="border-gray-200 dark:border-gray-700" />
+
+                            {/* Bagian 3: Parameter Tambahan */}
+                            <div className="space-y-2">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    3. Parameter TR-069 Tambahan (Opsional - 1 Baris per Parameter)
+                                </h3>
+                                <textarea
+                                    rows={3}
+                                    placeholder="Parameter standar ZTE/Huawei/Fiberhome sudah otomatis diambil. Tambahkan di sini jika ada path khusus vendor baru."
+                                    className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-xs font-mono"
+                                    value={acsConfig.customParameters}
+                                    onChange={e => setAcsConfig({ ...acsConfig, customParameters: e.target.value })}
+                                />
+                            </div>
+
+                            {/* Footer Actions */}
+                            <div className="flex justify-end gap-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSettingsModal(false)}
+                                    className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium"
+                                >
+                                    {t('common.cancel')}
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingSettings}
+                                    className="px-5 py-2 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-semibold shadow-md disabled:opacity-50"
+                                >
+                                    {savingSettings ? 'Menyimpan & Menerapkan...' : 'Simpan & Terapkan Langsung'}
                                 </button>
                             </div>
                         </form>

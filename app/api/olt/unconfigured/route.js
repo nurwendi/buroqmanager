@@ -1,19 +1,20 @@
 import { NextResponse } from 'next/server';
-import { executeOltCommands } from '@/lib/olt-telnet';
-import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { executeOltCommands, canUserAccessGlobalOlt } from '@/lib/olt-telnet';
+import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || !['superadmin', 'admin', 'manager', 'technician', 'staff'].includes(user.role)) {
-            return unauthorizedResponse();
+        if (!user) return unauthorizedResponse();
+        if (!(await canUserAccessGlobalOlt(user))) {
+            return forbiddenResponse('Akses OLT ditolak untuk role atau tenant Anda');
         }
 
         const data = await request.json();
         const oltKey = data.olt || 'olt1';
 
         const result = await executeOltCommands(oltKey, ['show pon onu uncfg']);
-        
+
         if (!result.success) {
             return NextResponse.json({ status: 'error', message: 'Failed to connect' }, { status: 400 });
         }
@@ -39,6 +40,6 @@ export async function POST(request) {
             onus: detected
         });
     } catch (error) {
-        return NextResponse.json({ status: 'error', message: error.message }, { status: 500 });
+        return NextResponse.json({ status: 'error', message: 'Gagal memindai ONU belum terkonfigurasi' }, { status: 500 });
     }
 }

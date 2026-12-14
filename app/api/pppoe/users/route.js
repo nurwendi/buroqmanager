@@ -1,32 +1,73 @@
 import { NextResponse } from 'next/server';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache, clearSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { getConfig, resolveAuthorizedRouterId } from '@/lib/config';
 
-import { getConfig, getUserConnectionId } from '@/lib/config';
+const SECRET_CACHE_TTL_MS = 300000; // 5 minutes cache for PPPoE secrets across all PM2 workers
+const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds cache for active sessions
+const revalidatingUserRouters = new Set();
 
-// Module-level in-memory cache to prevent hammering Mikrotik on frequent reloads
-const routerCache = globalThis._routerCache || (globalThis._routerCache = new Map());
-const CACHE_TTL_MS = 300000; // 5 minutes cache for blazing fast page switching
+const ALLOWED_STAFF_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
+const CAN_SEE_PPPOE_SECRET_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
 
 export const dynamic = 'force-dynamic';
+
+async function refreshRouterUsersAndActive(conn, cached, needSecrets, needActive) {
+    const nowMs = Date.now();
+    const client = await getMikrotikClient(conn.id);
+    const queries = [
+        needSecrets
+            ? client.write('/ppp/secret/print', [
+                '.proplist=.id,name,password,profile,service,comment,disabled,remote-address,last-logged-out'
+            ])
+            : Promise.resolve(cached?.secrets || []),
+        needActive
+            ? client.write('/ppp/active/print', [
+                '.proplist=.id,name,service,caller-id,address,uptime'
+            ])
+            : Promise.resolve(cached?.active || [])
+    ];
+
+    const [routerUsers, activeConnections] = await Promise.race([
+        Promise.all(queries),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('Router Query Timeout')), 3500))
+    ]);
+
+    const existing = getSharedRouterCache(conn.id) || {};
+    const validSecrets = Array.isArray(routerUsers) && routerUsers.length > 0 ? routerUsers : (existing.secrets || routerUsers || []);
+    const validActive = Array.isArray(activeConnections) ? activeConnections : (existing.active || []);
+
+    setSharedRouterCache(conn.id, {
+        timestamp: (needSecrets && Array.isArray(routerUsers) && routerUsers.length > 0) ? nowMs : (existing.timestamp || nowMs),
+        activeTimestamp: nowMs,
+        secrets: validSecrets,
+        active: validActive
+    });
+
+    return { routerUsers: validSecrets, activeConnections: validActive };
+}
 
 export async function GET(request) {
     try {
         const { searchParams } = new URL(request.url);
-        const mode = searchParams.get('mode');
-        const page = parseInt(searchParams.get('page')) || 1;
+        const page = Math.max(1, parseInt(searchParams.get('page')) || 1);
         const limitParam = searchParams.get('limit');
-        const limit = (limitParam === 'All' || !limitParam) ? null : parseInt(limitParam);
+        const limit = (limitParam === 'All' || !limitParam) ? null : Math.max(1, parseInt(limitParam) || 50);
         const search = (searchParams.get('search') || '').toLowerCase();
         const status = searchParams.get('status') || 'all';
+        const forceRefresh = searchParams.get('refresh') === 'true';
 
         const user = await getUserFromRequest(request);
-        const config = await getConfig();
-
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+        if (!ALLOWED_STAFF_ROLES.includes(user.role)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
+        const config = await getConfig();
+        const canSeeSecret = CAN_SEE_PPPOE_SECRET_ROLES.includes(user.role);
 
         let connections = config.connections || [];
 
@@ -38,7 +79,7 @@ export async function GET(request) {
                 connections = [];
             }
         }
-        
+
         let allUsers = [];
 
         const ownerIds = [...new Set(connections.map(c => c.ownerId).filter(id => id))];
@@ -52,62 +93,119 @@ export async function GET(request) {
             ownerMap[o.id] = o.username || o.fullName || 'Unknown';
         });
 
+        const hostPortPromises = new Map();
+
+        const fetchRouterData = (conn) => {
+            const hpKey = `${conn.host}:${conn.port || 8728}`;
+            if (!forceRefresh && hostPortPromises.has(hpKey)) {
+                return hostPortPromises.get(hpKey);
+            }
+
+            const p = (async () => {
+                const nowMs = Date.now();
+                const cached = !forceRefresh ? getSharedRouterCache(conn.id) : null;
+                const routerUsers = cached?.secrets;
+                const activeConnections = cached?.active;
+
+                const needSecrets = !Array.isArray(routerUsers) || routerUsers.length === 0 || (nowMs - (cached?.timestamp || 0) > SECRET_CACHE_TTL_MS);
+                const needActive = !Array.isArray(activeConnections) || (nowMs - (cached?.activeTimestamp || cached?.timestamp || 0) > ACTIVE_CACHE_TTL_MS);
+
+                if (!forceRefresh && Array.isArray(routerUsers) && routerUsers.length > 0 && Array.isArray(activeConnections)) {
+                    if ((needSecrets || needActive) && !revalidatingUserRouters.has(hpKey)) {
+                        revalidatingUserRouters.add(hpKey);
+                        refreshRouterUsersAndActive(conn, cached, needSecrets, needActive)
+                            .catch(() => {})
+                            .finally(() => revalidatingUserRouters.delete(hpKey));
+                    }
+                    return { routerUsers, activeConnections };
+                }
+
+                return await refreshRouterUsersAndActive(conn, cached, true, true);
+            })();
+
+            hostPortPromises.set(hpKey, p);
+            return p;
+        };
+
         const promises = connections.map(async (conn) => {
             try {
-                let routerUsers, activeConnections;
-                const cacheKey = conn.id;
-                const cachedData = routerCache.get(cacheKey);
-
-                if (cachedData && Date.now() - cachedData.timestamp < CACHE_TTL_MS) {
-                    routerUsers = cachedData.secrets;
-                    activeConnections = cachedData.active;
-                } else {
-                    const client = await getMikrotikClient(conn.id);
-                    [routerUsers, activeConnections] = await Promise.all([
-                        client.write('/ppp/secret/print'),
-                        client.write('/ppp/active/print')
-                    ]);
-                    
-                    routerCache.set(cacheKey, {
-                        timestamp: Date.now(),
-                        secrets: routerUsers,
-                        active: activeConnections
-                    });
-                }
+                const { routerUsers, activeConnections } = await fetchRouterData(conn);
 
                 const activeMap = {};
                 if (Array.isArray(activeConnections)) {
-                    activeConnections.forEach(a => {
-                        activeMap[a.name] = a;
-                    });
+                    for (let i = 0; i < activeConnections.length; i++) {
+                        const a = activeConnections[i];
+                        if (a.name) activeMap[a.name] = a;
+                    }
                 }
 
-                return routerUsers.map(u => ({
-                    ...u,
-                    _sourceRouterId: conn.id,
-                    _sourceRouterName: conn.name || conn.host,
-                    _ownerId: conn.ownerId,
-                    _ownerName: ownerMap[conn.ownerId] || conn.ownerId || '-',
-                    id: `${conn.id}_${u['.id']}`,
-                    _rawUsername: u.name,
-                    _active: !!activeMap[u.name],
-                    _activeData: activeMap[u.name] || null
-                }));
+                return routerUsers.map(u => {
+                    const act = activeMap[u.name];
+                    return {
+                        '.id': u['.id'],
+                        name: u.name,
+                        password: canSeeSecret ? u.password : (u.password ? '******' : ''),
+                        profile: u.profile,
+                        service: u.service,
+                        comment: u.comment,
+                        disabled: u.disabled,
+                        'remote-address': u['remote-address'],
+                        'last-logged-out': u['last-logged-out'],
+                        _sourceRouterId: conn.id,
+                        _sourceRouterName: conn.name || conn.host,
+                        _ownerId: conn.ownerId,
+                        _ownerName: ownerMap[conn.ownerId] || conn.ownerId || '-',
+                        id: `${conn.id}_${u['.id']}`,
+                        _rawUsername: u.name,
+                        _active: !!act,
+                        _activeData: act ? {
+                            '.id': act['.id'],
+                            name: act.name,
+                            address: act.address,
+                            uptime: act.uptime,
+                            'caller-id': act['caller-id'],
+                            service: act.service
+                        } : null
+                    };
+                });
             } catch (err) {
-                console.error(`Failed to fetch users from router ${conn.name || conn.id}:`, err);
+                console.error(`Failed to fetch users from router ${conn.name || conn.id}:`, err.message);
+                const stale = getSharedRouterCache(conn.id);
+                if (stale?.secrets) {
+                    const activeMap = {};
+                    (stale.active || []).forEach(a => { if (a.name) activeMap[a.name] = a; });
+                    return stale.secrets.map(u => ({
+                        '.id': u['.id'],
+                        name: u.name,
+                        password: canSeeSecret ? u.password : (u.password ? '******' : ''),
+                        profile: u.profile,
+                        service: u.service,
+                        comment: u.comment,
+                        disabled: u.disabled,
+                        _sourceRouterId: conn.id,
+                        _sourceRouterName: conn.name || conn.host,
+                        _ownerId: conn.ownerId,
+                        _ownerName: ownerMap[conn.ownerId] || conn.ownerId || '-',
+                        id: `${conn.id}_${u['.id']}`,
+                        _rawUsername: u.name,
+                        _active: !!activeMap[u.name],
+                        _activeData: activeMap[u.name] || null
+                    }));
+                }
+
                 return [{
                     '.id': `error_${conn.id}`,
-                    name: `⚠️ GAGAL KONEKSI: ${conn.name || conn.host}`,
+                    name: `⚠️ GAGAL KONEKSI: ${conn.name || conn.id}`,
                     service: 'any',
                     profile: 'error',
-                    comment: err.message || 'Router Offline / API Error',
+                    comment: 'Router Offline / API Error',
                     disabled: "true",
                     _sourceRouterId: conn.id,
-                    _sourceRouterName: conn.name || conn.host,
+                    _sourceRouterName: conn.name || conn.id,
                     _ownerId: conn.ownerId,
                     _ownerName: ownerMap[conn.ownerId] || conn.ownerId || '-',
                     id: `${conn.id}_error`,
-                    _rawUsername: `⚠️ GAGAL KONEKSI: ${conn.name || conn.host}`,
+                    _rawUsername: `⚠️ GAGAL KONEKSI: ${conn.name || conn.id}`,
                     _active: false,
                     _activeData: null,
                     _isError: true
@@ -116,9 +214,11 @@ export async function GET(request) {
         });
 
         const results = await Promise.all(promises);
-        results.forEach(users => {
-            allUsers = [...allUsers, ...users];
-        });
+        for (const users of results) {
+            for (let i = 0; i < users.length; i++) {
+                allUsers.push(users[i]);
+            }
+        }
 
         if (user.role !== 'superadmin' && user.role !== 'admin' && user.role !== 'manager') {
             try {
@@ -136,17 +236,18 @@ export async function GET(request) {
                             filterWhere
                         ]
                     };
+                } else {
+                    allUsers = [];
+                    filterWhere = null;
                 }
 
-                if (Object.keys(filterWhere).length > 0 || (filterWhere.AND && filterWhere.AND.length > 0)) {
+                if (filterWhere) {
                     const customers = await db.customer.findMany({
                         where: filterWhere,
                         select: { username: true }
                     });
                     customers.forEach(c => allowedUsernames.add(c.username));
-                    allUsers = allUsers.filter(u => allowedUsernames.has(u.name) || u._isError);
-                } else {
-                    allUsers = [];
+                    allUsers = allUsers.filter(u => allowedUsernames.has(u.name));
                 }
             } catch (e) {
                 console.error('Error filtering users:', e);
@@ -154,42 +255,36 @@ export async function GET(request) {
             }
         }
 
-        // Apply Search Filter
         if (search) {
-            allUsers = allUsers.filter(u => 
-                (u.name && u.name.toLowerCase().includes(search)) || 
+            allUsers = allUsers.filter(u =>
+                (u.name && u.name.toLowerCase().includes(search)) ||
                 (u.comment && u.comment.toLowerCase().includes(search))
             );
         }
 
-        // Apply Status Filter
         if (status === 'online') {
             allUsers = allUsers.filter(u => u._active);
         } else if (status === 'offline') {
             allUsers = allUsers.filter(u => !u._active && !u._isError);
         } else if (status === 'isolir') {
-            // Usually isolated means profile contains isolir, check comment or profile
-            allUsers = allUsers.filter(u => 
+            allUsers = allUsers.filter(u =>
                 (u.profile && u.profile.toLowerCase().includes('isolir')) ||
                 (u.comment && u.comment.toLowerCase().includes('isolir'))
             );
         }
 
         const totalUsers = allUsers.length;
-        
-        // Apply Pagination
+
         let paginatedUsers = allUsers;
         if (limit) {
             const startIndex = (page - 1) * limit;
             paginatedUsers = allUsers.slice(startIndex, startIndex + limit);
         }
 
-        // Attach Usage Data ONLY to the paginated slice
         const { getAllMonthlyUsage } = await import('@/lib/usage-tracker');
         const allUsageData = await getAllMonthlyUsage();
         const currentMonth = new Date().toISOString().slice(0, 7);
 
-        // Only build a lowercase fallback map if a direct match is missing
         let usageMapLowerCase = null;
         const getLowerCaseUsage = (lowerName) => {
             if (!usageMapLowerCase) {
@@ -223,13 +318,19 @@ export async function GET(request) {
             totalPages: limit ? Math.ceil(totalUsers / limit) : 1
         });
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Failed to load PPPoE users' }, { status: 500 });
     }
 }
 
-
 export async function POST(request) {
     try {
+        const user = await getUserFromRequest(request);
+        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+        if (!ALLOWED_STAFF_ROLES.includes(user.role)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         const body = await request.json();
         const { name, password, profile, service = "pppoe", routerIds, comment, coordinates, technicianId, agentId } = body;
 
@@ -237,30 +338,16 @@ export async function POST(request) {
             return NextResponse.json({ error: "Name and password are required" }, { status: 400 });
         }
 
-        // Check user role
-        const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        let userRole = 'admin';
-        let userId = '';
-        let prefix = '';
+        const userRole = user.role;
+        const userId = user.id || '';
+        const prefix = user.prefix || '';
 
-        if (user) {
-            userRole = user.role;
-            userId = user.id;
-            prefix = user.prefix || '';
-        }
-
-        // Apply prefix if user is partner and prefix exists
         let finalUsername = name;
         if (userRole === 'partner' && prefix) {
             finalUsername = `${prefix}${name}`;
         }
 
-        // If staff, partner, or agent, save as pending registration in DB
-        // 'staff' role specifically requested to have approval.
-        // 'agent' and 'partner' usually imply self-service which might also need approval?
-        // Original code had 'partner'. We'll include 'staff'.
-        if (userRole === 'partner' || userRole === 'staff' || userRole === 'agent') {
+        if (['partner', 'staff', 'agent', 'technician'].includes(userRole)) {
             const existingReg = await db.registration.findFirst({
                 where: {
                     username: finalUsername,
@@ -271,10 +358,6 @@ export async function POST(request) {
             if (existingReg) {
                 return NextResponse.json({ error: "User already exists or is pending" }, { status: 400 });
             }
-
-            // Auto-generate customer number logic is complex in DB without sequence.
-            // Simplified: don't generate here, let approve process handle it or generate generic.
-            // Actually, we don't need customer number for pending registration record itself usually.
 
             await db.registration.create({
                 data: {
@@ -290,23 +373,24 @@ export async function POST(request) {
                     service: service,
                     comment: comment,
                     coordinates: coordinates,
-                    technicianId: technicianId,
+                    technicianId: technicianId || (userRole === 'technician' ? userId : null),
                     routerIds: JSON.stringify(routerIds),
-                    ownerId: user.ownerId // Assign to owner
+                    ownerId: user.ownerId
                 }
             });
 
-            // Send Notification to Admin/Owner
             try {
                 const { sendNotification } = await import('@/lib/notifications-db');
-                const ownerId = user.role === 'admin' ? user.id : user.ownerId;
-                await sendNotification({
-                    title: 'Pendaftaran Baru',
-                    message: `Pelanggan ${body.customerName || finalUsername} telah didaftarkan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
-                    type: 'alert',
-                    ownerId: ownerId,
-                    recipients: [{ userId: ownerId }] // Notify the Admin
-                });
+                const ownerId = user.ownerId;
+                if (ownerId) {
+                    await sendNotification({
+                        title: 'Pendaftaran Baru',
+                        message: `Pelanggan ${body.customerName || finalUsername} telah didaftarkan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
+                        type: 'alert',
+                        ownerId: ownerId,
+                        recipients: [{ userId: ownerId }]
+                    });
+                }
             } catch (notifError) {
                 console.error('Failed to send registration notification:', notifError);
             }
@@ -317,43 +401,38 @@ export async function POST(request) {
             });
         }
 
-        // If admin/technician, proceed with Mikrotik creation
-        // If admin/technician, proceed with Mikrotik creation
-
-        // Smart Fallback for Router Selection
-        let targetRouterIds = [];
-        if (routerIds && Array.isArray(routerIds) && routerIds.length > 0) {
-            targetRouterIds = routerIds;
-        } else {
-            // No router specified, try to find a default
-            const config = await getConfig();
-
-            if (userRole === 'superadmin') {
-                // For superadmin, default to Active Connection, or First Connection
-                if (config.activeConnectionId) {
-                    targetRouterIds = [config.activeConnectionId];
-                } else if (config.connections?.length > 0) {
-                    targetRouterIds = [config.connections[0].id];
-                }
-            } else if (user.ownerId) {
-                // For tenants, find their router
-                const ownerConn = config.connections?.find(c => c.ownerId === user.ownerId);
-                if (ownerConn) {
-                    targetRouterIds = [ownerConn.id];
-                }
-            } else {
-                // For tenants who are their own owners (e.g. admin role where id=ownerId conceptually but maybe stored differently)
-                // If the user IS the owner (e.g. unrelated admin), try to find connection by their ID?
-                // Usually config.connections has ownerId.
-                const myConn = config.connections?.find(c => c.ownerId === user.id);
-                if (myConn) {
-                    targetRouterIds = [myConn.id];
-                }
-            }
+        // Hanya superadmin, admin, manager, editor yang dapat langsung membuat akun di MikroTik
+        if (!['superadmin', 'admin', 'manager', 'editor'].includes(userRole)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        // If still no router, fallback to [null] which might fail but maintains old behavior or try one last ditch
-        if (targetRouterIds.length === 0) targetRouterIds = [null];
+        const config = await getConfig();
+        let targetRouterIds = [];
+
+        try {
+            if (routerIds && Array.isArray(routerIds) && routerIds.length > 0) {
+                for (const rId of routerIds) {
+                    const authorizedId = resolveAuthorizedRouterId(user, rId, config);
+                    if (authorizedId) targetRouterIds.push(authorizedId);
+                }
+            } else {
+                const defaultRouterId = resolveAuthorizedRouterId(user, null, config);
+                if (defaultRouterId) targetRouterIds.push(defaultRouterId);
+            }
+        } catch (authErr) {
+            if (authErr.message === 'FORBIDDEN_ROUTER') {
+                return NextResponse.json({ error: "Forbidden: Anda tidak memiliki akses ke router tersebut" }, { status: 403 });
+            }
+            throw authErr;
+        }
+
+        if (targetRouterIds.length === 0) {
+            if (userRole === 'superadmin') {
+                targetRouterIds = [null];
+            } else {
+                return NextResponse.json({ error: "Router belum dikonfigurasi untuk akun Anda" }, { status: 400 });
+            }
+        }
 
         const results = [];
         const errors = [];
@@ -382,7 +461,7 @@ export async function POST(request) {
                 }
             } catch (err) {
                 console.error(`Failed to add user to router ${routerId}:`, err);
-                errors.push({ routerId, error: err.message });
+                errors.push({ routerId, error: 'Gagal menambahkan ke router' });
             }
         }
 
@@ -390,7 +469,7 @@ export async function POST(request) {
             return NextResponse.json({ error: "Failed to add user to any router", details: errors }, { status: 500 });
         }
 
-        routerCache.clear();
+        clearSharedRouterCache();
 
         return NextResponse.json({
             success: true,
@@ -398,8 +477,6 @@ export async function POST(request) {
             errors: errors.length > 0 ? errors : undefined
         });
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memproses penambahan user PPPoE' }, { status: 500 });
     }
 }
-
-

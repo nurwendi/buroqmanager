@@ -39,7 +39,9 @@ export async function POST(request) {
 
         // Admin can only blast/send to their own organization
         // Superadmin can blast everything (ownerId null) or specify ownerId
-        const ownerId = user.role === 'superadmin' ? (body.ownerId || null) : user.id;
+        const ownerId = user.role === 'superadmin'
+            ? (body.ownerId || null)
+            : (user.role === 'admin' ? user.id : user.ownerId);
 
         let notification;
 

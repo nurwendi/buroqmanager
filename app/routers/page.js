@@ -34,13 +34,15 @@ export default function SettingsPage() {
     const [showConfigModal, setShowConfigModal] = useState(false);
     const [config, setConfig] = useState({
         poolName: 'DROPPOOL',
-        poolRange: '10.100.1.2-10.100.254',
+        poolRange: '10.100.1.2-10.100.1.254',
         gatewayIp: '10.100.1.1',
         networkCidr: '10.100.1.0/24',
-        billingIp: '192.168.1.100',
-        appPort: '80'
+        billingIp: '103.150.33.243',
+        appPort: '1500'
     });
     const [savingConfig, setSavingConfig] = useState(false);
+    const [applyingIsolir, setApplyingIsolir] = useState(false);
+    const [targetIsolirRouterId, setTargetIsolirRouterId] = useState('active');
     const [syncing, setSyncing] = useState(false);
     const [copied, setCopied] = useState(false);
 
@@ -286,17 +288,18 @@ export default function SettingsPage() {
             if (res.ok) {
                 const data = await res.json();
                 if (data.isolir && data.isolir.billingIp && data.isolir.billingIp !== '192.168.1.100') {
-                    setConfig(prev => ({ ...prev, ...data.isolir }));
-                } else {
-                    // Auto-detect if no saved config or if saved config is default
-                    const detectedIp = window.location.hostname;
-                    const detectedPort = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
-
                     setConfig(prev => ({
                         ...prev,
-                        ...(data.isolir || {}), // Keep other saved settings if any
-                        billingIp: detectedIp,
-                        appPort: detectedPort
+                        ...data.isolir,
+                        poolRange: data.isolir.poolRange === '10.100.1.2-10.100.254' ? '10.100.1.2-10.100.1.254' : (data.isolir.poolRange || prev.poolRange)
+                    }));
+                } else {
+                    setConfig(prev => ({
+                        ...prev,
+                        ...(data.isolir || {}),
+                        poolRange: data.isolir?.poolRange === '10.100.1.2-10.100.254' ? '10.100.1.2-10.100.1.254' : (data.isolir?.poolRange || prev.poolRange),
+                        billingIp: '103.150.33.243',
+                        appPort: '1500'
                     }));
                 }
             }
@@ -336,14 +339,43 @@ export default function SettingsPage() {
         }
     };
 
+    const handleApplyIsolirToRouter = async () => {
+        setApplyingIsolir(true);
+        try {
+            const payload = {
+                ...config,
+                isolirPort: config.appPort || '1500',
+                applyAll: targetIsolirRouterId === 'all',
+                routerId: (targetIsolirRouterId !== 'active' && targetIsolirRouterId !== 'all') ? targetIsolirRouterId : settings.activeConnectionId
+            };
+            const res = await fetch('/api/routers/apply-isolir', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                setMessage({ type: 'success', text: data.message });
+            } else {
+                setMessage({ type: 'error', text: data.error || data.message || 'Gagal menerapkan konfigurasi isolir ke router' });
+            }
+        } catch (err) {
+            setMessage({ type: 'error', text: 'Gagal menghubungi server untuk menerapkan script isolir' });
+        } finally {
+            setApplyingIsolir(false);
+        }
+    };
+
     const generateScript = () => {
-        return `/ip pool add name="${config.poolName}" ranges=${config.poolRange}
-/ppp profile add name="DROP" local-address=${config.gatewayIp} remote-address="${config.poolName}" dns-server=8.8.8.8,8.8.4.4 on-up="Buroq Autoisolir"
+        const port = config.appPort || '1500';
+        return `/ip pool add name="${config.poolName}" ranges=${config.poolRange} comment="Buroq Autoisolir Pool"
+/ppp profile add name="DROP" local-address=${config.gatewayIp} remote-address="${config.poolName}" dns-server=8.8.8.8,8.8.4.4 comment="Buroq Autoisolir Profile"
 
 # Firewall Rules
 /ip firewall filter add chain=forward protocol=udp dst-port=53 src-address=${config.networkCidr} action=accept comment="Buroq Autoisolir - Allow DNS ID-${config.poolName}" place-before=0
+/ip firewall filter add chain=forward protocol=tcp dst-port=53 src-address=${config.networkCidr} action=accept comment="Buroq Autoisolir - Allow DNS TCP ID-${config.poolName}"
 /ip firewall filter add chain=forward src-address=${config.networkCidr} dst-address=${config.billingIp} action=accept comment="Buroq Autoisolir - Allow to Billing"
-/ip firewall nat add chain=dstnat protocol=tcp dst-port=80 src-address=${config.networkCidr} action=dst-nat to-addresses=${config.billingIp} to-ports=1500 comment="Buroq Autoisolir - Redirect HTTP to Isolir (Port 1500)"
+/ip firewall nat add chain=dstnat protocol=tcp dst-port=80 src-address=${config.networkCidr} action=dst-nat to-addresses=${config.billingIp} to-ports=${port} comment="Buroq Autoisolir - Redirect HTTP to Isolir (Port ${port})"
 /ip firewall filter add chain=forward protocol=tcp dst-port=443 src-address=${config.networkCidr} action=reject reject-with=icmp-network-unreachable comment="Buroq Autoisolir - Reject HTTPS Isolir"
 /ip firewall filter add chain=forward src-address=${config.networkCidr} action=drop comment="Buroq Autoisolir - Drop All Other Traffic Isolir"`;
     };
@@ -809,21 +841,45 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex justify-end gap-3">
-                                <button
-                                    onClick={() => setShowConfigModal(false)}
-                                    className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-                                >
-                                    {t('common.close')}
-                                </button>
-                                <button
-                                    onClick={handleSaveConfig}
-                                    disabled={savingConfig}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
-                                >
-                                    <Save size={18} />
-                                    {savingConfig ? t('routers.saving') : t('routers.saveConfiguration')}
-                                </button>
+                            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                                <div className="flex items-center gap-2 w-full sm:w-auto">
+                                    <select
+                                        value={targetIsolirRouterId}
+                                        onChange={(e) => setTargetIsolirRouterId(e.target.value)}
+                                        className="px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700 text-gray-800 dark:text-gray-200"
+                                    >
+                                        <option value="active">Router Aktif Saat Ini</option>
+                                        <option value="all">Semua Router Terhubung ({settings.connections.length})</option>
+                                        {settings.connections.map(c => (
+                                            <option key={c.id} value={c.id}>{c.name} ({c.host})</option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        type="button"
+                                        onClick={handleApplyIsolirToRouter}
+                                        disabled={applyingIsolir}
+                                        className="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 flex items-center gap-2 disabled:opacity-50 shrink-0"
+                                    >
+                                        {applyingIsolir ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
+                                        {applyingIsolir ? 'Menerapkan...' : 'Terapkan ke MikroTik'}
+                                    </button>
+                                </div>
+                                <div className="flex justify-end gap-3 w-full sm:w-auto">
+                                    <button
+                                        onClick={() => setShowConfigModal(false)}
+                                        className="px-4 py-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                                    >
+                                        {t('common.close')}
+                                    </button>
+                                    <button
+                                        onClick={handleSaveConfig}
+                                        disabled={savingConfig}
+                                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+                                    >
+                                        <Save size={18} />
+                                        {savingConfig ? t('routers.saving') : t('routers.saveConfiguration')}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

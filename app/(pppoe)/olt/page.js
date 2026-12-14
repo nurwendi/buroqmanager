@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { Shield, Copy, Settings, Terminal, Info, Loader2, Search, Wifi, Zap, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function OltScriptPage() {
+    const { t } = useLanguage();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedUserComment, setSelectedUserComment] = useState('');
@@ -211,7 +213,7 @@ write`;
 
     const handleCopy = () => {
         navigator.clipboard.writeText(generatedOltScript);
-        toast.success('Script berhasil dicopy!');
+        toast.success(t('routers.copied'));
     };
 
     const handleUpdateComment = async () => {
@@ -257,10 +259,10 @@ write`;
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
                         <Terminal className="text-blue-500" size={32} />
-                        Manajemen OLT ZTE
+                        {t('olt.title')}
                     </h1>
                     <p className="text-gray-500 dark:text-gray-400 mt-2">
-                        Konfigurasi otomatis OLT ZTE via Telnet langsung dari dashboard.
+                        {t('olt.description')}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -270,7 +272,7 @@ write`;
                         className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-70"
                     >
                         {scanning ? <Loader2 size={18} className="animate-spin" /> : <Wifi size={18} />}
-                        Scan Unconfigured ONU
+                        {t('olt.scanBtn')}
                     </button>
                 </div>
             </motion.div>
@@ -282,7 +284,7 @@ write`;
                     className="mb-6 bg-white dark:bg-gray-800 p-4 rounded-xl border border-indigo-200 dark:border-indigo-900 shadow-sm"
                 >
                     <h3 className="font-semibold text-lg mb-3 flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
-                        <Zap size={18} /> ONU Ditemukan ({unconfiguredOnus.length})
+                        <Zap size={18} /> {t('olt.foundOnus')} ({unconfiguredOnus.length})
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                         {unconfiguredOnus.map((onu, idx) => (
@@ -295,7 +297,7 @@ write`;
                                     onClick={() => handleSelectUnconfigured(onu)}
                                     className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded transition-colors"
                                 >
-                                    Pilih
+                                    {t('olt.select')}
                                 </button>
                             </div>
                         ))}
@@ -311,13 +313,13 @@ write`;
                 >
                     <h2 className="text-xl font-semibold flex items-center gap-2 text-gray-800 dark:text-white">
                         <Settings size={20} className="text-blue-500" />
-                        Parameter Konfigurasi
+                        {t('olt.configParams')}
                     </h2>
                     
                     <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="relative">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username PPPoE (Cari)</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.pppoeUserSearch')}</label>
                                 <div className="relative">
                                     <input
                                         type="text"
@@ -332,7 +334,7 @@ write`;
                                         }}
                                         onFocus={() => setShowDropdown(true)}
                                         onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                                        placeholder={loading ? "Memuat pelanggan..." : "Ketik untuk mencari..."}
+                                        placeholder={loading ? t('olt.loadingUsers') : t('olt.typeToSearch')}
                                         className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all pr-10"
                                         disabled={loading}
                                     />
@@ -368,7 +370,7 @@ write`;
                                 )}
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password PPPoE</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.pppoePass')}</label>
                                 <input type="text" value={oltData.password} onChange={(e) => setOltData({...oltData, password: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="pass123" />
                             </div>
                         </div>
@@ -377,38 +379,38 @@ write`;
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No Interface (cth: 2)</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.interfaceNo')}</label>
                                 <input type="text" value={oltData.noInterface} onChange={(e) => setOltData({...oltData, noInterface: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="2" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No ONU</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.onuNo')}</label>
                                 <input type="text" value={oltData.noOnu} onChange={(e) => setOltData({...oltData, noOnu: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="1" />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">SN (Serial Number)</label>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.serialNumber')}</label>
                             <input type="text" value={oltData.sn} onChange={(e) => setOltData({...oltData, sn: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="ZTEG..." />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">VLAN ID</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.vlanId')}</label>
                                 <input type="text" value={oltData.vlan} onChange={(e) => setOltData({...oltData, vlan: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="143" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">VLAN Profile</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.vlanProfile')}</label>
                                 <input type="text" value={oltData.vlanProfile} onChange={(e) => setOltData({...oltData, vlanProfile: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="netmedia143" />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">TCONT</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.tcont')}</label>
                                 <input type="text" value={oltData.tcon} onChange={(e) => setOltData({...oltData, tcon: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="3" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Profile OLT</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('olt.oltProfile')}</label>
                                 <input type="text" value={oltData.oltProfile} onChange={(e) => setOltData({...oltData, oltProfile: e.target.value})} className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white transition-all" placeholder="10M" />
                             </div>
                         </div>
@@ -420,7 +422,7 @@ write`;
                                 className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 shadow-md"
                             >
                                 {executingCommand ? <Loader2 size={18} className="animate-spin" /> : <Terminal size={18} />}
-                                Konfigurasi ke Mesin OLT
+                                {t('olt.executeBtn')}
                             </button>
                         </div>
 
@@ -429,7 +431,7 @@ write`;
                                 onClick={handleEnableRemote}
                                 className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
                             >
-                                <Globe size={18} /> Enable Remote Web
+                                <Globe size={18} /> {t('olt.enableRemoteBtn')}
                             </button>
                              <button
                                 onClick={handleUpdateComment}
@@ -437,7 +439,7 @@ write`;
                                 className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
                             >
                                 {updatingComment ? <Loader2 size={18} className="animate-spin" /> : <Settings size={18} />}
-                                Simpan Komentar Mikrotik
+                                {t('olt.saveCommentBtn')}
                             </button>
                         </div>
                     </div>
@@ -455,13 +457,13 @@ write`;
                                 <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
                                 <div className="w-3 h-3 rounded-full bg-green-500"></div>
                             </div>
-                            <span className="text-gray-400 text-sm ml-2 font-mono">Result Script</span>
+                            <span className="text-gray-400 text-sm ml-2 font-mono">{t('olt.resultScript')}</span>
                         </div>
                         <button 
                             onClick={handleCopy}
                             className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-md font-medium transition-colors"
                         >
-                            <Copy size={14} /> Copy
+                            <Copy size={14} /> {t('olt.copy')}
                         </button>
                     </div>
                     <div className="p-4 flex-1 overflow-auto">

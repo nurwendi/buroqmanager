@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/auth';
 import { signToken } from '@/lib/security';
+import { isValidActivationCode, isUnactivatedPassword, isLegacyDefaultPasswordAllowed, LEGACY_DEFAULT_PASSWORD } from '@/lib/activation-code';
 
-const ipCache = new Map();
+const ipCache = globalThis.__loginRateCache || (globalThis.__loginRateCache = new Map());
 
-// Helper to get client IP address
 function getClientIp(request) {
+    const xRealIp = request.headers.get('x-real-ip');
+    if (xRealIp) return xRealIp.trim();
     const xForwardedFor = request.headers.get('x-forwarded-for');
     if (xForwardedFor) {
         return xForwardedFor.split(',')[0].trim();
@@ -13,40 +15,59 @@ function getClientIp(request) {
     return '127.0.0.1';
 }
 
-// Cleanup interval to avoid memory leaks
-if (typeof global !== 'undefined' && !global._ipCacheCleanupSet) {
-    global._ipCacheCleanupSet = true;
+function maskIdentityNumber(val) {
+    if (!val || val.length <= 6) return '';
+    return val.slice(0, 4) + '*'.repeat(Math.max(0, val.length - 6)) + val.slice(-2);
+}
+
+if (typeof globalThis !== 'undefined' && !globalThis._ipCacheCleanupSet) {
+    globalThis._ipCacheCleanupSet = true;
     setInterval(() => {
         const now = Date.now();
-        for (const [ip, data] of ipCache.entries()) {
+        for (const [key, data] of ipCache.entries()) {
             if (now > data.resetTime) {
-                ipCache.delete(ip);
+                ipCache.delete(key);
             }
         }
-    }, 10 * 60 * 1000); // Cleanup every 10 minutes
+    }, 10 * 60 * 1000);
 }
 
 export async function POST(request) {
     const ip = getClientIp(request);
     const now = Date.now();
     const maxAttempts = 5;
+    const maxGlobalIpAttempts = 25;
     const windowMs = 15 * 60 * 1000; // 15 minutes lock
 
     try {
         const body = await request.json();
         const { username, password } = body;
 
-        // Use IP + Username combination so that 1 IP used by many people doesn't get fully blocked
-        const rateLimitKey = `${ip}_${username}`;
-        let rateLimitData = ipCache.get(rateLimitKey) || { attempts: 0, resetTime: now + windowMs };
-
-        // Reset attempts if the block window has expired
-        if (now > rateLimitData.resetTime) {
-            rateLimitData.attempts = 0;
-            rateLimitData.resetTime = now + windowMs;
+        const trimmedUsername = String(username || '').trim();
+        if (!trimmedUsername || typeof password !== 'string' || !password) {
+            return NextResponse.json({ error: 'Username dan password wajib diisi.' }, { status: 400 });
         }
 
-        // Check if this specific IP+Username combo is currently rate limited
+        // 1. Limiter global per-IP (menahan username spraying)
+        const globalIpKey = `ip_global_${ip}`;
+        let globalIpLimit = ipCache.get(globalIpKey) || { attempts: 0, resetTime: now + windowMs };
+        if (now > globalIpLimit.resetTime) {
+            globalIpLimit = { attempts: 0, resetTime: now + windowMs };
+        }
+        if (globalIpLimit.attempts >= maxGlobalIpAttempts) {
+            const minutesLeft = Math.ceil((globalIpLimit.resetTime - now) / 60000);
+            return NextResponse.json({
+                error: `Terlalu banyak percobaan login gagal dari jaringan ini. Coba lagi dalam ${minutesLeft} menit.`
+            }, { status: 429 });
+        }
+
+        // 2. Limiter per IP + Username
+        const normalizedUserKey = trimmedUsername.toLowerCase().slice(0, 100);
+        const rateLimitKey = `${ip}_${normalizedUserKey}`;
+        let rateLimitData = ipCache.get(rateLimitKey) || { attempts: 0, resetTime: now + windowMs };
+        if (now > rateLimitData.resetTime) {
+            rateLimitData = { attempts: 0, resetTime: now + windowMs };
+        }
         if (rateLimitData.attempts >= maxAttempts) {
             const minutesLeft = Math.ceil((rateLimitData.resetTime - now) / 60000);
             return NextResponse.json({
@@ -54,15 +75,27 @@ export async function POST(request) {
             }, { status: 429 });
         }
 
-        const trimmedUsername = (username || '').trim();
+        // 3. Limiter per-username lintas IP
+        const userKey = `user_${normalizedUserKey}`;
+        const maxUserAttempts = 20;
+        let userLimit = ipCache.get(userKey) || { attempts: 0, resetTime: now + windowMs };
+        if (now > userLimit.resetTime) {
+            userLimit = { attempts: 0, resetTime: now + windowMs };
+        }
+        if (userLimit.attempts >= maxUserAttempts) {
+            return NextResponse.json({
+                error: 'Terlalu banyak percobaan gagal untuk akun ini. Silakan coba lagi nanti.'
+            }, { status: 429 });
+        }
+
         let user = await verifyPassword(trimmedUsername, password);
 
-        // If local system user not found, check Customer by Customer ID or Email
+        // Jika bukan akun sistem, periksa akun Pelanggan di database (tanpa memindai live MikroTik dari endpoint publik)
         if (!user && trimmedUsername) {
             const db = (await import('@/lib/db')).default;
             const bcrypt = (await import('bcryptjs')).default;
 
-            let customer = await db.customer.findFirst({
+            const customer = await db.customer.findFirst({
                 where: {
                     OR: [
                         { customerId: { equals: trimmedUsername, mode: 'insensitive' } },
@@ -74,59 +107,6 @@ export async function POST(request) {
                     ]
                 }
             });
-
-            // If not found in DB, check directly in Mikrotik routers (on-demand sync for virtual customer)
-            if (!customer) {
-                try {
-                    const { getConfig } = await import('@/lib/config');
-                    const { getMikrotikClient } = await import('@/lib/mikrotik');
-                    const config = await getConfig();
-                    const connections = config.connections || [];
-                    const connIds = connections.length > 0 ? connections.map(c => c.id) : [undefined];
-
-                    let matchedSecret = null;
-                    let matchedOwnerId = null;
-
-                    for (const connId of connIds) {
-                        try {
-                            const client = await getMikrotikClient(connId);
-                            const secrets = await client.write('/ppp/secret/print', [
-                                '?name=' + trimmedUsername
-                            ]);
-                            if (secrets && secrets.length > 0) {
-                                matchedSecret = secrets[0];
-                                const connObj = connections.find(c => c.id === connId);
-                                matchedOwnerId = connObj?.ownerId || null;
-                                break;
-                            }
-                        } catch (err) {
-                            // continue checking next router
-                        }
-                    }
-
-                    if (matchedSecret) {
-                        const { generateCustomerId } = await import('@/lib/customer-utils');
-                        const defaultOwner = matchedOwnerId || (await db.user.findFirst({ where: { role: 'admin' } }))?.id || null;
-                        const newCustomerId = await generateCustomerId(defaultOwner, db);
-                        const defaultHash = await bcrypt.hash('buroq', 10);
-
-                        customer = await db.customer.create({
-                            data: {
-                                customerId: newCustomerId,
-                                username: matchedSecret.name,
-                                name: '',
-                                phone: '',
-                                address: '',
-                                comment: matchedSecret.comment || '',
-                                password: defaultHash,
-                                ownerId: defaultOwner
-                            }
-                        });
-                    }
-                } catch (mtErr) {
-                    console.error('[Login] On-demand Mikrotik customer lookup error:', mtErr.message);
-                }
-            }
 
             if (customer) {
                 let authenticated = false;
@@ -141,38 +121,28 @@ export async function POST(request) {
                     customer.address === '-' ||
                     (!customer.agentId && !customer.technicianId);
 
-                // Check password
-                if (password === 'buroq') {
-                    // Password 'buroq' is ALWAYS valid jika:
-                    // 1. Password di DB belum diset / kosong / null
-                    // 2. Atau identitas belum lengkap (butuh aktivasi)
-                    // 3. Atau password di DB memang diset ke 'buroq' (baik hash maupun plain)
-                    // 4. Atau pelanggan belum pernah mengganti password mandiri
-                    if (isIdentityIncomplete || !customer.password || customer.password.trim() === '') {
+                const storedPass = customer.password ? customer.password.trim() : '';
+
+                // Akun yang belum diaktivasi (password kosong / masih default "buroq") HANYA bisa dibuka
+                // dengan KODE AKTIVASI sekali pakai dari teknisi. "buroq" tidak lagi diterima,
+                // kecuali masa transisi diaktifkan lewat ALLOW_LEGACY_DEFAULT_PASSWORD=true.
+                const isUnactivated = await isUnactivatedPassword(storedPass);
+                if (isUnactivated) {
+                    if (isValidActivationCode(customer, password)) {
                         authenticated = true;
                         isUsingDefaultPassword = true;
-                    } else if (customer.password.startsWith('$2a$') || customer.password.startsWith('$2b$')) {
-                        const isMatch = await bcrypt.compare('buroq', customer.password);
-                        if (isMatch) {
-                            authenticated = true;
-                            isUsingDefaultPassword = true;
-                        } else if (isIdentityIncomplete) {
-                            // Jika identitas belum lengkap, izinkan buroq meskipun hash beda
-                            authenticated = true;
-                            isUsingDefaultPassword = true;
-                        }
-                    } else if (customer.password === 'buroq' || isIdentityIncomplete) {
+                    } else if (password === LEGACY_DEFAULT_PASSWORD && isLegacyDefaultPasswordAllowed()) {
                         authenticated = true;
                         isUsingDefaultPassword = true;
                     }
-                }
-
-                // Jika belum authenticated dengan 'buroq', cocokkan dengan password yang diinputkan
-                if (!authenticated && customer.password && customer.password.trim() !== '') {
-                    if (customer.password.startsWith('$2a$') || customer.password.startsWith('$2b$')) {
-                        authenticated = await bcrypt.compare(password, customer.password);
-                    } else if (customer.password === password) {
+                } else if (storedPass.startsWith('$2a$') || storedPass.startsWith('$2b$')) {
+                    const isMatch = await bcrypt.compare(password, storedPass);
+                    if (isMatch) {
                         authenticated = true;
+                    }
+                } else if (storedPass === password) {
+                    authenticated = true;
+                    {
                         const hashed = await bcrypt.hash(password, 10);
                         await db.customer.update({
                             where: { id: customer.id },
@@ -181,14 +151,7 @@ export async function POST(request) {
                     }
                 }
 
-                // Fallback: jika password yang diinputkan adalah 'buroq', terima sebagai default password
-                if (!authenticated && password === 'buroq') {
-                    authenticated = true;
-                    isUsingDefaultPassword = true;
-                }
-
                 if (authenticated) {
-                    // Check if customer already has a pending activation request
                     const pendingActivation = await db.registration.findFirst({
                         where: {
                             type: 'activation',
@@ -209,8 +172,6 @@ export async function POST(request) {
                     if (isUsingDefaultPassword || isIdentityIncomplete) {
                         ipCache.delete(rateLimitKey);
 
-                        // Fetch available staff (sales & technicians) for this tenant
-                        // Also include the tenant owner/admin if no sub-staff exist or as fallback
                         const staffWhere = customer.ownerId
                             ? {
                                 OR: [
@@ -236,7 +197,6 @@ export async function POST(request) {
                             where: staffWhere,
                             select: {
                                 id: true,
-                                username: true,
                                 fullName: true,
                                 agentNumber: true,
                                 role: true,
@@ -249,13 +209,14 @@ export async function POST(request) {
                         const existingStaffId = customer.technicianId || customer.agentId || '';
                         const existingStaffObj = staffList.find(s => s.id === existingStaffId);
 
+                        // Token aktivasi khusus hanya berlaku 15 menit & ditolak di luar /api/auth/activate
                         const activationToken = await signToken({
                             purpose: 'customer_activation',
                             customerId: customer.id,
                             customerNumber: customer.customerId,
                             username: customer.username,
                             ownerId: customer.ownerId
-                        });
+                        }, 15 * 60 * 1000);
 
                         return NextResponse.json({
                             needsActivation: true,
@@ -266,7 +227,7 @@ export async function POST(request) {
                                 name: (customer.name && customer.name !== customer.username) ? customer.name : '',
                                 email: customer.email || '',
                                 phone: (customer.phone && customer.phone !== '-') ? customer.phone : '',
-                                identityNumber: customer.identityNumber || '',
+                                identityNumber: customer.identityNumber ? maskIdentityNumber(customer.identityNumber) : '',
                                 address: (customer.address && customer.address !== '-') ? customer.address : '',
                                 coordinates: customer.coordinates || '',
                                 comment: customer.comment || '',
@@ -290,10 +251,10 @@ export async function POST(request) {
         }
 
         if (user) {
-            // Clear rate limit entries on successful login
             ipCache.delete(rateLimitKey);
 
             const payload = {
+                purpose: 'session',
                 username: user.username,
                 role: user.role,
                 id: user.id,
@@ -308,9 +269,11 @@ export async function POST(request) {
 
             const response = NextResponse.json({ success: true, user, token });
 
+            const isHttps = request.headers.get('x-forwarded-proto') === 'https' || process.env.COOKIE_SECURE === 'true';
             response.cookies.set('auth_token', token, {
                 httpOnly: true,
-                secure: false,
+                secure: isHttps,
+                sameSite: 'lax',
                 maxAge: 60 * 60 * 24 * 7, // 1 week
                 path: '/',
             });
@@ -318,16 +281,19 @@ export async function POST(request) {
             return response;
         }
 
-        // Record failed attempt
+        // Record failed attempt across all 3 limiters
         rateLimitData.attempts += 1;
         ipCache.set(rateLimitKey, rateLimitData);
+        userLimit.attempts += 1;
+        ipCache.set(userKey, userLimit);
+        globalIpLimit.attempts += 1;
+        ipCache.set(globalIpKey, globalIpLimit);
 
         return NextResponse.json({ error: 'Nomor Pelanggan / Email atau password salah.' }, { status: 401 });
     } catch (error) {
         console.error('Login error:', error);
         return NextResponse.json({
-            error: 'Internal server error',
-            details: error.message,
+            error: 'Terjadi kesalahan pada server. Silakan coba lagi.'
         }, { status: 500 });
     }
 }

@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { Users, Plus, Trash2, Search } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function RadiusUsersPage() {
+    const { t } = useLanguage();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -51,12 +53,12 @@ export default function RadiusUsersPage() {
             setForm({ username: '', password: '', ipAddress: '' });
             fetchUsers();
         } else {
-            alert('Failed to create user');
+            alert(t('common.error'));
         }
     };
 
     const handleDelete = async (username) => {
-        if (!confirm(`Delete user ${username}?`)) return;
+        if (!confirm(t('routers.confirmDeleteUser', { name: username }))) return;
         await fetch(`/api/radius/users?username=${username}`, { method: 'DELETE' });
         fetchUsers();
     }
@@ -66,15 +68,15 @@ export default function RadiusUsersPage() {
     return (
         <div className="space-y-6">
             <HeaderBanner
-                title="Radius Users"
-                description="Manage users stored in the central RADIUS database."
+                title={t('radius.usersTitle')}
+                description={t('radius.usersDesc')}
                 icon={Users}
             >
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60" size={16} />
                     <input
                         className="pl-9 pr-4 py-1.5 border border-white/30 rounded-lg bg-black/40 backdrop-blur-md text-white placeholder-white/60 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-green-500"
-                        placeholder="Search username..."
+                        placeholder={t('radius.searchUsername')}
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                     />
@@ -83,7 +85,7 @@ export default function RadiusUsersPage() {
                     onClick={() => setShowModal(true)}
                     className="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-md text-xs sm:text-sm font-semibold border border-green-500/30"
                 >
-                    <Plus size={16} /> Add User
+                    <Plus size={16} /> {t('radius.addUser')}
                 </button>
             </HeaderBanner>
 
@@ -93,7 +95,7 @@ export default function RadiusUsersPage() {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                     <input
                         className="w-full pl-9 pr-4 py-2 border border-gray-300 dark:border-gray-650 rounded-lg bg-white dark:bg-gray-750 text-xs text-gray-900 dark:text-white focus:outline-none"
-                        placeholder="Search username..."
+                        placeholder={t('radius.searchUsername')}
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                     />
@@ -102,7 +104,7 @@ export default function RadiusUsersPage() {
                     onClick={() => setShowModal(true)}
                     className="w-full bg-accent text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs font-semibold"
                 >
-                    <Plus size={14} /> Add User
+                    <Plus size={14} /> {t('radius.addUser')}
                 </button>
             </div>
 
@@ -110,15 +112,15 @@ export default function RadiusUsersPage() {
                 <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
-                            <th className="p-4 font-semibold text-gray-700">Username</th>
-                            <th className="p-4 font-semibold text-gray-700">Actions</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('common.username')}</th>
+                            <th className="p-4 font-semibold text-gray-700">{t('common.actions')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan="2" className="p-4 text-center">Loading...</td></tr>
+                            <tr><td colSpan="2" className="p-4 text-center">{t('common.loading')}</td></tr>
                         ) : filteredUsers.length === 0 ? (
-                            <tr><td colSpan="2" className="p-4 text-center text-gray-500">No users found.</td></tr>
+                            <tr><td colSpan="2" className="p-4 text-center text-gray-500">{t('common.noUsersFound')}</td></tr>
                         ) : (
                             filteredUsers.map((u, i) => (
                                 <tr key={i} className="border-b hover:bg-gray-50">
@@ -137,17 +139,17 @@ export default function RadiusUsersPage() {
                     </tbody>
                 </table>
                 <div className="p-4 bg-gray-50 text-xs text-gray-500 text-center">
-                    Showing first 100 users (Optimization required for 100k+)
+                    {t('radius.showingFirst100')}
                 </div>
             </div>
 
             {showModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
                     <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">Add New Radius User</h2>
+                        <h2 className="text-xl font-bold mb-4">{t('radius.addNewUser')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Username</label>
+                                <label className="block text-sm font-medium mb-1">{t('common.username')}</label>
                                 <input
                                     required
                                     className="w-full border rounded px-3 py-2"
@@ -156,7 +158,7 @@ export default function RadiusUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Password</label>
+                                <label className="block text-sm font-medium mb-1">{t('common.password')}</label>
                                 <input
                                     required
                                     type="text"
@@ -166,7 +168,7 @@ export default function RadiusUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">Framed-IP-Address (Optional)</label>
+                                <label className="block text-sm font-medium mb-1">{t('radius.framedIpOpt')}</label>
                                 <input
                                     className="w-full border rounded px-3 py-2"
                                     placeholder="10.5.50.2"
@@ -180,13 +182,13 @@ export default function RadiusUsersPage() {
                                     onClick={() => setShowModal(false)}
                                     className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                                 >
-                                    Create User
+                                    {t('radius.addUser')}
                                 </button>
                             </div>
                         </form>

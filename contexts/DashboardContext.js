@@ -15,7 +15,7 @@ export function DashboardProvider({ children }) {
                 cpuChart: true,
                 trafficChart: true
             },
-            refreshInterval: 5000,
+            refreshInterval: 15000,
             layout: []
         },
         logs: {
@@ -122,7 +122,7 @@ export function DashboardProvider({ children }) {
                     cpuChart: true,
                     trafficChart: true
                 },
-                refreshInterval: 5000
+                refreshInterval: 15000
             },
             logs: {
                 enabled: false,

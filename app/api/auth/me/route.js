@@ -8,7 +8,6 @@ export async function GET(request) {
     return unauthorizedResponse();
   }
 
-  // Fetch fresh user data from DB to ensure latest name/role
   const db = (await import("@/lib/db")).default;
   let freshUser = null;
 
@@ -19,7 +18,8 @@ export async function GET(request) {
     if (customer) {
       freshUser = {
         id: customer.id,
-        username: customer.customerId, // Use customerId as username
+        username: customer.customerId,
+        pppoeUsername: customer.username,
         fullName: customer.name,
         role: "customer",
         ownerId: customer.ownerId,
@@ -51,7 +51,6 @@ export async function GET(request) {
 
   if (!freshUser) return unauthorizedResponse();
 
-  // Determine suffix
   let suffix = '';
   if (freshUser.role === 'admin' || freshUser.role === 'superadmin') {
     suffix = `@${freshUser.username}`;
@@ -61,8 +60,12 @@ export async function GET(request) {
   freshUser.suffix = suffix;
 
   const { signToken } = await import("@/lib/security");
+  // Pertahankan masa kedaluwarsa asli token agar sesi tidak diperpanjang tanpa batas selamanya
+  const originalExp = user.exp ? user.exp : undefined;
   const token = await signToken({
+    purpose: 'session',
     username: freshUser.username,
+    pppoeUsername: freshUser.pppoeUsername,
     fullName: freshUser.fullName,
     role: freshUser.role,
     id: freshUser.id,
@@ -72,6 +75,7 @@ export async function GET(request) {
     suffix: freshUser.suffix,
     isAgent: freshUser.isAgent,
     isTechnician: freshUser.isTechnician,
+    ...(originalExp ? { exp: originalExp } : {})
   });
 
   return NextResponse.json({ user: freshUser, token });

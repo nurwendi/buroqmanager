@@ -36,6 +36,7 @@ export async function generateMetadata() {
                     template: `%s | ${appName}`,
                 },
                 description: 'Professional MikroTik PPPoE Management System',
+                manifest: '/manifest.json',
                 icons: {
                     icon: data.faviconUrl || '/favicon.ico',
                     shortcut: data.faviconUrl || '/favicon.ico',

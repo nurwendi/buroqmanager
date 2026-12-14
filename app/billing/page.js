@@ -1180,10 +1180,11 @@ Terima Kasih
                                                             <div
                                                                 key={user['.id']}
                                                                 className="px-4 py-2 hover:bg-blue-50 dark:hover:bg-blue-900/40 cursor-pointer text-gray-900 dark:text-gray-100"
-                                                                onClick={() => {
+                                                                onClick={async () => {
                                                                     // Selection Logic
                                                                     const selectedUser = user;
                                                                     let amount = formData.amount;
+                                                                    let period = {};
 
                                                                     if (selectedUser && selectedUser.profile) {
                                                                         const userProfile = profiles.find(p => p.name === selectedUser.profile);
@@ -1198,8 +1199,24 @@ Terima Kasih
                                                                     }
 
 
+                                                                    // Nominal resmi: tagihan PALING LAMA yang belum lunas (server tetap memakai nominal tagihan)
+                                                                    try {
+                                                                        const sRes = await fetch(`/api/billing/summary?username=${encodeURIComponent(selectedUser.name)}`);
+                                                                        if (sRes.ok) {
+                                                                            const sData = await sRes.json();
+                                                                            const oldest = sData.outstandingInvoices?.[0];
+                                                                            if (oldest) {
+                                                                                amount = oldest.amount;
+                                                                                period = { month: oldest.month, year: oldest.year };
+                                                                            }
+                                                                        }
+                                                                    } catch (_) { }
+
                                                                     setFormData({
                                                                         ...formData,
+                                                                        month: undefined,
+                                                                        year: undefined,
+                                                                        ...period,
                                                                         username: selectedUser.name,
                                                                         amount: amount,
                                                                         notes: ''
@@ -1231,16 +1248,15 @@ Terima Kasih
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.amountIdr')}</label>
                                         <input
-                                            type="number"
-                                            value={formData.amount}
-                                            onChange={(e) => {
-                                                setFormData({ ...formData, amount: e.target.value });
-                                                // If user manually changes amount, we might want to uncheck the box or handle it differently
-                                                // For now, let's just let them edit it
-                                            }}
-                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            placeholder="150000"
+                                            type="text"
+                                            value={formData.amount ? `Rp ${Number(formData.amount).toLocaleString('id-ID')}` : ''}
+                                            readOnly
+                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white cursor-not-allowed"
+                                            placeholder="Otomatis dari tagihan"
                                         />
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            Nominal otomatis sesuai tagihan{formData.month !== undefined && formData.year ? ` periode ${formData.month + 1}/${formData.year}` : ''} dan tidak bisa diubah.
+                                        </p>
                                     </div>
 
                                     <div>
@@ -1441,6 +1457,9 @@ Terima Kasih
                                 {/* Actions */}
                                 <div className={`flex ${printFormat === 'thermal' ? 'flex-col gap-2 pb-24' : 'flex-col md:flex-row flex-wrap justify-center w-full gap-3'} print:hidden p-6 pt-0`}>
 
+                                    <Link href={`/billing/summary?username=${encodeURIComponent(selectedInvoice?.username || '')}`} className={`px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}>
+                                        Ringkasan Tagihan
+                                    </Link>
                                     <button
                                         onClick={() => window.print()}
                                         className={`px-4 py-2 bg-accent text-white rounded-lg hover:opacity-90 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1455,6 +1474,8 @@ Terima Kasih
                                                         ...formData,
                                                         username: selectedInvoice.username,
                                                         amount: selectedInvoice.amount,
+                                                        month: selectedInvoice.month,
+                                                        year: selectedInvoice.year,
                                                         method: 'cash',
                                                         notes: selectedInvoice.notes || ''
                                                     });

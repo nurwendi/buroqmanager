@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AgentBillingPage() {
+    const { t, resolvedLanguage } = useLanguage();
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
@@ -33,7 +35,10 @@ export default function AgentBillingPage() {
         return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(amount || 0);
     };
 
-    const months = [
+    const months = resolvedLanguage === 'en' ? [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+    ] : [
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
@@ -41,8 +46,8 @@ export default function AgentBillingPage() {
     return (
         <div className="space-y-6">
             <HeaderBanner
-                title="Agent Dashboard"
-                description="View your customer payments, revenue summaries, and commissions."
+                title={t('agentDashboard.title')}
+                description={t('agentDashboard.description')}
                 icon={Users}
             >
                 <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/30 text-white">
@@ -94,7 +99,7 @@ export default function AgentBillingPage() {
             </div>
 
             {loading && !stats ? (
-                <div className="p-8 text-center text-gray-500">Loading stats...</div>
+                <div className="p-8 text-center text-gray-500">{t('common.loading')}</div>
             ) : stats && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {/* Total Generated (Revenue) */}
@@ -103,10 +108,10 @@ export default function AgentBillingPage() {
                             <div className="p-3 bg-blue-50/30 dark:bg-blue-900/30 backdrop-blur-xl text-blue-600 dark:text-blue-400 rounded-lg border border-blue-200/50 dark:border-blue-800/50 shadow-lg">
                                 <DollarSign size={24} />
                             </div>
-                            <span className="text-sm font-medium text-gray-400">Total Generated</span>
+                            <span className="text-sm font-medium text-gray-400">{t('agentDashboard.totalGenerated')}</span>
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalRevenue)}</h3>
-                        <p className="text-sm text-gray-500 mt-1">Total pendapatan dari pelanggan Anda</p>
+                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.totalGeneratedDesc')}</p>
                     </div>
 
                     {/* Agent Commission */}
@@ -115,10 +120,10 @@ export default function AgentBillingPage() {
                             <div className="p-3 bg-green-50/30 dark:bg-green-900/30 backdrop-blur-xl text-green-600 dark:text-green-400 rounded-lg border border-green-200/50 dark:border-green-800/50 shadow-lg">
                                 <DollarSign size={24} />
                             </div>
-                            <span className="text-sm font-medium text-gray-400">Komisi Agen</span>
+                            <span className="text-sm font-medium text-gray-400">{t('agentDashboard.agentCommission')}</span>
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(stats.commission)}</h3>
-                        <p className="text-sm text-gray-500 mt-1">Penghasilan bersih Anda</p>
+                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.agentCommissionDesc')}</p>
                     </div>
 
                     {/* Paid Customers */}
@@ -127,10 +132,10 @@ export default function AgentBillingPage() {
                             <div className="p-3 bg-purple-50 text-purple-600 rounded-lg">
                                 <UserCheck size={24} />
                             </div>
-                            <span className="text-sm font-medium text-gray-400">Sudah Bayar</span>
+                            <span className="text-sm font-medium text-gray-400">{t('agentDashboard.paidCustomers')}</span>
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900">{stats.paidCount}</h3>
-                        <p className="text-sm text-gray-500 mt-1">Pelanggan lunas bulan ini</p>
+                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.paidCustomersDesc')}</p>
                     </div>
 
                     {/* Unpaid Customers */}
@@ -139,10 +144,10 @@ export default function AgentBillingPage() {
                             <div className="p-3 bg-red-50/30 dark:bg-red-900/30 backdrop-blur-xl text-red-600 dark:text-red-400 rounded-lg border border-red-200/50 dark:border-red-800/50 shadow-lg">
                                 <UserX size={24} />
                             </div>
-                            <span className="text-sm font-medium text-gray-400">Belum Bayar</span>
+                            <span className="text-sm font-medium text-gray-400">{t('agentDashboard.unpaidCustomers')}</span>
                         </div>
                         <h3 className="text-2xl font-bold text-gray-900">{stats.unpaidCount}</h3>
-                        <p className="text-sm text-gray-500 mt-1">Pelanggan belum bayar</p>
+                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.unpaidCustomersDesc')}</p>
                     </div>
                 </div>
             )}

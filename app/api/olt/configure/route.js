@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
-import { executeOltCommands, sanitizeOltInput } from '@/lib/olt-telnet';
-import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { executeOltCommands, sanitizeOltToken, sanitizeOltName, canUserAccessGlobalOlt } from '@/lib/olt-telnet';
+import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || !['superadmin', 'admin', 'manager', 'technician', 'staff'].includes(user.role)) {
-            return unauthorizedResponse();
+        if (!user) return unauthorizedResponse();
+        if (!(await canUserAccessGlobalOlt(user))) {
+            return forbiddenResponse('Akses OLT ditolak untuk role atau tenant Anda');
         }
 
         const data = await request.json();
@@ -23,20 +24,24 @@ export async function POST(request) {
             vlan_profile = ''
         } = data;
 
-        const cleanSlotPort = sanitizeOltInput(slot_port);
-        const cleanOnuId = sanitizeOltInput(onu_id);
-        const cleanSerial = sanitizeOltInput(serial);
+        const cleanSlotPort = /^\d+\/\d+\/\d+$/.test(String(slot_port || '').trim()) ? String(slot_port).trim() : '';
+        const cleanOnuId = /^\d{1,3}$/.test(String(onu_id || '').trim()) ? String(onu_id).trim() : '';
+        const cleanSerial = /^[A-Za-z0-9]{8,20}$/.test(String(serial || '').trim()) ? String(serial).trim() : '';
 
         if (!cleanSlotPort || !cleanOnuId || !cleanSerial) {
-            return NextResponse.json({ status: 'error', message: 'Missing required fields' }, { status: 400 });
+            return NextResponse.json({ status: 'error', message: 'Format slot/port, ONU ID, atau Serial Number tidak valid' }, { status: 400 });
         }
 
-        const cleanName = sanitizeOltInput(name);
-        const cleanPppoeUser = sanitizeOltInput(pppoe_user);
-        const cleanPppoePass = sanitizeOltInput(pppoe_pass);
-        const cleanVlan = sanitizeOltInput(vlan);
-        const cleanProfile = sanitizeOltInput(profile);
-        const cleanVlanProfile = sanitizeOltInput(vlan_profile);
+        const cleanName = sanitizeOltName(name) || cleanSerial;
+        const cleanPppoeUser = sanitizeOltToken(pppoe_user);
+        const cleanPppoePass = sanitizeOltToken(pppoe_pass);
+        const cleanVlan = /^\d{1,4}$/.test(String(vlan || '').trim()) ? String(vlan).trim() : '';
+        const cleanProfile = sanitizeOltToken(profile);
+        const cleanVlanProfile = sanitizeOltToken(vlan_profile);
+
+        if (!cleanVlan || !cleanPppoeUser || !cleanPppoePass || !cleanProfile || !cleanVlanProfile) {
+            return NextResponse.json({ status: 'error', message: 'Parameter VLAN, PPPoE, atau Profile mengandung karakter tidak valid / kosong' }, { status: 400 });
+        }
 
         const commands = [
             `configure terminal`,
@@ -68,6 +73,6 @@ export async function POST(request) {
         });
 
     } catch (error) {
-        return NextResponse.json({ status: 'error', message: error.message }, { status: 500 });
+        return NextResponse.json({ status: 'error', message: 'Gagal mengonfigurasi ONU pada OLT' }, { status: 500 });
     }
 }

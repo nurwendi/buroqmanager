@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { updateUser, deleteUser, getUserById } from '@/lib/auth';
-import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { getUserFromRequest, unauthorizedResponse, invalidateUserAuthCache } from '@/lib/api-auth';
 
 export async function PUT(request, { params }) {
     try {
@@ -23,7 +23,6 @@ export async function PUT(request, { params }) {
             if (currentUser.id !== id) {
                 return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
             }
-            // Strip privileged fields for non-admin self-updates
             const privilegedFields = [
                 'role',
                 'ownerId',
@@ -48,7 +47,6 @@ export async function PUT(request, { params }) {
             delete body.ownerId;
         }
 
-        // Auto-generate standardized ID (ownerPrefix + 3-digit sequence) if missing for manager/editor/staff
         const effectiveRole = body.role || targetUser.role;
         const effectiveOwnerId = targetUser.ownerId || (currentUser.role === 'admin' ? currentUser.id : null);
         if (
@@ -80,19 +78,18 @@ export async function PUT(request, { params }) {
             body.agentNumber = `${ownerPrefix}${String(maxSeq + 1).padStart(3, '0')}`;
         }
 
-        // Check if username is being changed
         if (body.username && targetUser.username !== body.username) {
             if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') {
                 return NextResponse.json({ error: 'Only admins can change usernames' }, { status: 403 });
             }
         }
 
-        // Restrict changing radiusPool to Superadmin
         if (typeof body.radiusPool !== 'undefined' && currentUser.role !== 'superadmin') {
             delete body.radiusPool;
         }
 
         const updatedUser = await updateUser(id, body);
+        invalidateUserAuthCache(id);
         return NextResponse.json(updatedUser);
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
@@ -124,6 +121,7 @@ export async function DELETE(request, { params }) {
         }
 
         await deleteUser(id);
+        invalidateUserAuthCache(id);
         return NextResponse.json({ success: true });
     } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });

@@ -1,0 +1,311 @@
+import { NextResponse } from 'next/server';
+import fs from 'fs';
+import path from 'path';
+import admin from 'firebase-admin';
+import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import db from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
+
+function getFirebaseMessaging() {
+    try {
+        if (!admin.apps.length) {
+            const credPath = path.join(process.cwd(), 'firebase-service-account.json');
+            if (!fs.existsSync(credPath)) return null;
+            const serviceAccount = JSON.parse(fs.readFileSync(credPath, 'utf8'));
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount),
+            });
+        }
+        return admin.messaging();
+    } catch (err) {
+        console.error('[chat-push] Firebase init error:', err.message);
+        return null;
+    }
+}
+
+async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
+    try {
+        const messaging = getFirebaseMessaging();
+        if (!messaging) return;
+
+        const room = await db.chatRoom.findUnique({
+            where: { id: roomId },
+            select: { name: true, isGroup: true },
+        });
+
+        const members = await db.chatMember.findMany({
+            where: {
+                roomId,
+                userId: { not: sender.id },
+            },
+            include: {
+                user: {
+                    select: { expoPushToken: true },
+                },
+            },
+        });
+
+        const tokens = members
+            .map(m => m.user?.expoPushToken)
+            .filter(t => t && typeof t === 'string' && !t.startsWith('ExponentPushToken['));
+
+        if (tokens.length === 0) return;
+
+        const senderName = sender.fullName || sender.username || 'Tim';
+        const isGroupRoom = Boolean(room?.isGroup);
+        const title = isGroupRoom
+            ? `${room.name || 'Grup Teknisi & Admin'}`
+            : `Pesan dari ${senderName}`;
+        const bodyText = content
+            ? (isGroupRoom ? `${senderName}: ${content}` : content)
+            : (isGroupRoom ? `${senderName} mengirim gambar` : 'Mengirim gambar');
+
+        await Promise.all(
+            tokens.map(token =>
+                messaging.send({
+                    token,
+                    // Seperti Monitor PPPoE: notification+data agar tetap terkirim saat aplikasi tidak aktif/ditutup
+                    notification: {
+                        title,
+                        body: bodyText.slice(0, 180),
+                    },
+                    data: {
+                        type: 'chat',
+                        roomId: String(roomId),
+                        title: String(title),
+                        message: bodyText.slice(0, 180),
+                    },
+                    android: {
+                        priority: 'high',
+                    },
+                }).catch(err => {
+                    console.warn('[chat-push] Send failed:', err?.message);
+                })
+            )
+        );
+    } catch (err) {
+        console.error('[chat-push] Error:', err.message);
+    }
+}
+
+export async function GET(request, { params }) {
+    const user = await getUserFromRequest(request);
+    if (!user) return unauthorizedResponse();
+    if (user.role === 'customer') {
+        return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 });
+    }
+
+    try {
+        const { id: roomId } = await params;
+        const { searchParams } = new URL(request.url);
+        const afterParam = searchParams.get('after');
+        const afterDate = afterParam ? new Date(afterParam) : null;
+        const isDelta = Boolean(afterDate && !isNaN(afterDate.getTime()));
+
+        const membership = await db.chatMember.findUnique({
+            where: { roomId_userId: { roomId, userId: user.id } },
+        });
+
+        if (!membership) {
+            return NextResponse.json({ error: 'Anda bukan anggota ruang chat ini' }, { status: 403 });
+        }
+
+        const messageInclude = {
+            sender: {
+                select: {
+                    id: true,
+                    username: true,
+                    fullName: true,
+                    role: true,
+                    isTechnician: true,
+                    avatar: true,
+                },
+            },
+            replyTo: {
+                select: {
+                    id: true,
+                    content: true,
+                    imageUrl: true,
+                    senderId: true,
+                    sender: {
+                        select: {
+                            id: true,
+                            username: true,
+                            fullName: true,
+                            role: true,
+                        },
+                    },
+                },
+            },
+        };
+
+        const [rawMessages, otherMembers] = await Promise.all([
+            isDelta
+                ? db.chatMessage.findMany({
+                      where: { roomId, createdAt: { gt: afterDate } },
+                      orderBy: { createdAt: 'asc' },
+                      take: 100,
+                      include: messageInclude,
+                  })
+                : db.chatMessage.findMany({
+                      where: { roomId },
+                      orderBy: { createdAt: 'desc' },
+                      take: 100,
+                      include: messageInclude,
+                  }),
+            db.chatMember.findMany({
+                where: { roomId, userId: { not: user.id } },
+                select: { lastReadAt: true },
+            }),
+        ]);
+
+        const messages = isDelta ? rawMessages : rawMessages.reverse();
+
+        // Only write lastReadAt on initial open or when new incoming messages arrived
+        if (!isDelta || messages.some((m) => m.senderId !== user.id)) {
+            await db.chatMember.update({
+                where: { id: membership.id },
+                data: { lastReadAt: new Date() },
+            });
+        }
+
+        const maxReadTs = otherMembers.reduce((latest, m) => {
+            if (!m.lastReadAt) return latest;
+            const t = new Date(m.lastReadAt).getTime();
+            return t > latest ? t : latest;
+        }, 0);
+
+        return NextResponse.json({
+            messages,
+            isDelta,
+            otherLastReadAt: maxReadTs ? new Date(maxReadTs).toISOString() : null,
+        });
+    } catch (error) {
+        console.error('Error fetching messages:', error);
+        return NextResponse.json({ error: 'Gagal memuat pesan' }, { status: 500 });
+    }
+}
+
+export async function POST(request, { params }) {
+    const user = await getUserFromRequest(request);
+    if (!user) return unauthorizedResponse();
+    if (user.role === 'customer') {
+        return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 });
+    }
+
+    try {
+        const { id: roomId } = await params;
+        const body = await request.json();
+        const content = (body?.content || '').trim();
+        const imageUrl = body?.imageUrl || null;
+        const replyToId = body?.replyToId || null;
+
+        if (!content && !imageUrl) {
+            return NextResponse.json({ error: 'Pesan atau gambar tidak boleh kosong' }, { status: 400 });
+        }
+
+        const membership = await db.chatMember.findUnique({
+            where: { roomId_userId: { roomId, userId: user.id } },
+        });
+
+        if (!membership) {
+            return NextResponse.json({ error: 'Anda bukan anggota ruang chat ini' }, { status: 403 });
+        }
+
+        const [message] = await db.$transaction([
+            db.chatMessage.create({
+                data: {
+                    roomId,
+                    senderId: user.id,
+                    content,
+                    imageUrl,
+                    ...(replyToId ? { replyToId } : {}),
+                },
+                include: {
+                    sender: {
+                        select: {
+                            id: true,
+                            username: true,
+                            fullName: true,
+                            role: true,
+                            isTechnician: true,
+                            avatar: true,
+                        },
+                    },
+                    replyTo: {
+                        select: {
+                            id: true,
+                            content: true,
+                            imageUrl: true,
+                            senderId: true,
+                            sender: {
+                                select: {
+                                    id: true,
+                                    username: true,
+                                    fullName: true,
+                                    role: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            }),
+            db.chatRoom.update({
+                where: { id: roomId },
+                data: { updatedAt: new Date() },
+            }),
+            db.chatMember.update({
+                where: { id: membership.id },
+                data: { lastReadAt: new Date() },
+            }),
+        ]);
+
+        sendChatPushNotifications(roomId, user, content, imageUrl);
+
+        return NextResponse.json({ message }, { status: 201 });
+    } catch (error) {
+        console.error('Error sending message:', error);
+        return NextResponse.json({ error: 'Gagal mengirim pesan' }, { status: 500 });
+    }
+}
+
+export async function DELETE(request, { params }) {
+    const user = await getUserFromRequest(request);
+    if (!user) return unauthorizedResponse();
+    if (user.role === 'customer') {
+        return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 });
+    }
+
+    try {
+        const { id: roomId } = await params;
+        const { searchParams } = new URL(request.url);
+        const messageId = searchParams.get('messageId');
+
+        if (!messageId) {
+            return NextResponse.json({ error: 'ID pesan wajib diisi' }, { status: 400 });
+        }
+
+        const msg = await db.chatMessage.findUnique({
+            where: { id: messageId },
+        });
+
+        if (!msg || msg.roomId !== roomId) {
+            return NextResponse.json({ error: 'Pesan tidak ditemukan' }, { status: 404 });
+        }
+
+        const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+        if (msg.senderId !== user.id && !isAdmin) {
+            return NextResponse.json({ error: 'Hanya pengirim atau admin yang dapat menghapus pesan' }, { status: 403 });
+        }
+
+        await db.chatMessage.delete({
+            where: { id: messageId },
+        });
+
+        return NextResponse.json({ success: true, deletedId: messageId });
+    } catch (error) {
+        console.error('Error deleting message:', error);
+        return NextResponse.json({ error: 'Gagal menghapus pesan' }, { status: 500 });
+    }
+}

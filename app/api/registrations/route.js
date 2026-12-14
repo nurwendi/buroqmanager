@@ -3,11 +3,13 @@ import { getMikrotikClient } from '@/lib/mikrotik';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { generateCustomerId } from '@/lib/customer-utils';
+import { generateActivationCode, ACTIVATION_CODE_TTL_MS } from '@/lib/activation-code';
 
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (user.role === 'customer') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
         let where = { status: 'pending' };
 
@@ -48,6 +50,7 @@ export async function POST(request) {
         // Auth check
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (user.role === 'customer') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
         // --- SUBMIT REQUEST (Register, Edit, Delete) ---
         if (type) {
@@ -260,6 +263,8 @@ export async function POST(request) {
                 const bcrypt = (await import('bcryptjs')).default;
                 // Default customer portal password is 'buroq' (must be changed on first login)
                 const defaultCustomerPasswordHash = await bcrypt.hash('buroq', 10);
+                // Kode aktivasi sekali pakai yang diberikan teknisi ke pelanggan (pengganti "buroq")
+                const newActivationCode = generateActivationCode();
 
                 let newCustomer;
                 try {
@@ -269,7 +274,10 @@ export async function POST(request) {
                             data: {
                                 username: finalData.username,
                                 customerId: generatedId,
-                                password: defaultCustomerPasswordHash, // Default portal password 'buroq'
+                                password: defaultCustomerPasswordHash, // penanda "belum diaktivasi"
+                                activationCode: newActivationCode,
+                                activationCodeExpiresAt: new Date(Date.now() + ACTIVATION_CODE_TTL_MS),
+                                activationCodePurpose: 'activation',
                                 name: finalData.name || '',
                                 phone: finalData.phone || '',
                                 identityNumber: finalData.identityNumber || null,
@@ -367,7 +375,7 @@ export async function POST(request) {
                     // Notify Agent
                     await sendNotification({
                         title: 'Pendaftaran Disetujui',
-                        message: `Pendaftaran untuk ${finalData.name} telah disetujui. Akun ${finalData.username} telah aktif.`,
+                        message: `Pendaftaran untuk ${finalData.name} telah disetujui. Akun ${finalData.username} telah aktif. Berikan ke pelanggan: ID Pelanggan ${newCustomer.customerId}, Kode Aktivasi ${newActivationCode} (berlaku 7 hari).`,
                         type: 'success',
                         ownerId: registration.ownerId,
                         recipients: [{ userId: registration.agentId }]
@@ -384,7 +392,12 @@ export async function POST(request) {
                     console.error('Failed to send approval notification:', notifError);
                 }
 
-                return NextResponse.json({ success: true, message: "Registration approved and user created" });
+                return NextResponse.json({
+                    success: true,
+                    message: `Pendaftaran disetujui. Berikan ke pelanggan: ID Pelanggan ${newCustomer.customerId}, Kode Aktivasi ${newActivationCode} (berlaku 7 hari).`,
+                    customerId: newCustomer.customerId,
+                    activationCode: newActivationCode
+                });
 
             } else if (requestType === 'edit') {
                 const targetUsername = registration.targetUsername;
@@ -405,28 +418,35 @@ export async function POST(request) {
                     console.error('Failed to resolve connection for edit:', e);
                 }
 
-                // Update Mikrotik
+                // Update Mikrotik ONLY if PPPoE credentials (username, password, profile) changed
                 try {
                     const client = await getMikrotikClient(connectionId);
-                    const users = await client.write('/ppp/secret/print', [`?name=${targetUsername}`]);
-                    if (users.length === 0) throw new Error(`User ${targetUsername} not found in Mikrotik`);
-                    const userId = users[0]['.id'];
+                    const users = await client.write('/ppp/secret/print', [`?name=${targetUsername}`, '.proplist=.id,name,profile']);
+                    if (users.length > 0) {
+                        const existingSecret = users[0];
+                        const userId = existingSecret['.id'];
 
-                    const updateParams = [`=.id=${userId}`];
-                    if (newValues.username && newValues.username !== targetUsername) updateParams.push(`=name=${newValues.username}`);
-                    if (newValues.password) updateParams.push(`=password=${newValues.password}`);
-                    if (newValues.profile) updateParams.push(`=profile=${newValues.profile}`);
-                    if (newValues.service) updateParams.push(`=service=${newValues.service}`);
-                    if (newValues.comment !== undefined) updateParams.push(`=comment=${newValues.comment || ''}`);
+                        const hasUsernameChange = Boolean(newValues.username && newValues.username !== targetUsername);
+                        const hasPasswordChange = Boolean(newValues.password && newValues.password !== '');
+                        const hasProfileChange = Boolean(newValues.profile && newValues.profile !== existingSecret.profile);
 
-                    await client.write('/ppp/secret/set', updateParams);
+                        if (hasUsernameChange || hasPasswordChange || hasProfileChange) {
+                            const updateParams = [`=.id=${userId}`];
+                            if (hasUsernameChange) updateParams.push(`=name=${newValues.username}`);
+                            if (hasPasswordChange) updateParams.push(`=password=${newValues.password}`);
+                            if (hasProfileChange) updateParams.push(`=profile=${newValues.profile}`);
 
-                    // Disconnect
-                    const activeConnections = await client.write('/ppp/active/print', [`?name=${targetUsername}`]);
-                    for (const conn of activeConnections) {
-                        await client.write('/ppp/active/remove', [`=.id=${conn['.id']}`]);
+                            await client.write('/ppp/secret/set', updateParams);
+
+                            // Disconnect active session only when PPPoE credentials changed
+                            const activeConnections = await client.write('/ppp/active/print', [`?name=${targetUsername}`, '.proplist=.id,name']);
+                            for (const conn of activeConnections) {
+                                if (conn['.id']) {
+                                    await client.write('/ppp/active/remove', [`=.id=${conn['.id']}`]);
+                                }
+                            }
+                        }
                     }
-
                 } catch (err) {
                     return NextResponse.json({ error: "Failed to update Mikrotik: " + err.message }, { status: 500 });
                 }
@@ -562,7 +582,11 @@ export async function POST(request) {
                         comment: newValues.comment ?? existingCustomer.comment,
                         agentId: unifiedStaffId,
                         technicianId: unifiedStaffId,
-                        password: finalPasswordHash
+                        password: finalPasswordHash,
+                        // Kode aktivasi sekali pakai: hangus setelah aktivasi disetujui
+                        activationCode: null,
+                        activationCodeExpiresAt: null,
+                        activationCodePurpose: null
                     }
                 });
 

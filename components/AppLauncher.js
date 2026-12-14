@@ -4,8 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AppLauncher({ isOpen, onClose, navItems, currentPath }) {
+    const { t } = useLanguage();
     return (
         <AnimatePresence>
             {isOpen && (
@@ -31,7 +33,7 @@ export default function AppLauncher({ isOpen, onClose, navItems, currentPath }) 
                         {/* App Grid */}
                         <div className="container mx-auto px-6 py-20 pb-32">
                             <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-8 text-center">
-                                Applications
+                                {t('sidebar.applications')}
                             </h2>
 
                             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6 max-w-5xl mx-auto">

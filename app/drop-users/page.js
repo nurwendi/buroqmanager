@@ -5,8 +5,10 @@ import { ShieldAlert, ShieldCheck, RefreshCw, AlertTriangle, CheckCircle } from 
 import Link from 'next/link';
 
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function DropUsersPage() {
+    const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('unpaid'); // 'unpaid', 'dropped', 'inactive'
     const [usersToDrop, setUsersToDrop] = useState([]);
     const [droppedUsers, setDroppedUsers] = useState([]);
@@ -86,9 +88,9 @@ export default function DropUsersPage() {
 
         if (selectedUsers.length === 0) return;
 
-        let confirmMsg = `Apakah Anda yakin ingin melakukan ${action.toUpperCase()} pada ${selectedUsers.length} user?`;
+        let confirmMsg = t('dropUsers.confirmAction', { action: action.toUpperCase(), count: selectedUsers.length });
         if (action === 'delete_inactive') {
-            confirmMsg = `PERINGATAN: Anda akan MENGHAPUS PERMANEN ${selectedUsers.length} user yang tidak aktif selama 3 buan lebih. Data tidak dapat dikembalikan. Lanjutkan?`;
+            confirmMsg = t('dropUsers.confirmDeleteInactive', { count: selectedUsers.length });
         }
 
         if (!confirm(confirmMsg)) return;
@@ -116,7 +118,7 @@ export default function DropUsersPage() {
             const result = await res.json();
 
             if (result.success || (result.deleted && result.deleted.length > 0)) {
-                alert(`Berhasil memproses user.`);
+                alert(t('dropUsers.processSuccess'));
                 fetchData();
                 fetchInactiveUsers();
                 setSelectedIds(new Set());
@@ -125,7 +127,7 @@ export default function DropUsersPage() {
             }
         } catch (error) {
             console.error('Process failed', error);
-            alert('Gagal memproses permintaan.');
+            alert(t('dropUsers.processFailed'));
         } finally {
             setProcessing(false);
         }
@@ -144,16 +146,16 @@ export default function DropUsersPage() {
                                     className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Username</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.username')}</th>
                             {type === 'inactive' ? (
                                 <>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Last Seen</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('dropUsers.lastSeen')}</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.status')}</th>
                                 </>
                             ) : (
                                 <>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{type === 'drop' ? 'Current Profile' : 'Original Profile'}</th>
-                                    {type === 'drop' && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Name (DB)</th>}
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{type === 'drop' ? t('dropUsers.currentProfile') : t('dropUsers.originalProfile')}</th>
+                                    {type === 'drop' && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('dropUsers.dbName')}</th>}
                                 </>
                             )}
                         </tr>
@@ -161,7 +163,7 @@ export default function DropUsersPage() {
                     <tbody className="divide-y divide-gray-200/50 dark:divide-white/10 bg-transparent text-gray-900 dark:text-gray-100">
                         {data.length === 0 ? (
                             <tr>
-                                <td colSpan={4} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400 italic">Tidak ada data.</td>
+                                <td colSpan={4} className="px-6 py-4 text-center text-gray-500 dark:text-gray-400 italic">{t('common.noData')}</td>
                             </tr>
                         ) : (
                             data.map((user) => (
@@ -179,7 +181,7 @@ export default function DropUsersPage() {
                                     {type === 'inactive' ? (
                                         <>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
-                                                {user.lastSeen === 'Never' ? 'Never' : new Date(user.lastSeen).toLocaleDateString()}
+                                                {user.lastSeen === 'Never' ? t('dropUsers.never') : new Date(user.lastSeen).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm">
                                                 <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200">
@@ -218,8 +220,8 @@ export default function DropUsersPage() {
         <div className="space-y-6">
             {/* Global Header Banner */}
             <HeaderBanner
-                title="Manajemen Isolir (Drop Users)"
-                description="Isolasi pelanggan dengan tagihan belum lunas atau kembalikan profil mereka ke semula."
+                title={t('dropUsers.title')}
+                description={t('dropUsers.description')}
                 icon={ShieldAlert}
             >
                 <button onClick={() => { fetchData(); fetchInactiveUsers(); }} className="p-2.5 bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl text-white shadow-lg hover:bg-white/30 transition-all">
@@ -239,7 +241,7 @@ export default function DropUsersPage() {
                     >
                         <div className="flex items-center">
                             <AlertTriangle className="w-4 h-4 mr-2" />
-                            Belum Bayar
+                            {t('dropUsers.tabUnpaid')}
                             <span className="ml-2 bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs">
                                 {usersToDrop.length}
                             </span>
@@ -254,7 +256,7 @@ export default function DropUsersPage() {
                     >
                         <div className="flex items-center">
                             <ShieldCheck className="w-4 h-4 mr-2" />
-                            Sedang Diisolir
+                            {t('dropUsers.tabIsolated')}
                             <span className="ml-2 bg-green-100 text-green-600 py-0.5 px-2 rounded-full text-xs">
                                 {droppedUsers.length}
                             </span>
@@ -269,7 +271,7 @@ export default function DropUsersPage() {
                     >
                         <div className="flex items-center">
                             <AlertTriangle className="w-4 h-4 mr-2" />
-                            Offline {'>'} 3 Bulan
+                            {t('dropUsers.tabInactive')}
                             <span className="ml-2 bg-gray-200 text-gray-800 py-0.5 px-2 rounded-full text-xs">
                                 {inactiveUsers.length}
                             </span>
@@ -281,7 +283,7 @@ export default function DropUsersPage() {
                 {selectedIds.size > 0 && (
                     <div className="mb-4 p-4 bg-accent/10 rounded-2xl flex items-center justify-between animate-fade-in-up border border-accent/20">
                         <span className="text-sm font-medium text-accent">
-                            {selectedIds.size} user terpilih
+                            {t('dropUsers.selectedCount', { count: selectedIds.size })}
                         </span>
                         <div className="flex space-x-2">
                             {activeTab === 'unpaid' && (
@@ -291,7 +293,7 @@ export default function DropUsersPage() {
                                     className="flex items-center px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition"
                                 >
                                     {processing ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <ShieldAlert className="w-4 h-4 mr-2" />}
-                                    DROP (Isolir)
+                                    {t('dropUsers.dropBtn')}
                                 </button>
                             )}
                             {activeTab === 'dropped' && (
@@ -301,7 +303,7 @@ export default function DropUsersPage() {
                                     className="flex items-center px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
                                 >
                                     {processing ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-                                    RESTORE (Kembalikan)
+                                    {t('dropUsers.restoreBtn')}
                                 </button>
                             )}
                             {activeTab === 'inactive' && (
@@ -311,7 +313,7 @@ export default function DropUsersPage() {
                                     className="flex items-center px-4 py-2 bg-red-800 text-white rounded hover:bg-red-900 transition shadow-lg"
                                 >
                                     {processing ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <ShowTrashIcon />}
-                                    HAPUS PERMANEN
+                                    {t('dropUsers.deletePermanentBtn')}
                                 </button>
                             )}
                         </div>
@@ -322,7 +324,7 @@ export default function DropUsersPage() {
                 {loading && usersToDrop.length === 0 && droppedUsers.length === 0 && inactiveUsers.length === 0 ? (
                     <div className="text-center py-12">
                         <RefreshCw className="w-8 h-8 animate-spin mx-auto text-gray-400 mb-2" />
-                        <p className="text-gray-500">Memuat data...</p>
+                        <p className="text-gray-500">{t('pppoe.loadingData')}</p>
                     </div>
                 ) : (
                     activeTab === 'unpaid' ? renderTable(usersToDrop, 'drop') :

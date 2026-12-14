@@ -39,6 +39,18 @@ module.exports = {
       env: {
         NODE_ENV: 'production'
       }
+    },
+    {
+      name: 'acs-server',
+      script: 'scripts/acs-server.mjs',
+      instances: 1,
+      exec_mode: 'fork',
+      watch: false,
+      max_memory_restart: '256M',
+      env: {
+        NODE_ENV: 'production',
+        ACS_PORT: 7547
+      }
     }
   ]
 };

@@ -10,8 +10,11 @@ import {
   Activity,
   WifiOff,
   Server,
+  Smartphone,
+  Download,
 } from "lucide-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDashboard } from "@/contexts/DashboardContext";
@@ -23,11 +26,15 @@ import FinancialStats from "./FinancialStats";
 import PppoeStats from "./PppoeStats";
 import SuperadminStats from "./SuperadminStats";
 import PendingRegistrationStats from "./PendingRegistrationStats";
-import PppoePieChart from "./PppoePieChart";
 import UnifiedFinancialStats from "./UnifiedFinancialStats";
-import RevenueChart from "./RevenueChart";
-import RecentTransactions from "./RecentTransactions";
-import RouterStatusCard from "./RouterStatusCard";
+
+const WidgetSkeleton = () => (
+  <div className="h-48 rounded-2xl bg-gray-200/60 dark:bg-white/5 animate-pulse" />
+);
+const PppoePieChart = dynamic(() => import("./PppoePieChart"), { loading: WidgetSkeleton });
+const RevenueChart = dynamic(() => import("./RevenueChart"), { loading: WidgetSkeleton });
+const RecentTransactions = dynamic(() => import("./RecentTransactions"), { loading: WidgetSkeleton });
+const RouterStatusCard = dynamic(() => import("./RouterStatusCard"), { loading: WidgetSkeleton });
 
 export default function DashboardContent() {
   const { t, resolvedLanguage } = useLanguage();
@@ -190,10 +197,13 @@ export default function DashboardContent() {
     fetchStats();
   }, []);
 
-  // Refresh Interval Effect
+  // Refresh Interval Effect (pause when browser tab is hidden)
   useEffect(() => {
     if (refreshInterval > 0) {
-      const interval = setInterval(fetchStats, refreshInterval);
+      const interval = setInterval(() => {
+        if (typeof document !== "undefined" && document.hidden) return;
+        fetchStats();
+      }, refreshInterval);
       return () => clearInterval(interval);
     }
   }, [refreshInterval, fetchStats]);
@@ -424,6 +434,44 @@ export default function DashboardContent() {
                     </p>
                   </div>
                 </Link>
+              </div>
+            </motion.div>
+
+            {/* Android App Download Banner (below Customer Status) */}
+            <motion.div
+              variants={itemVariants}
+              className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-600/10 via-purple-600/10 to-fuchsia-600/10 border border-indigo-500/20 dark:border-fuchsia-500/25"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-sm">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                    {t('apk.bannerTitle')}
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('apk.bannerDesc')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href="https://bbs.buroqnet.id/billing-app.apk"
+                  download="billing-app.apk"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  {t('apk.managerBtn')}
+                </a>
+                <a
+                  href="https://bbs.buroqnet.id/portal-app.apk"
+                  download="portal-app.apk"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  {t('apk.portalBtn')}
+                </a>
               </div>
             </motion.div>
 

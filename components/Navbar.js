@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { MapPin, Home, Users, Settings, LogOut, Menu, X, Network, Share2, DollarSign, Wallet, FileText, Lock, Globe, Server, Cloud, Database, Palette, ClipboardList, ShieldAlert, Activity, ChevronDown, Router, Megaphone, Bell, MessageSquare, CreditCard, WifiOff, UserCog, Shield, Sun, Moon } from 'lucide-react';
+import { MapPin, Home, Users, Settings, LogOut, Menu, X, Network, Share2, DollarSign, Wallet, FileText, Lock, Globe, Server, Cloud, Database, Palette, ClipboardList, ShieldAlert, Activity, ChevronDown, Router, Megaphone, Bell, MessageSquare, MessageCircle, CreditCard, WifiOff, UserCog, Shield, Sun, Moon } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -94,12 +94,14 @@ export default function Navbar() {
     const navItems = [
         { href: '/', icon: Home, label: t('sidebar.dashboard') },
         { href: '/tickets', icon: MessageSquare, label: t('sidebar.tickets') },
+        { href: '/chat', icon: MessageCircle, label: 'Chat', roles: ['admin', 'superadmin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/maps', icon: MapPin, label: t('maps.navTitle') || 'Peta', roles: ['admin', 'superadmin', 'manager', 'agent', 'technician'] },
         { href: '/genieacs', icon: Router, label: t('sidebar.genieacs'), roles: ['superadmin'] },
     ].filter(item => !item.roles || (userRole && item.roles.includes(userRole)));
 
     const billingReportItems = [
         { href: '/billing', icon: CreditCard, label: t('sidebar.billing'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
+        { href: '/billing/summary', icon: FileText, label: 'Ringkasan Tagihan', roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician', 'customer'] },
         { href: '/reports/financial', icon: FileText, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent'] },
     ].filter(item => !item.roles || (userRole && item.roles.includes(userRole)));
 
@@ -109,7 +111,7 @@ export default function Navbar() {
         { href: '/offline', icon: WifiOff, label: t('sidebar.offline'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/profiles', icon: Settings, label: t('sidebar.profiles'), roles: ['admin', 'manager'] },
         { href: '/drop-users', icon: ShieldAlert, label: t('sidebar.dropIsolir'), roles: ['admin', 'manager'] },
-        { href: '/olt', icon: FileText, label: 'Script OLT ZTE', roles: ['admin', 'manager', 'staff', 'technician'] },
+        { href: '/olt', icon: FileText, label: t('sidebar.olt'), roles: ['admin', 'manager', 'staff', 'technician'] },
     ].filter(item => !item.roles || (userRole && item.roles.includes(userRole)));
 
     const settingsItems = [
@@ -329,7 +331,7 @@ export default function Navbar() {
                                         ? 'bg-accent text-white shadow-md'
                                     : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
                                     }`}
-                                title="Settings"
+                                title={t('sidebar.appSettings')}
                             >
                                 <Settings size={20} />
                             </Link>

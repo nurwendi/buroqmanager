@@ -143,8 +143,8 @@ export default function LoginPage() {
             setError('Password baru wajib diganti dan tidak boleh menggunakan "buroq".');
             return;
         }
-        if (activationForm.newPassword.length < 4) {
-            setError('Password baru minimal 4 karakter.');
+        if (activationForm.newPassword.length < 6) {
+            setError('Password baru minimal 6 karakter.');
             return;
         }
         if (activationForm.newPassword !== activationForm.confirmPassword) {

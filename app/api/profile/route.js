@@ -38,7 +38,7 @@ export async function PUT(request) {
         body = await request.json();
 
         // Allowed fields for update
-        const allowedFields = ['username', 'password', 'fullName', 'phone', 'address', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate'];
+        const allowedFields = ['username', 'password', 'fullName', 'phone', 'address', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate', 'isolationType'];
         const updates = {};
 
         for (const field of allowedFields) {

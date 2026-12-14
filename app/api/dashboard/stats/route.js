@@ -1,8 +1,56 @@
 import { NextResponse } from 'next/server';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import os from 'os';
+
+const SECRET_CACHE_TTL_MS = 300000; // 5 minutes for secrets & identity
+const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds for active sessions & router resources
+const HW_CACHE_TTL_MS = 15000;      // 15 seconds for active router interfaces/health
+const revalidatingDashRouters = new Set();
+
+async function refreshDashboardRouter(conn, cached, needIdentity, needResource, needSecrets, needActive) {
+    const nowMs = Date.now();
+    const client = await getMikrotikClient(conn.id);
+    const tasks = [
+        needIdentity
+            ? client.write('/system/identity/print').then(r => r[0]?.name || 'Unknown')
+            : Promise.resolve(cached?.identity || 'Unknown'),
+        needResource
+            ? client.write('/system/resource/print').then(r => r[0] || {})
+            : Promise.resolve(cached?.resource || {}),
+        needSecrets
+            ? client.write('/ppp/secret/print', ['.proplist=.id,name,password,profile,service,comment,disabled,remote-address,last-logged-out'])
+            : Promise.resolve(cached?.secrets || []),
+        needActive
+            ? client.write('/ppp/active/print', ['.proplist=.id,name,service,caller-id,address,uptime'])
+            : Promise.resolve(cached?.active || [])
+    ];
+
+    const [identity, resInfo, allSecrets, activeConnections] = await Promise.race([
+        Promise.all(tasks),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('Router Query Timeout')), 3500))
+    ]);
+
+    setSharedRouterCache(conn.id, {
+        identity,
+        identityTimestamp: needIdentity ? nowMs : (cached?.identityTimestamp || nowMs),
+        resource: resInfo,
+        resourceTimestamp: needResource ? nowMs : (cached?.resourceTimestamp || nowMs),
+        secrets: allSecrets,
+        timestamp: needSecrets ? nowMs : (cached?.timestamp || nowMs),
+        active: activeConnections,
+        activeTimestamp: needActive ? nowMs : (cached?.activeTimestamp || nowMs)
+    });
+
+    return {
+        online: true,
+        identity: identity || 'Unknown',
+        resource: resInfo || {},
+        secrets: allSecrets || [],
+        active: activeConnections || []
+    };
+}
 
 let lastCpuSnapshot = os.cpus();
 let lastCpuCalc = { serverCpuLoad: 0, serverCpus: lastCpuSnapshot.map(() => 0), timestamp: Date.now() };
@@ -10,7 +58,6 @@ let lastCpuCalc = { serverCpuLoad: 0, serverCpus: lastCpuSnapshot.map(() => 0), 
 function getServerCpuMetrics() {
     const now = Date.now();
     const currentCpus = os.cpus();
-    // Only recalculate if at least 250ms has elapsed since last snapshot
     if (now - lastCpuCalc.timestamp < 250 && lastCpuCalc.serverCpus.length === currentCpus.length) {
         return lastCpuCalc;
     }
@@ -54,19 +101,16 @@ export async function GET(request) {
         const config = await getConfig();
         const connectionId = getUserConnectionId(currentUser, config);
 
-        // Fallback: If no connection ID for staff/user, try owner's connection
         let effectiveConnectionId = connectionId;
         if (!effectiveConnectionId && currentUser.ownerId) {
             const ownerConn = config.connections?.find(c => c.ownerId === currentUser.ownerId);
             if (ownerConn) effectiveConnectionId = ownerConn.id;
         }
 
-        // SUPERADMIN FALLBACK: Default to first connection if none selected
         if (!effectiveConnectionId && currentUser.role === 'superadmin' && config.connections?.length > 0) {
             effectiveConnectionId = config.connections[0].id;
         }
 
-        // Calculate Server CPU Load instantly using non-blocking delta snapshot
         const { serverCpuLoad, serverCpus } = getServerCpuMetrics();
         const serverMemoryTotal = os.totalmem();
         const serverMemoryFree = os.freemem();
@@ -82,30 +126,74 @@ export async function GET(request) {
             targetConnections = allConnections.filter(c => c.ownerId === ownerId);
         }
 
-        // Fetch each router's status in parallel
-        const routerStats = await Promise.all(targetConnections.map(async (conn) => {
-            try {
-                const connClient = await getMikrotikClient(conn.id);
-                // System Identity
-                const identityRes = await connClient.write('/system/identity/print');
-                const identity = identityRes[0]?.name || 'Unknown';
+        // Deduplicate by host:port so duplicate router entries don't query the same MikroTik twice
+        const hostPortDataPromises = new Map();
 
-                // Health/Resources
-                const resources = await connClient.write('/system/resource/print');
-                const res = resources[0] || {};
+        const getRouterCombinedData = (conn) => {
+            const hpKey = `${conn.host}:${conn.port || 8728}`;
+            if (hostPortDataPromises.has(hpKey)) {
+                return hostPortDataPromises.get(hpKey);
+            }
 
+            const p = (async () => {
+                const nowMs = Date.now();
+                const cached = getSharedRouterCache(conn.id);
+
+                let identity = cached?.identity;
+                let resInfo = cached?.resource;
+                let allSecrets = cached?.secrets;
+                let activeConnections = cached?.active;
+
+                const needIdentity = !identity || (nowMs - (cached?.identityTimestamp || 0) > SECRET_CACHE_TTL_MS);
+                const needResource = !resInfo || (nowMs - (cached?.resourceTimestamp || 0) > ACTIVE_CACHE_TTL_MS);
+                const needSecrets = !Array.isArray(allSecrets) || allSecrets.length === 0 || (nowMs - (cached?.timestamp || 0) > SECRET_CACHE_TTL_MS);
+                const needActive = !Array.isArray(activeConnections) || (nowMs - (cached?.activeTimestamp || cached?.timestamp || 0) > ACTIVE_CACHE_TTL_MS);
+
+                if (identity && resInfo && Array.isArray(allSecrets) && allSecrets.length > 0 && Array.isArray(activeConnections)) {
+                    if ((needIdentity || needResource || needSecrets || needActive) && !revalidatingDashRouters.has(hpKey)) {
+                        revalidatingDashRouters.add(hpKey);
+                        refreshDashboardRouter(conn, cached, needIdentity, needResource, needSecrets, needActive)
+                            .catch(() => {})
+                            .finally(() => revalidatingDashRouters.delete(hpKey));
+                    }
+                    return {
+                        online: true,
+                        identity: identity || 'Unknown',
+                        resource: resInfo || {},
+                        secrets: allSecrets || [],
+                        active: activeConnections || []
+                    };
+                }
+
+                return await refreshDashboardRouter(conn, cached, true, true, true, true);
+            })().catch((err) => {
+                const stale = getSharedRouterCache(conn.id);
+                if (stale?.secrets) {
+                    return {
+                        online: true,
+                        identity: stale.identity || conn.name || 'Unknown',
+                        resource: stale.resource || {},
+                        secrets: stale.secrets || [],
+                        active: stale.active || []
+                    };
+                }
                 return {
-                    id: conn.id,
-                    name: conn.name,
-                    host: conn.host,
-                    ownerId: conn.ownerId,
-                    identity,
-                    status: 'online',
-                    cpuLoad: parseInt(res['cpu-load'] || 0),
-                    memoryUsed: parseInt(res['total-memory'] || 0) - parseInt(res['free-memory'] || 0),
-                    memoryTotal: parseInt(res['total-memory'] || 0)
+                    online: false,
+                    error: err.message
                 };
-            } catch (err) {
+            });
+
+            hostPortDataPromises.set(hpKey, p);
+            return p;
+        };
+
+        const combinedResults = await Promise.all(targetConnections.map(async (conn) => {
+            const data = await getRouterCombinedData(conn);
+            return { conn, data };
+        }));
+
+        const routerStats = combinedResults.map(({ conn, data }) => {
+            if (!data.online) {
                 return {
                     id: conn.id,
                     name: conn.name,
@@ -114,7 +202,19 @@ export async function GET(request) {
                     status: 'offline'
                 };
             }
-        }));
+            const res = data.resource || {};
+            return {
+                id: conn.id,
+                name: conn.name,
+                host: conn.host,
+                ownerId: conn.ownerId,
+                identity: data.identity,
+                status: 'online',
+                cpuLoad: parseInt(res['cpu-load'] || 0),
+                memoryUsed: parseInt(res['total-memory'] || 0) - parseInt(res['free-memory'] || 0),
+                memoryTotal: parseInt(res['total-memory'] || 0)
+            };
+        });
 
         if (!effectiveConnectionId) {
             return NextResponse.json({
@@ -150,7 +250,6 @@ export async function GET(request) {
         let totalCustomers = 0;
         let systemUserCount = 0;
 
-        // --- Aggregation logic for PPPoE active/offline ---
         let allowedUsernames = null;
         if (currentUser.role !== 'superadmin') {
             let filterWhere = {};
@@ -161,7 +260,7 @@ export async function GET(request) {
                 }
             } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(currentUser.role)) {
                 filterWhere = {
-                    OR: [ { agentId: currentUser.id }, { technicianId: currentUser.id } ]
+                    OR: [{ agentId: currentUser.id }, { technicianId: currentUser.id }]
                 };
                 if (currentUser.ownerId) {
                     filterWhere = { AND: [{ ownerId: currentUser.ownerId }, filterWhere] };
@@ -180,110 +279,85 @@ export async function GET(request) {
             }
         }
 
-        const routerCache = globalThis._routerCache || (globalThis._routerCache = new Map());
-        const SECRET_CACHE_TTL_MS = 300000; // 5 minutes for secrets
-        const ACTIVE_CACHE_TTL_MS = 15000;  // 15 seconds for active sessions
+        for (const { data } of combinedResults) {
+            if (!data.online) continue;
+            const allSecrets = data.secrets || [];
+            const activeConnections = data.active || [];
+            const activeMap = new Set(activeConnections.map(a => a.name));
 
-        const pppoeStats = await Promise.all(targetConnections.map(async (conn) => {
-            try {
-                const nowMs = Date.now();
-                const cachedData = routerCache.get(conn.id);
-                let allSecrets, activeConnections;
+            let myTotalUsers = 0;
+            let activeCountForThisRouter = 0;
 
-                if (
-                    cachedData &&
-                    cachedData.secrets &&
-                    nowMs - cachedData.timestamp < SECRET_CACHE_TTL_MS &&
-                    cachedData.active &&
-                    nowMs - (cachedData.activeTimestamp || cachedData.timestamp) < ACTIVE_CACHE_TTL_MS
-                ) {
-                    allSecrets = cachedData.secrets;
-                    activeConnections = cachedData.active;
-                } else {
-                    const client = await getMikrotikClient(conn.id);
-                    if (cachedData && cachedData.secrets && nowMs - cachedData.timestamp < SECRET_CACHE_TTL_MS) {
-                        allSecrets = cachedData.secrets;
-                        activeConnections = await client.write('/ppp/active/print');
-                        routerCache.set(conn.id, {
-                            ...cachedData,
-                            active: activeConnections,
-                            activeTimestamp: nowMs
-                        });
-                    } else {
-                        [activeConnections, allSecrets] = await Promise.all([
-                            client.write('/ppp/active/print'),
-                            client.write('/ppp/secret/print')
-                        ]);
-                        routerCache.set(conn.id, {
-                            timestamp: nowMs,
-                            activeTimestamp: nowMs,
-                            secrets: allSecrets,
-                            active: activeConnections
-                        });
-                    }
-                }
-                
-                const activeMap = new Set(activeConnections.map(a => a.name));
-                let myTotalUsers = 0;
-                let activeCountForThisRouter = 0;
-
-                if (currentUser.role === 'superadmin') {
-                    myTotalUsers = allSecrets.length;
-                    activeCountForThisRouter = allSecrets.filter(s => activeMap.has(s.name)).length;
-                } else {
-                    const mySecrets = allSecrets.filter(s => allowedUsernames.has(s.name));
-                    myTotalUsers = mySecrets.length;
-                    activeCountForThisRouter = mySecrets.filter(s => activeMap.has(s.name)).length;
-                }
-                
-                return {
-                    active: activeCountForThisRouter,
-                    total: myTotalUsers
-                };
-            } catch (err) {
-                console.error(`PPPoE aggregation failed for router ${conn.id}:`, err.message);
-                return { active: 0, total: 0 };
+            if (currentUser.role === 'superadmin') {
+                myTotalUsers = allSecrets.length;
+                activeCountForThisRouter = allSecrets.filter(s => activeMap.has(s.name)).length;
+            } else {
+                const mySecrets = allSecrets.filter(s => allowedUsernames.has(s.name));
+                myTotalUsers = mySecrets.length;
+                activeCountForThisRouter = mySecrets.filter(s => activeMap.has(s.name)).length;
             }
-        }));
 
-        for (const stat of pppoeStats) {
-            myActiveCount += stat.active;
-            pppoeOffline += Math.max(0, stat.total - stat.active);
+            myActiveCount += activeCountForThisRouter;
+            pppoeOffline += Math.max(0, myTotalUsers - activeCountForThisRouter);
         }
 
-        // --- Hardware stats for effective router ---
+        // --- Hardware stats for effective router (cached for 10s across cluster) ---
         try {
-            const client = await getMikrotikClient(effectiveConnectionId);
-            const resources = await client.write('/system/resource/print');
-            const resource = resources[0] || {};
-            cpuLoad = parseInt(resource['cpu-load'] || 0);
-            memoryUsed = parseInt(resource['total-memory'] || 0) - parseInt(resource['free-memory'] || 0);
-            memoryTotal = parseInt(resource['total-memory'] || 0);
+            const nowMs = Date.now();
+            const hwCacheKey = `hw_${effectiveConnectionId}`;
+            const cachedHw = getSharedRouterCache(hwCacheKey);
 
-            try {
-                const health = await client.write('/system/health/print');
-                const tempItem = health.find(h => h.name === 'temperature' || h.name === 'cpu-temperature' || h.name === 'board-temperature');
-                const voltageItem = health.find(h => h.name === 'voltage' || h.name === 'monitor-voltage');
-                if (tempItem) temperature = parseInt(tempItem.value);
-                if (voltageItem) voltage = parseFloat(voltageItem.value);
-            } catch (e) {}
+            if (cachedHw && (nowMs - (cachedHw.timestamp || 0) < HW_CACHE_TTL_MS)) {
+                cpuLoad = cachedHw.cpuLoad || 0;
+                memoryUsed = cachedHw.memoryUsed || 0;
+                memoryTotal = cachedHw.memoryTotal || 0;
+                temperature = cachedHw.temperature ?? null;
+                voltage = cachedHw.voltage ?? null;
+                interfaceStats = cachedHw.interfaceStats || [];
+            } else {
+                const client = await getMikrotikClient(effectiveConnectionId);
+                const [resources, ifaces] = await Promise.all([
+                    client.write('/system/resource/print'),
+                    client.write('/interface/print', ['=stats'])
+                ]);
+                const resource = resources[0] || {};
+                cpuLoad = parseInt(resource['cpu-load'] || 0);
+                memoryUsed = parseInt(resource['total-memory'] || 0) - parseInt(resource['free-memory'] || 0);
+                memoryTotal = parseInt(resource['total-memory'] || 0);
 
-            const ifaces = await client.write('/interface/print', ['=stats']);
-            interfaceStats = ifaces
-                .filter(iface => {
-                    const name = iface.name || '';
-                    return !name.startsWith('pppoe-out') && !name.startsWith('<pppoe-');
-                })
-                .map(iface => ({
-                    name: iface.name,
-                    type: iface.type,
-                    running: iface.running === 'true',
-                    txRate: parseInt(iface['tx-bits-per-second'] || 0),
-                    rxRate: parseInt(iface['rx-bits-per-second'] || 0)
-                }));
+                try {
+                    const health = await client.write('/system/health/print');
+                    const tempItem = health.find(h => h.name === 'temperature' || h.name === 'cpu-temperature' || h.name === 'board-temperature');
+                    const voltageItem = health.find(h => h.name === 'voltage' || h.name === 'monitor-voltage');
+                    if (tempItem) temperature = parseInt(tempItem.value);
+                    if (voltageItem) voltage = parseFloat(voltageItem.value);
+                } catch (e) {}
+
+                interfaceStats = ifaces
+                    .filter(iface => {
+                        const name = iface.name || '';
+                        return !name.startsWith('pppoe-out') && !name.startsWith('<pppoe-');
+                    })
+                    .map(iface => ({
+                        name: iface.name,
+                        type: iface.type,
+                        running: iface.running === 'true',
+                        txRate: parseInt(iface['tx-bits-per-second'] || 0),
+                        rxRate: parseInt(iface['rx-bits-per-second'] || 0)
+                    }));
+
+                setSharedRouterCache(hwCacheKey, {
+                    timestamp: nowMs,
+                    cpuLoad,
+                    memoryUsed,
+                    memoryTotal,
+                    temperature,
+                    voltage,
+                    interfaceStats
+                });
+            }
         } catch (routerErr) {
             console.error('Active router connection failed:', routerErr.message);
-            // Default values already set to 0/empty
         }
 
         if (currentUser.role === 'superadmin') {
@@ -295,8 +369,13 @@ export async function GET(request) {
             adminCount = ac;
             totalCustomers = tc;
             systemUserCount = sc;
+        } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(currentUser.role)) {
+            totalCustomers = allowedUsernames ? allowedUsernames.size : 0;
+            if (currentUser.ownerId) {
+                systemUserCount = await db.user.count({ where: { ownerId: currentUser.ownerId } });
+            }
         } else {
-            const ownerId = (currentUser.role === 'manager' || ['agent', 'partner', 'technician', 'staff', 'editor'].includes(currentUser.role)) ? currentUser.ownerId : currentUser.id;
+            const ownerId = currentUser.role === 'manager' ? currentUser.ownerId : currentUser.id;
             if (ownerId) {
                 [systemUserCount, totalCustomers] = await Promise.all([
                     db.user.count({ where: { ownerId: ownerId } }),
@@ -340,5 +419,3 @@ export async function GET(request) {
         }, { status: 500 });
     }
 }
-
-

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { MapPin, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -20,6 +21,7 @@ const CustomerMap = dynamic(() => import('@/components/CustomerMap'), {
 
 export default function MapsPage() {
     const { t } = useLanguage();
+    const [mapStats, setMapStats] = useState({ total: 0, online: 0, offline: 0, isolir: 0 });
 
     return (
         <motion.div 
@@ -35,8 +37,10 @@ export default function MapsPage() {
                 <div className="bg-black/40 backdrop-blur-md px-4 py-2 rounded-xl border border-white/30 flex items-center gap-3 text-white">
                     <Users size={20} className="text-white/80" />
                     <div>
-                        <p className="text-[10px] sm:text-xs text-white/70 font-medium uppercase tracking-wider">{t('dashboard.totalCustomers')}</p>
-                        <p className="font-bold text-sm sm:text-base leading-tight">Map View</p>
+                        <p className="text-[10px] sm:text-xs text-white/70 font-medium uppercase tracking-wider">Titik Lokasi Pelanggan</p>
+                        <p className="font-bold text-sm sm:text-base leading-tight">
+                            {mapStats.total} Pelanggan ({mapStats.online} Online)
+                        </p>
                     </div>
                 </div>
             </HeaderBanner>
@@ -46,14 +50,16 @@ export default function MapsPage() {
                 <div className="flex items-center gap-3 text-gray-900 dark:text-white">
                     <Users size={20} className="text-blue-500" />
                     <div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">{t('dashboard.totalCustomers')}</p>
-                        <p className="font-bold text-sm sm:text-base leading-tight">Map View</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">Titik Lokasi Pelanggan</p>
+                        <p className="font-bold text-sm sm:text-base leading-tight">
+                            {mapStats.total} Pelanggan ({mapStats.online} Online, {mapStats.offline} Offline)
+                        </p>
                     </div>
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800/60 shadow-md p-1 md:p-2">
-                <CustomerMap />
+            <div className="bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800/60 shadow-md p-2 md:p-3">
+                <CustomerMap onStatsChange={setMapStats} />
             </div>
         </motion.div>
     );
