@@ -10,6 +10,7 @@ import { listBackups } from '@/lib/backup';
 import { isWhatsAppConfigured } from '@/lib/whatsapp';
 import { isDriveConfigured } from '@/lib/gdrive';
 import { serverError } from '@/lib/http-errors';
+import { isManagement, ownerScopeId } from '@/lib/permissions';
 import db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -19,13 +20,13 @@ const ROUTER_STALE_MS = 90000; // > 4x jadwal pengambilan (20 dtk) = dianggap be
 export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) return unauthorizedResponse();
-    if (!['admin', 'manager', 'superadmin'].includes(user.role)) {
+    if (!isManagement(user)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     try {
         const now = Date.now();
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = ownerScopeId(user);
         const config = await getConfig();
         const conns = (config.connections || []).filter((c) => user.role === 'superadmin' || c.ownerId === ownerId);
 

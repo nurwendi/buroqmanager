@@ -3,6 +3,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
 import { serverError } from '@/lib/http-errors';
+import { isManagement, ownerScopeId } from '@/lib/permissions';
 import db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -14,12 +15,12 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) return unauthorizedResponse();
-    if (!['admin', 'manager', 'superadmin'].includes(user.role)) {
+    if (!isManagement(user)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     try {
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = ownerScopeId(user);
         const config = await getConfig();
         const conns = (config.connections || []).filter((c) => user.role === 'superadmin' || c.ownerId === ownerId);
 
