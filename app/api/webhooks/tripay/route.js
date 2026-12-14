@@ -131,6 +131,9 @@ export async function POST(request) {
             if (pppoeUsername) {
                 try {
                     const { restored, outstanding } = await restoreIfFullyPaid(pppoeUsername, payment.ownerId);
+                    import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
+                        username: pppoeUsername, ownerId: payment.ownerId, payment, outstanding, restored,
+                    })).catch(() => {});
                     const { sendTargetedNotificationByUsername } = await import('@/lib/notifications-db');
                     await sendTargetedNotificationByUsername({
                         username: pppoeUsername,

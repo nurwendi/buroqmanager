@@ -315,6 +315,12 @@ export async function POST(request) {
             console.warn('[Payment POST] Auto-restore warning:', restoreErr.message);
         }
 
+        // Bukti bayar via WhatsApp (tidak menghambat respons jika gateway lambat)
+        import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
+            username: body.username, ownerId: paymentResult.ownerId, payment: paymentResult,
+            outstanding: restoreInfo.outstanding, restored: restoreInfo.restored,
+        })).catch(() => {});
+
         // Send Notification
         if (customer?.id) {
             try {
