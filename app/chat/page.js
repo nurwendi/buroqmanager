@@ -426,7 +426,7 @@ export default function ChatPage() {
 
     return (
         <div className="w-full space-y-6">
-            <HeaderBanner
+            <HeaderBanner showActionsOnMobile
                 title={isEn ? 'Internal Team Chat' : 'Komunikasi Tim Internal'}
                 description={
                     isEn

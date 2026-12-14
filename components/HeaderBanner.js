@@ -16,10 +16,11 @@ function loadHeaderSettings() {
 /**
  * Header halaman standar.
  * - Judul + deskripsi + ikon di kiri, aksi (children) di kanan.
- * - Di HP aksi turun ke bawah judul (tidak disembunyikan).
+ * - Aksi (children) tampil di desktop. Di HP disembunyikan karena halaman umumnya punya
+ *   blok aksi khusus HP sendiri; set showActionsOnMobile jika halaman tidak punya.
  * - Latar: gradasi warna utama, opsional gambar dari Pengaturan (dashboardBgUrl).
  */
-export default function HeaderBanner({ title, description, icon: Icon, children }) {
+export default function HeaderBanner({ title, description, icon: Icon, children, showActionsOnMobile = false }) {
     const [bgUrl, setBgUrl] = useState(null);
 
     useEffect(() => {
@@ -36,7 +37,7 @@ export default function HeaderBanner({ title, description, icon: Icon, children 
                 {bgUrl && (
                     <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img loading="lazy" decoding="async" src={bgUrl} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                        <img src={bgUrl} alt="" aria-hidden="true" loading="lazy" decoding="async"
                             className="absolute inset-0 h-full w-full object-cover opacity-35" />
                         <div className="absolute inset-0 bg-gradient-to-r from-brand-950/80 via-brand-900/50 to-transparent" />
                     </>
@@ -61,7 +62,7 @@ export default function HeaderBanner({ title, description, icon: Icon, children 
                     </div>
 
                     {children && (
-                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                        <div className={`${showActionsOnMobile ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-2 md:justify-end`}>
                             {children}
                         </div>
                     )}

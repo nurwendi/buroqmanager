@@ -135,7 +135,7 @@ export default function Navbar() {
             <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4 md:px-8">
                 <div className="flex items-center justify-between h-16">
                     {/* Logo */}
-                    <Link href="/" className="flex items-center gap-3">
+                    <Link href="/" className="flex shrink-0 items-center gap-3 mr-2">
                         {appSettings.logoUrl ? (
                             <img loading="lazy" decoding="async"
                                 src={appSettings.logoUrl}
@@ -151,20 +151,20 @@ export default function Navbar() {
                             {appSettings.appName ? appSettings.appName.charAt(0).toUpperCase() : 'M'}
                         </div>
                         {!appSettings.logoUrl && (
-                            <span className="text-lg font-bold tracking-tight hidden sm:block text-foreground">{appSettings.appName}</span>
+                            <span className="text-lg font-bold tracking-tight whitespace-nowrap hidden sm:block lg:hidden xl:block text-foreground">{appSettings.appName}</span>
                         )}
                     </Link>
 
 
                     {/* Desktop Navigation */}
-                    <div className="hidden lg:flex items-center gap-1">
+                    <div className="hidden lg:flex items-center gap-0.5 xl:gap-1">
                         {/* Dashboard */}
                         {navItems.filter(item => item.href === '/').map((item) => (
                             <Link
                                 key={item.href}
                                 href={item.href}
                                 title={item.label}
-                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
@@ -179,7 +179,7 @@ export default function Navbar() {
                             <div className="relative" ref={billingDropdownRef}>
                                 <button
                                     onClick={() => setIsBillingOpen(!isBillingOpen)}
-                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${billingReportItems.some(item => pathname === item.href)
+                                    className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 rounded-lg transition-all duration-200 ${billingReportItems.some(item => pathname === item.href)
                                         ? 'bg-primary text-primary-foreground shadow-sm'
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -216,7 +216,7 @@ export default function Navbar() {
                             <div className="relative" ref={pppoeDropdownRef}>
                                 <button
                                     onClick={() => setIsPppoeOpen(!isPppoeOpen)}
-                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pppoeItems.some(item => pathname === item.href)
+                                    className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 rounded-lg transition-all duration-200 ${pppoeItems.some(item => pathname === item.href)
                                         ? 'bg-primary text-primary-foreground shadow-sm'
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -255,13 +255,13 @@ export default function Navbar() {
                                 key={item.href}
                                 href={item.href}
                                 title={item.label}
-                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
-                                <span className="hidden xl:inline">{item.label}</span>
+                                <span className="hidden 2xl:inline">{item.label}</span>
                             </Link>
                         ))}
 
@@ -271,13 +271,13 @@ export default function Navbar() {
                                 key={item.href}
                                 href={item.href}
                                 title={item.label}
-                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
-                                <span className="hidden xl:inline">{item.label}</span>
+                                <span className="hidden 2xl:inline">{item.label}</span>
                             </Link>
                         ))}
 
@@ -349,7 +349,7 @@ export default function Navbar() {
                                 className="flex items-center gap-2 px-3 py-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors ml-1"
                             >
                                 <LogOut size={18} />
-                                <span className="hidden xl:inline">{t('sidebar.logout')}</span>
+                                <span className="hidden 2xl:inline">{t('sidebar.logout')}</span>
                             </button>
                         )}
                     </div>

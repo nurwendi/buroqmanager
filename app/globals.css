@@ -521,7 +521,8 @@
   --color-neutral-800: var(--neutral-800);
   --color-neutral-900: var(--neutral-900);
   --color-neutral-950: var(--neutral-950);
-  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+  /* Font utama: Plus Jakarta Sans (paket @fontsource-variable, disimpan di proyek) */
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root {

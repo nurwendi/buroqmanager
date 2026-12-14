@@ -130,7 +130,7 @@ export default function StaffBillingPage() {
     return (
         <div className="space-y-8 pb-12">
             {/* Global Header Banner */}
-            <HeaderBanner
+            <HeaderBanner showActionsOnMobile
                 title={t('billing.staffDashboardTitle')}
                 description="Dashboard penagihan staf dan monitoring performa koleksi komisi."
             >

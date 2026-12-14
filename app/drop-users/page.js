@@ -220,7 +220,7 @@ export default function DropUsersPage() {
     return (
         <div className="space-y-6">
             {/* Global Header Banner */}
-            <HeaderBanner
+            <HeaderBanner showActionsOnMobile
                 title={t('dropUsers.title')}
                 description={t('dropUsers.description')}
                 icon={ShieldAlert}

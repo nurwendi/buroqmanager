@@ -1,3 +1,5 @@
+// Font disimpan di proyek (tanpa unduh dari Google saat build)
+import '@fontsource-variable/plus-jakarta-sans';
 import './globals.css'
 export const dynamic = 'force-dynamic';
 
@@ -12,12 +14,9 @@ export const viewport = {
     ],
 };
 
-import { Plus_Jakarta_Sans } from 'next/font/google'
 import ClientLayout from './ClientLayout';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-// Font utama: Plus Jakarta Sans (terbaca baik di layar kecil, karakter khas & profesional)
-const appFont = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-app', display: 'swap' });
 
 
 import db from '@/lib/db';
@@ -73,7 +72,7 @@ import { Toaster } from "@/components/ui/sonner";
 export default function RootLayout({ children }) {
     return (
         <html lang="id" suppressHydrationWarning>
-            <body className={`${appFont.variable} ${appFont.className}`}>
+            <body className="font-sans">
 
                 <ThemeProvider>
                     <ClientLayout>
