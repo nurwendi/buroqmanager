@@ -28,6 +28,7 @@ import SuperadminStats from "./SuperadminStats";
 import GettingStarted from '@/components/dashboard/GettingStarted';
 import PendingRegistrationStats from "./PendingRegistrationStats";
 import UnifiedFinancialStats from "./UnifiedFinancialStats";
+import { useLiveEvent } from '@/lib/live-events';
 
 const WidgetSkeleton = () => (
   <div className="h-48 rounded-2xl bg-gray-200/60 dark:bg-white/5 animate-pulse" />
@@ -201,6 +202,12 @@ export default function DashboardContent() {
   useEffect(() => {
     fetchStats();
   }, []);
+
+  // Router diperbarui penjadwal -> muat ulang angka dashboard
+  useLiveEvent('status', () => {
+    if (typeof document !== "undefined" && document.hidden) return;
+    fetchStats();
+  });
 
   // Refresh Interval Effect (pause when browser tab is hidden)
   useEffect(() => {

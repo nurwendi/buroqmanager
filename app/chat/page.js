@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
+import { useLiveEvent } from '@/lib/live-events';
 
 const SENDER_COLORS = [
     'text-blue-600 dark:text-blue-400',
@@ -149,6 +150,12 @@ export default function ChatPage() {
         fetchMessages(selectedRoomId, true);
     }, [selectedRoomId, fetchMessages]);
 
+    // Pesan baru diberitahukan server secara langsung; polling hanya cadangan (lebih jarang)
+    useLiveEvent('chat', () => {
+        fetchRooms(false);
+        if (selectedRoomId) fetchMessages(selectedRoomId, false);
+    });
+
     useEffect(() => {
         const interval = setInterval(() => {
             if (typeof document !== 'undefined' && document.hidden) return;
@@ -156,7 +163,7 @@ export default function ChatPage() {
             if (selectedRoomId) {
                 fetchMessages(selectedRoomId, false);
             }
-        }, 4000);
+        }, 20000);
         return () => clearInterval(interval);
     }, [selectedRoomId, fetchRooms, fetchMessages]);
 

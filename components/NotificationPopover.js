@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Bell, Check, Trash2, X, Info, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useLiveEvent } from '@/lib/live-events';
 
 export default function NotificationPopover({ isBadgeOnly = false, position = 'bottom' }) {
     const { t } = useLanguage();
@@ -35,12 +36,20 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
         }
     };
 
+    // Pembaruan langsung: jumlah belum dibaca dikirim server saat berubah
+    useLiveEvent('notifications', (d) => {
+        if (typeof d?.count === 'number') setUnreadCount(d.count);
+        if (isOpen) fetchNotifications();
+    });
+
     useEffect(() => {
         fetchUnreadCount();
+        // Cadangan bila koneksi langsung terputus
         const interval = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             fetchUnreadCount();
             if (isOpen) fetchNotifications();
-        }, 15000); // Check every 15s
+        }, 60000);
 
         return () => clearInterval(interval);
     }, [isOpen]);

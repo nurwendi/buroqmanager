@@ -12,6 +12,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
+import { useLiveEvent } from '@/lib/live-events';
 
 export default function UsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -122,6 +123,8 @@ export default function UsersPage() {
             setStatusSummary({ total: j.totalCustomers || 0, online: j.pppoeActive || 0, offline: j.pppoeOffline || 0 });
         } catch { /* biarkan angka sebelumnya */ }
     };
+
+    useLiveEvent('status', () => refreshStatusSummary());
 
     const fetchData = async (page = 1, search = '', status = 'all') => {
         refreshStatusSummary();
