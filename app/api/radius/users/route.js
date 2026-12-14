@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const ALLOWED_RADIUS_REPLY_ATTRS = new Set([
     'Framed-IP-Address',
@@ -22,7 +23,7 @@ export async function GET(request) {
 
         const where = {};
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             if (!ownerId) return NextResponse.json([]);
 
             const customerWhere = { ownerId };
@@ -70,7 +71,7 @@ export async function POST(request) {
 
         // Isolasi multi-tenant: cegah pembuatan/penimpaan akun RADIUS milik tenant lain
         if (user.role !== 'superadmin') {
-            const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+            const effectiveOwnerId = tenantOwnerId(user);
             if (!effectiveOwnerId) {
                 return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
             }

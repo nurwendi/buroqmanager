@@ -6,6 +6,7 @@ import { verifyToken, isValidSessionPayload } from '@/lib/security';
 import PrintButton from '@/components/PrintButton';
 import CompanyLogo from '@/components/CompanyLogo';
 import ThermalInvoicePrint from '@/components/ThermalInvoicePrint';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,7 +102,7 @@ export default async function InvoicePage({ params }) {
                 ...(sessionUser.role === 'customer'
                     ? { username: sessionUser.pppoeUsername || sessionUser.username }
                     : (sessionUser.role !== 'superadmin'
-                        ? { ownerId: sessionUser.role === 'admin' ? sessionUser.id : sessionUser.ownerId }
+                        ? { ownerId: tenantOwnerId(sessionUser) }
                         : {}))
             }
         });

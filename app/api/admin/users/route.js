@@ -97,7 +97,7 @@ export async function POST(request) {
             body.agentRate = rate;
             body.technicianRate = rate;
         }
-        const { username, password, fullName, phone, address, role, agentNumber, radiusPool } = body;
+        const { radiusPool } = body;
 
         if (body.role === 'viewer') {
             return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager, editor, atau teknisi.' }, { status: 400 });

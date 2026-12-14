@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getLogs } from '@/lib/logs-db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +88,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Message is required' }, { status: 400 });
         }
 
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = tenantOwnerId(user);
 
         const { addLog } = await import('@/lib/logs-db');
         await addLog(String(message).slice(0, 1000), {

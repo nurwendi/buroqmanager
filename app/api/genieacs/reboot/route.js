@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { rebootDevice, getDevice } from '@/lib/genieacs';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -42,7 +43,7 @@ export async function POST(request) {
                     return NextResponse.json({ error: 'Access Denied: You do not own this device.' }, { status: 403 });
                 }
             } else {
-                const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+                const ownerId = tenantOwnerId(user);
                 const customer = await db.customer.findFirst({
                     where: { username: { equals: deviceUser.split("@")[0].trim(), mode: "insensitive" }, ownerId },
                     select: { id: true }

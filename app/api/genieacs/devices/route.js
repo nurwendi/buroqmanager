@@ -5,6 +5,7 @@ import { getUserFromRequest } from '@/lib/api-auth';
 import { getMikrotikClient, getSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const MAC_LINK_CACHE_TTL_MS = 90000;
 let lastMacLinkSyncMs = 0;
@@ -171,7 +172,7 @@ export async function GET(request) {
         }
 
         // ADMIN / MANAGER / STAFF / TECHNICIAN / AGENT: Multitenant & Role Filtering
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = tenantOwnerId(user);
         if (!ownerId) {
             return NextResponse.json([]);
         }

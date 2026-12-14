@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import db from '@/lib/db';
-import admin from 'firebase-admin';
+import { getFirebaseMessaging } from '@/lib/firebase';
 import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
 import { verifyWebhookSignature } from '@/lib/security';
 import { getConfig } from '@/lib/config';
@@ -79,22 +79,6 @@ function pushToInbox(ownerKey, title, body) {
     return item;
 }
 
-function getFirebaseMessaging() {
-    try {
-        if (!admin.apps.length) {
-            const credPath = path.join(process.cwd(), 'firebase-service-account.json');
-            if (!fs.existsSync(credPath)) return null;
-            const serviceAccount = JSON.parse(fs.readFileSync(credPath, 'utf8'));
-            admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
-            });
-        }
-        return admin.messaging();
-    } catch (err) {
-        console.error('[ppp-notify] Firebase init error:', err.message);
-        return null;
-    }
-}
 
 async function getFcmTokensForOwner(ownerKey, pppUsername = '') {
     try {

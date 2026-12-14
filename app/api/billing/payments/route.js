@@ -4,6 +4,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { sendPaymentReceiptEmail } from '@/lib/email';
 import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
 import { nextInvoiceNumber } from '@/lib/invoice-number';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
 const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
@@ -51,7 +52,7 @@ export async function GET(request) {
         where.username = pppoeUser;
         if (user.ownerId) where.ownerId = user.ownerId;
     } else if (user.role !== 'superadmin') {
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = tenantOwnerId(user);
         if (!ownerId) return NextResponse.json([]);
         where.ownerId = ownerId;
 
@@ -166,7 +167,7 @@ export async function POST(request) {
 
         const ownerId = user.role === 'superadmin'
             ? (body.ownerId || null)
-            : (user.role === 'admin' ? user.id : user.ownerId);
+            : tenantOwnerId(user);
 
         if (user.role !== 'superadmin' && !ownerId) {
             return NextResponse.json({ error: 'Forbidden: tenant context missing' }, { status: 403 });
@@ -421,7 +422,7 @@ export async function PATCH(request) {
         }
 
         const ownerFilter = user.role !== 'superadmin'
-            ? { ownerId: user.role === 'admin' ? user.id : user.ownerId }
+            ? { ownerId: tenantOwnerId(user) }
             : {};
 
         let updatedCount = 0;

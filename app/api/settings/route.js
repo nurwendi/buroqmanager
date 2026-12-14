@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { getConfig, saveConfig, isDisallowedRouterHost } from '@/lib/config';
 import { syncUsersFromRouter } from '@/lib/sync-users';
 import { getUserFromRequest } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     const user = await getUserFromRequest(request);
@@ -22,7 +23,7 @@ export async function GET(request) {
     let scopedActiveConnectionId = config.activeConnectionId;
 
     if (user.role !== 'superadmin') {
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = tenantOwnerId(user);
         if (ownerId) {
             safeConnections = safeConnections.filter(c => c.ownerId === ownerId);
             scopedActiveConnectionId = safeConnections[0]?.id || null;

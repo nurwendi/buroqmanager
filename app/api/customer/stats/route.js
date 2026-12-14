@@ -132,6 +132,12 @@ export async function GET(request) {
                     };
                 }
             } catch {}
+        } else if (connectionsToScan.length > 0 && connectionsToScan.every((c) => {
+            const cached = getSharedRouterCache(c.id);
+            return Array.isArray(cached?.active) && Date.now() - (cached.activeTimestamp || 0) < 60000;
+        })) {
+            // Cache semua router masih segar (diisi penjadwal) dan pelanggan tidak ada di sesi aktif:
+            // berarti offline — tidak perlu bertanya ke router satu per satu.
         } else {
             const seenHp = new Set();
             const uniqueConns = connectionsToScan.filter(c => {

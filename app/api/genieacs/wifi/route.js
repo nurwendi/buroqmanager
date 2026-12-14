@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { queueWifiUpdate, getDevice } from '@/lib/genieacs';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -58,7 +59,7 @@ export async function POST(request) {
                 return NextResponse.json({ error: 'Akses ditolak: Perangkat ini bukan milik akun Anda.' }, { status: 403 });
             }
         } else if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             const deviceUser = (parsedDevice.pppoe_user || '').split('@')[0].trim();
             const customer = await db.customer.findFirst({
                 where: {

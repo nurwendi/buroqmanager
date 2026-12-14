@@ -9,7 +9,6 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
     try {
         const { searchParams } = new URL(request.url);
-        const secret = searchParams.get('key') || request.headers.get('x-cron-secret') || request.headers.get('authorization')?.replace('Bearer ', '');
         const hasValidSecret = hasValidCronSecret(request);
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 

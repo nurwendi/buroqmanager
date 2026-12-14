@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 // GET: Fetch a single ticket with its messages
 export async function GET(request, { params }) {
@@ -52,7 +53,7 @@ export async function GET(request, { params }) {
         }
 
         if (user.role !== 'superadmin' && user.role !== 'customer') {
-            const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+            const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
                 return NextResponse.json({ error: 'Access denied' }, { status: 403 });
             }
@@ -94,7 +95,7 @@ export async function PATCH(request, { params }) {
         }
 
         if (user.role !== 'superadmin' && user.role !== 'customer') {
-            const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+            const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
                 return NextResponse.json({ error: 'Access denied' }, { status: 403 });
             }

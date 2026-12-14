@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +40,7 @@ export async function GET(request) {
             ];
             if (user.ownerId) where.ownerId = user.ownerId;
         } else if (user.role === 'admin' || user.role === 'staff' || user.role === 'manager' || user.role === 'editor') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             if (ownerId) {
                 where.ownerId = ownerId;
             }

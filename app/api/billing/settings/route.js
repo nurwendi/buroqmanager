@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getConfig, saveConfig, isDisallowedRouterHost } from '@/lib/config';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse, forbiddenResponse } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const SETTINGS_KEY = 'billing_config';
 
@@ -59,7 +60,7 @@ export async function GET(request) {
 
     const effectiveOwnerId = user.role === 'superadmin'
         ? null
-        : (user.role === 'admin' ? user.id : user.ownerId);
+        : tenantOwnerId(user);
 
     const settings = await getBillingSettings(effectiveOwnerId);
     const config = await getConfig();

@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig } from '@/lib/config';
 import { createWebhookSignature } from '@/lib/security';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -22,7 +23,7 @@ export async function POST(request) {
         }
 
         const config = await getConfig();
-        const tenantId = user.role === 'admin' ? user.id : user.ownerId;
+        const tenantId = tenantOwnerId(user);
         const targetConns = (config.connections || []).filter(c =>
             user.role === 'superadmin' ? true : (c.ownerId === tenantId)
         );

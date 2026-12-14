@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getCustomerBillingSummary } from '@/lib/billing-summary';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function GET(request) {
             return NextResponse.json({ error: 'username wajib diisi' }, { status: 400 });
         }
 
-        const ownerId = user.role === 'superadmin' ? null : (user.role === 'admin' ? user.id : user.ownerId);
+        const ownerId = user.role === 'superadmin' ? null : tenantOwnerId(user);
 
         const customer = await db.customer.findFirst({
             where: {

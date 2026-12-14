@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -45,7 +46,7 @@ export async function GET(request) {
 
             // Filter by Owner
             if (currentUser.role !== 'superadmin') {
-                const ownerId = currentUser.role === 'admin' ? currentUser.id : currentUser.ownerId;
+                const ownerId = tenantOwnerId(currentUser);
                 if (ownerId) where.ownerId = ownerId;
                 else if (currentUser.role !== 'admin') {
                     where.ownerId = 'nothing';
@@ -128,7 +129,7 @@ export async function GET(request) {
 
         // Filter by Owner
         if (currentUser.role !== 'superadmin') {
-            const ownerId = currentUser.role === 'admin' ? currentUser.id : currentUser.ownerId;
+            const ownerId = tenantOwnerId(currentUser);
             if (ownerId) where.ownerId = ownerId;
             else if (currentUser.role !== 'admin') {
                 where.ownerId = 'nothing';

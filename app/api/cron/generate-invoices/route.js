@@ -18,7 +18,6 @@ export async function GET(request) {
         const year = searchParams.get('year') ? parseInt(searchParams.get('year')) : undefined;
         
         // Security Check: Require valid CRON_SECRET or authenticated superadmin/admin session
-        const secret = searchParams.get('key') || request.headers.get('x-cron-secret') || request.headers.get('authorization')?.replace('Bearer ', '');
         const hasValidSecret = hasValidCronSecret(request);
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 

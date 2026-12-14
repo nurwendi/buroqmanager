@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -22,7 +23,7 @@ export async function GET(request) {
 
         // Multi-tenant isolation: scope non-superadmin to their own customer usernames
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             const customerWhere = { ownerId };
             if (user.role === 'technician') {
                 customerWhere.technicianId = user.id;

@@ -3,8 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { triggerConnectionRequest } from '@/lib/genieacs';
 import db from '@/lib/db';
-import fs from 'fs';
-import path from 'path';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const ALLOWED_ROLES = ['superadmin', 'admin'];
 
@@ -42,7 +41,7 @@ export async function POST(request) {
         }
 
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             const deviceUser = (device.pppoeUsername || '').split('@')[0].trim();
             if (deviceUser) {
                 const customer = await db.customer.findFirst({

@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getMikrotikClient } from '@/lib/mikrotik';
+import { tenantOwnerId } from '@/lib/permissions';
 
 
 export async function GET(request, { params }) {
@@ -26,7 +27,7 @@ export async function GET(request, { params }) {
         const customer = await db.customer.findFirst({
             where: {
                 username: username,
-                ...(user.role !== 'superadmin' ? { ownerId: user.role === 'admin' ? user.id : user.ownerId } : {})
+                ...(user.role !== 'superadmin' ? { ownerId: tenantOwnerId(user) } : {})
             }
         });
 
@@ -66,7 +67,7 @@ export async function PUT(request, { params }) {
         const updatedCustomer = await db.customer.updateMany({
             where: {
                 username: username,
-                ...(user.role !== 'superadmin' ? { ownerId: user.role === 'admin' ? user.id : user.ownerId } : {})
+                ...(user.role !== 'superadmin' ? { ownerId: tenantOwnerId(user) } : {})
             },
             data: {
                 name: name || undefined,
@@ -83,7 +84,7 @@ export async function PUT(request, { params }) {
             where: {
                 username: username,
                 role: 'customer',
-                ...(user.role !== 'superadmin' ? { ownerId: user.role === 'admin' ? user.id : user.ownerId } : {})
+                ...(user.role !== 'superadmin' ? { ownerId: tenantOwnerId(user) } : {})
             },
             data: {
                 fullName: name || undefined,
@@ -107,7 +108,7 @@ export async function DELETE(request, { params }) {
         }
 
         // Resolve context
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+        const ownerId = tenantOwnerId(user);
         
         // --- 1. APPROVAL WORKFLOW CHECK ---
         if (['staff', 'agent', 'partner', 'technician'].includes(user.role)) {

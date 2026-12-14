@@ -5,6 +5,7 @@ import { refreshRouter } from '@/lib/router-poller';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import os from 'os';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const SECRET_CACHE_TTL_MS = 300000; // 5 minutes for secrets & identity
 const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds for active sessions & router resources
@@ -96,7 +97,7 @@ export async function GET(request) {
         if (currentUser.role === 'superadmin') {
             targetConnections = allConnections;
         } else {
-            const ownerId = currentUser.role === 'admin' ? currentUser.id : currentUser.ownerId;
+            const ownerId = tenantOwnerId(currentUser);
             targetConnections = allConnections.filter(c => c.ownerId === ownerId);
         }
 

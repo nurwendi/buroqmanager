@@ -4,6 +4,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const SECRET_CACHE_TTL_MS = 300000;
 const ACTIVE_CACHE_TTL_MS = 20000;
@@ -80,7 +81,7 @@ export async function GET(request) {
         // Resolve target routers for this user
         let connections = config.connections || [];
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             connections = ownerId ? connections.filter(c => c.ownerId === ownerId) : [];
         }
 

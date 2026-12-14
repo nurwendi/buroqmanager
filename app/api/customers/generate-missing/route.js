@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -11,7 +12,7 @@ export async function POST(request) {
             return unauthorizedResponse();
         }
 
-        const ownerId = currentUser.role === 'admin' ? currentUser.id : currentUser.ownerId || null;
+        const ownerId = tenantOwnerId(currentUser) || null;
         const client = await getMikrotikClient();
         const users = await client.write('/ppp/secret/print');
 

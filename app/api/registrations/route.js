@@ -5,6 +5,7 @@ import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { generateCustomerId } from '@/lib/customer-utils';
 import { generateActivationCode, ACTIVATION_CODE_TTL_MS } from '@/lib/activation-code';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -16,7 +17,7 @@ export async function GET(request) {
 
         // Filter by Owner
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             if (ownerId) where.ownerId = ownerId;
             else if (user.role !== 'admin') where.ownerId = 'nothing';
 
@@ -76,7 +77,7 @@ export async function POST(request) {
                 if (agentId) {
                     const agent = await db.user.findUnique({ where: { id: agentId } });
                     if (agent) {
-                        ownerId = agent.role === 'admin' ? agent.id : agent.ownerId;
+                        ownerId = tenantOwnerId(agent);
                     }
                 }
 
@@ -127,7 +128,7 @@ export async function POST(request) {
                 if (agentId) {
                     const agent = await db.user.findUnique({ where: { id: agentId } });
                     if (agent) {
-                        ownerId = agent.role === 'admin' ? agent.id : agent.ownerId;
+                        ownerId = tenantOwnerId(agent);
                     }
                 }
 
@@ -172,7 +173,7 @@ export async function POST(request) {
             where: {
                 username: username,
                 status: 'pending',
-                ...(user.role !== 'superadmin' ? { ownerId: user.role === 'admin' ? user.id : user.ownerId } : {})
+                ...(user.role !== 'superadmin' ? { ownerId: tenantOwnerId(user) } : {})
             }
         });
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getNotifications, createBlastNotification, sendTargetedNotificationByUsername } from '@/lib/notifications-db';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     const user = await getUserFromRequest(request);
@@ -42,7 +43,7 @@ export async function POST(request) {
         // Superadmin can blast everything (ownerId null) or specify ownerId
         const ownerId = user.role === 'superadmin'
             ? (body.ownerId || null)
-            : (user.role === 'admin' ? user.id : user.ownerId);
+            : tenantOwnerId(user);
 
         let notification;
 

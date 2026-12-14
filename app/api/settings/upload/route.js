@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { writeFile } from "fs/promises";
 import path from "path";
 import db from "@/lib/db";
-import { getUserFromRequest, unauthorizedResponse } from "@/lib/api-auth";
+import { getUserFromRequest } from "@/lib/api-auth";
 
 const SETTING_KEY = "app_settings";
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB

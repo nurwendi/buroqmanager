@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { generateCustomerIdsBatch } from '@/lib/customer-utils';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -12,7 +13,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
         }
 
-        const ownerId = user.role === 'admin' ? user.id : user.ownerId || user.id;
+        const ownerId = tenantOwnerId(user) || user.id;
 
         // 1. Get all existing usernames from DB (select only username)
         const dbCustomers = await db.customer.findMany({

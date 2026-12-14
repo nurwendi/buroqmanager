@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const ALLOWED_PAYMENT_EDIT_ROLES = ['superadmin', 'admin', 'manager', 'editor'];
 
@@ -31,7 +32,7 @@ export async function PUT(request, { params }) {
             return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
         }
 
-        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+        const effectiveOwnerId = tenantOwnerId(user);
         if (user.role !== 'superadmin' && currentPayment.ownerId !== effectiveOwnerId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }

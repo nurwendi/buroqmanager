@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
-import { getMikrotikClient } from '@/lib/mikrotik';
+import { getSharedRouterCache } from '@/lib/mikrotik';
+import { refreshRouter } from '@/lib/router-poller';
 
 export async function GET(request: Request) {
     try {
@@ -114,69 +115,40 @@ export async function GET(request: Request) {
         let onlineRouters = 0;
         let pppoeActive = 0;
         
+        // Data router dari cache bersama (diisi penjadwal tiap 20 dtk); bertanya langsung hanya jika cache kosong/kedaluwarsa
+        const STALE_MS = 90000;
         const routers = await Promise.all(targetConnections.map(async (conn: any) => {
             try {
-                const connClient = await getMikrotikClient(conn.id);
-                
-                // Fetch basic info and active sessions in parallel
-                const [identityRes, resources, pppActive] = await Promise.all([
-                    connClient.write('/system/identity/print'),
-                    connClient.write('/system/resource/print'),
-                    connClient.write('/ppp/active/print')
-                ]);
-
-                const identity = identityRes[0]?.name || 'Unknown';
-                const res = resources[0] || {};
-                
+                let data: any = getSharedRouterCache(conn.id);
+                const fresh = data && Array.isArray(data.active) && Date.now() - (data.activeTimestamp || 0) < STALE_MS;
+                if (!fresh) data = await refreshRouter(conn, data);
+                const res = data.resource || {};
                 onlineRouters++;
-
-                // Count active sessions belonging to this user's scope
-                if (Array.isArray(pppActive)) {
-                    const routerActiveCount = pppActive.filter(a => a.name && allowedUsernamesLower.has(a.name.toLowerCase())).length;
-                    pppoeActive += routerActiveCount;
+                if (Array.isArray(data.active)) {
+                    pppoeActive += data.active.filter((a: any) => a.name && allowedUsernamesLower.has(String(a.name).toLowerCase())).length;
                 }
-                
                 return {
                     id: conn.id,
                     name: conn.name,
                     host: conn.host,
-                    identity,
+                    identity: data.identity || 'Unknown',
                     status: 'online',
                     cpuLoad: parseInt(res['cpu-load'] || '0'),
                     memoryUsed: parseInt(res['total-memory'] || '0') - parseInt(res['free-memory'] || '0'),
                     memoryTotal: parseInt(res['total-memory'] || '0'),
                 };
             } catch (err) {
-                return {
-                    id: conn.id,
-                    name: conn.name,
-                    host: conn.host,
-                    status: 'offline',
-                    cpuLoad: 0
-                };
+                return { id: conn.id, name: conn.name, host: conn.host, status: 'offline', cpuLoad: 0 };
             }
         }));
 
         // 4. Pending Approvals (Registrations & Payments)
-        const pendingRegs = await db.registration.findMany({
-            where: { ...whereClause, status: 'pending' },
-            orderBy: { createdAt: 'desc' },
-            take: 10
-        });
-
-        const pendingPaymentList = await db.payment.findMany({
-            where: { ...baseWhere, status: 'pending' },
-            orderBy: { date: 'desc' },
-            take: 10
-        });
-
-        const pendingRegistrationsCount = await db.registration.count({
-            where: { ...whereClause, status: 'pending' }
-        });
-
-        const pendingPaymentsCount = await db.payment.count({
-            where: { ...baseWhere, status: 'pending' }
-        });
+        const [pendingRegs, pendingPaymentList, pendingRegistrationsCount, pendingPaymentsCount] = await Promise.all([
+            db.registration.findMany({ where: { ...whereClause, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }),
+            db.payment.findMany({ where: { ...baseWhere, status: 'pending' }, orderBy: { date: 'desc' }, take: 10 }),
+            db.registration.count({ where: { ...whereClause, status: 'pending' } }),
+            db.payment.count({ where: { ...baseWhere, status: 'pending' } }),
+        ]);
 
         const pendingPayments = [
             ...pendingRegs.map(r => ({

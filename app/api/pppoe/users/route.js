@@ -3,6 +3,7 @@ import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache, clearSha
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { getConfig, resolveAuthorizedRouterId } from '@/lib/config';
+import { tenantOwnerId } from '@/lib/permissions';
 
 const SECRET_CACHE_TTL_MS = 300000; // 5 minutes cache for PPPoE secrets across all PM2 workers
 const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds cache for active sessions
@@ -72,7 +73,7 @@ export async function GET(request) {
         let connections = config.connections || [];
 
         if (user.role !== 'superadmin') {
-            const ownerId = user.role === 'admin' ? user.id : user.ownerId;
+            const ownerId = tenantOwnerId(user);
             if (ownerId) {
                 connections = connections.filter(c => c.ownerId === ownerId);
             } else {

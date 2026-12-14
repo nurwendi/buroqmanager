@@ -1,30 +1,12 @@
 import { NextResponse } from 'next/server';
 import { normalizeChatImageUrl } from '@/lib/chat-media';
-import fs from 'fs';
-import path from 'path';
-import admin from 'firebase-admin';
+import { getFirebaseMessaging } from '@/lib/firebase';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { handlePushError } from '@/lib/notifications-db';
 
 export const dynamic = 'force-dynamic';
 
-function getFirebaseMessaging() {
-    try {
-        if (!admin.apps.length) {
-            const credPath = path.join(process.cwd(), 'firebase-service-account.json');
-            if (!fs.existsSync(credPath)) return null;
-            const serviceAccount = JSON.parse(fs.readFileSync(credPath, 'utf8'));
-            admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
-            });
-        }
-        return admin.messaging();
-    } catch (err) {
-        console.error('[chat-push] Firebase init error:', err.message);
-        return null;
-    }
-}
 
 async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
     try {

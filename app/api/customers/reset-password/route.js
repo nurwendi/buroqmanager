@@ -4,6 +4,7 @@ import db from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { generateActivationCode, ACTIVATION_CODE_TTL_MS, LEGACY_DEFAULT_PASSWORD, isUnactivatedPassword } from '@/lib/activation-code';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
@@ -26,7 +27,7 @@ export async function POST(request) {
         }
 
         // Multi-tenant isolation: check ownership
-        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+        const effectiveOwnerId = tenantOwnerId(user);
 
         const customer = await db.customer.findFirst({
             where: {
@@ -71,7 +72,7 @@ export async function POST(request) {
         const wasActivated = resetToDefault ? !(await isUnactivatedPassword(customer.password)) : false;
         const activationCodePurpose = resetToDefault ? (wasActivated ? 'reset' : 'activation') : null;
 
-        const updated = await db.customer.update({
+        await db.customer.update({
             where: { id: customer.id },
             data: {
                 password: hashedPassword,

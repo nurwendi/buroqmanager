@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig, getUserConnectionId } from '@/lib/config';
+import { tenantOwnerId } from '@/lib/permissions';
 
 export async function DELETE(request, { params }) {
     try {
@@ -19,7 +20,7 @@ export async function DELETE(request, { params }) {
         }
 
         const config = await getConfig();
-        const effectiveOwnerId = user.role === 'admin' ? user.id : user.ownerId;
+        const effectiveOwnerId = tenantOwnerId(user);
         let connectionId = getUserConnectionId(user, config);
         let targetId = id;
 
