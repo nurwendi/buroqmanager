@@ -3,6 +3,7 @@ import db from '@/lib/db';
 import crypto from 'crypto';
 import { restoreIfFullyPaid } from '@/lib/billing-actions';
 import { decryptSecret } from '@/lib/security';
+import { buildCommissions } from '@/lib/commission';
 
 export async function POST(request) {
     try {
@@ -135,41 +136,8 @@ export async function POST(request) {
                 try {
                     const existingCommissions = await db.commission.count({ where: { paymentId: payment.id } });
                     if (existingCommissions === 0) {
-                        const commissionsToCreate = [];
-                        if (customer.agent && customer.technician && customer.agent.id === customer.technician.id) {
-                            const unifiedRate = customer.agent.agentRate > 0 ? customer.agent.agentRate : (customer.technician.technicianRate || 0);
-                            if (unifiedRate > 0) {
-                                commissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: customer.agent.id,
-                                    username: customer.agent.username,
-                                    role: 'agent',
-                                    rate: unifiedRate,
-                                    amount: (payment.amount * unifiedRate) / 100
-                                });
-                            }
-                        } else {
-                            if (customer.agent && customer.agent.agentRate > 0) {
-                                commissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: customer.agent.id,
-                                    username: customer.agent.username,
-                                    role: 'agent',
-                                    rate: customer.agent.agentRate,
-                                    amount: (payment.amount * customer.agent.agentRate) / 100
-                                });
-                            }
-                            if (customer.technician && customer.technician.technicianRate > 0) {
-                                commissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: customer.technician.id,
-                                    username: customer.technician.username,
-                                    role: 'technician',
-                                    rate: customer.technician.technicianRate,
-                                    amount: (payment.amount * customer.technician.technicianRate) / 100
-                                });
-                            }
-                        }
+                        const commissionsToCreate = buildCommissions(payment.amount, customer.agent, customer.technician)
+                            .map(c => ({ ...c, paymentId: payment.id }));
                         if (commissionsToCreate.length > 0) {
                             await db.commission.createMany({ data: commissionsToCreate });
                         }

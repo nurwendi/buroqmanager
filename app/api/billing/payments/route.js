@@ -2,69 +2,22 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { sendPaymentReceiptEmail } from '@/lib/email';
+import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
 const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
 const FIELD_STAFF_ROLES = ['staff', 'agent', 'partner', 'technician'];
 
 async function calculateCommissions(amount, username, ownerId = null) {
-    const commissionsData = [];
-
-    const where = { username };
-    if (ownerId) {
-        where.ownerId = ownerId;
-    }
-
     const customer = await db.customer.findFirst({
-        where,
+        where: { username, ...(ownerId ? { ownerId } : {}) },
         include: {
-            agent: { select: { id: true, username: true, role: true, isAgent: true, agentRate: true } },
-            technician: { select: { id: true, username: true, role: true, isTechnician: true, technicianRate: true } }
+            agent: { select: COMMISSION_USER_SELECT },
+            technician: { select: COMMISSION_USER_SELECT }
         }
     });
-
-    if (customer) {
-        const agent = customer.agent;
-        const technician = customer.technician;
-
-        if (agent && technician && agent.id === technician.id) {
-            const unifiedRate = agent.agentRate > 0 ? agent.agentRate : (technician.technicianRate || 0);
-            if ((agent.isAgent || agent.isTechnician || agent.role === 'staff') && unifiedRate > 0) {
-                const commissionAmount = (amount * unifiedRate) / 100;
-                commissionsData.push({
-                    userId: agent.id,
-                    username: agent.username,
-                    role: 'agent',
-                    rate: unifiedRate,
-                    amount: commissionAmount
-                });
-            }
-        } else {
-            if (agent && (agent.isAgent || agent.role === 'staff') && agent.agentRate > 0) {
-                const commissionAmount = (amount * agent.agentRate) / 100;
-                commissionsData.push({
-                    userId: agent.id,
-                    username: agent.username,
-                    role: 'agent',
-                    rate: agent.agentRate,
-                    amount: commissionAmount
-                });
-            }
-
-            if (technician && (technician.isTechnician || technician.role === 'staff') && technician.technicianRate > 0) {
-                const commissionAmount = (amount * technician.technicianRate) / 100;
-                commissionsData.push({
-                    userId: technician.id,
-                    username: technician.username,
-                    role: 'technician',
-                    rate: technician.technicianRate,
-                    amount: commissionAmount
-                });
-            }
-        }
-    }
-
-    return commissionsData;
+    if (!customer) return [];
+    return buildCommissions(amount, customer.agent, customer.technician);
 }
 
 export async function GET(request) {
@@ -489,8 +442,8 @@ export async function PATCH(request) {
                         ...ownerFilter
                     },
                     include: {
-                        agent: { select: { id: true, username: true, role: true, isAgent: true, agentRate: true } },
-                        technician: { select: { id: true, username: true, role: true, isTechnician: true, technicianRate: true } }
+                        agent: { select: COMMISSION_USER_SELECT },
+                        technician: { select: COMMISSION_USER_SELECT }
                     }
                 });
 
@@ -505,43 +458,10 @@ export async function PATCH(request) {
                         || customers.find(c => c.username === payment.username);
 
                     if (customer) {
-                        const agent = customer.agent;
-                        const technician = customer.technician;
-                        if (agent && technician && agent.id === technician.id) {
-                            const unifiedRate = agent.agentRate > 0 ? agent.agentRate : (technician.technicianRate || 0);
-                            if ((agent.isAgent || agent.isTechnician || agent.role === 'staff') && unifiedRate > 0) {
-                                allCommissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: agent.id,
-                                    username: agent.username,
-                                    role: 'agent',
-                                    rate: unifiedRate,
-                                    amount: (payment.amount * unifiedRate) / 100
-                                });
-                            }
-                        } else {
-                            if (agent && (agent.isAgent || agent.role === 'staff') && agent.agentRate > 0) {
-                                allCommissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: agent.id,
-                                    username: agent.username,
-                                    role: 'agent',
-                                    rate: agent.agentRate,
-                                    amount: (payment.amount * agent.agentRate) / 100
-                                });
-                            }
-
-                            if (technician && (technician.isTechnician || technician.role === 'staff') && technician.technicianRate > 0) {
-                                allCommissionsToCreate.push({
-                                    paymentId: payment.id,
-                                    userId: technician.id,
-                                    username: technician.username,
-                                    role: 'technician',
-                                    rate: technician.technicianRate,
-                                    amount: (payment.amount * technician.technicianRate) / 100
-                                });
-                            }
-                        }
+                        allCommissionsToCreate.push(
+                            ...buildCommissions(payment.amount, customer.agent, customer.technician)
+                                .map(c => ({ ...c, paymentId: payment.id }))
+                        );
                     }
                 }
 
