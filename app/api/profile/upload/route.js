@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
@@ -53,6 +54,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true, avatarUrl });
     } catch (error) {
         console.error('Avatar upload error:', error);
-        return NextResponse.json({ error: error.message || "Failed to upload avatar" }, { status: 500 });
+        return serverError(error, "Failed to upload avatar");
     }
 }

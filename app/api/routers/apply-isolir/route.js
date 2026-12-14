@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getConfig, getUserConnectionId } from '@/lib/config';
@@ -198,6 +199,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('Apply Isolir API Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { verifyToken } from '@/lib/security';
@@ -221,6 +222,6 @@ export async function POST(request) {
         });
     } catch (error) {
         console.error('[POST /api/auth/activate] Error:', error);
-        return NextResponse.json({ error: error.message || 'Gagal mengirim pengajuan aktivasi.' }, { status: 500 });
+        return serverError(error, 'Gagal mengirim pengajuan aktivasi.');
     }
 }

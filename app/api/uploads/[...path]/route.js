@@ -9,6 +9,11 @@ export async function GET(request, { params }) {
         return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
+    // Folder internal tidak disajikan lewat rute publik ini
+    if (['chat', 'firmware'].includes(String(pathArray[0]).toLowerCase())) {
+        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+    }
+
     try {
         const filePath = path.join(process.cwd(), 'public', 'uploads', ...pathArray);
         

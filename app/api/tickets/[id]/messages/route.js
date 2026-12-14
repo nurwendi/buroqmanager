@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
 
@@ -199,6 +200,6 @@ export async function POST(request, { params }) {
         return NextResponse.json(ticketMessage);
     } catch (error) {
         console.error(`[POST /api/tickets/${ticketId}/messages] Error:`, error);
-        return NextResponse.json({ error: error.message || 'Failed to send message' }, { status: 500 });
+        return serverError(error, 'Failed to send message');
     }
 }

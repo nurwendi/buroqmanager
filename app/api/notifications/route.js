@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getNotifications, createBlastNotification, sendTargetedNotificationByUsername } from '@/lib/notifications-db';
 
@@ -70,6 +71,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true, notification });
     } catch (error) {
         console.error('[API Notifications] Error:', error);
-        return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+        return serverError(error, 'Internal Server Error');
     }
 }

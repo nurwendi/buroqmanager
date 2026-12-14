@@ -1,5 +1,6 @@
 
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 
@@ -88,6 +89,6 @@ export async function DELETE(request) {
 
         return NextResponse.json({ success: true });
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

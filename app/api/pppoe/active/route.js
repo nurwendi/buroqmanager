@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig } from '@/lib/config';
@@ -139,6 +140,6 @@ export async function GET(request) {
         return NextResponse.json(allActiveConnections);
     } catch (error) {
         console.error('Error fetching active connections:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

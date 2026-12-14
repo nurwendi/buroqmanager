@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig, getUserConnectionId } from '@/lib/config';
@@ -20,7 +21,7 @@ export async function GET(request) {
         const pools = await client.write('/ip/pool/print');
         return NextResponse.json(pools);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 

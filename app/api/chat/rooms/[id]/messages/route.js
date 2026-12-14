@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { normalizeChatImageUrl } from '@/lib/chat-media';
 import fs from 'fs';
 import path from 'path';
 import admin from 'firebase-admin';
@@ -175,8 +176,14 @@ export async function GET(request, { params }) {
             return t > latest ? t : latest;
         }, 0);
 
+        const withSignedImages = (m) => m && ({
+            ...m,
+            imageUrl: normalizeChatImageUrl(m.imageUrl),
+            replyTo: m.replyTo ? { ...m.replyTo, imageUrl: normalizeChatImageUrl(m.replyTo.imageUrl) } : m.replyTo,
+        });
+
         return NextResponse.json({
-            messages,
+            messages: messages.map(withSignedImages),
             isDelta,
             otherLastReadAt: maxReadTs ? new Date(maxReadTs).toISOString() : null,
         });
@@ -197,7 +204,9 @@ export async function POST(request, { params }) {
         const { id: roomId } = await params;
         const body = await request.json();
         const content = (body?.content || '').trim();
-        const imageUrl = body?.imageUrl || null;
+        // Hanya gambar yang diunggah lewat /api/chat/upload yang diterima (bukan URL luar sembarang)
+        const rawImage = typeof body?.imageUrl === 'string' ? body.imageUrl : null;
+        const imageUrl = rawImage && /^\/(?:uploads\/chat|api\/chat\/image)\//.test(rawImage) ? normalizeChatImageUrl(rawImage) : null;
         const replyToId = body?.replyToId || null;
 
         if (!content && !imageUrl) {
@@ -262,7 +271,7 @@ export async function POST(request, { params }) {
 
         sendChatPushNotifications(roomId, user, content, imageUrl);
 
-        return NextResponse.json({ message }, { status: 201 });
+        return NextResponse.json({ message: { ...message, imageUrl: normalizeChatImageUrl(message.imageUrl) } }, { status: 201 });
     } catch (error) {
         console.error('Error sending message:', error);
         return NextResponse.json({ error: 'Gagal mengirim pesan' }, { status: 500 });

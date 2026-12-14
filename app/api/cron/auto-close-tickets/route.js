@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import { hasValidCronSecret } from '@/lib/cron-auth';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
@@ -77,6 +78,6 @@ export async function GET(request) {
 
     } catch (error) {
         console.error('Auto-Close Tickets Cron Error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }

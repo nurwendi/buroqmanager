@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 
@@ -29,7 +30,7 @@ export async function GET(request) {
 
         return NextResponse.json(vlans);
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
 
@@ -69,6 +70,6 @@ export async function POST(request) {
 
         return NextResponse.json({ success: true, vlans });
     } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return serverError(error);
     }
 }
