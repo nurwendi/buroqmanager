@@ -26,9 +26,19 @@ describe('validasi sesi', () => {
     });
 
     it('role terbaru diambil dari database (bukan dari token)', async () => {
-        h.db.user.findUnique.mockResolvedValue({ ...dbUser, role: 'staff' });
+        h.db.user.findUnique.mockResolvedValue({ ...dbUser, role: 'manager' });
         const t = await signToken({ purpose: 'session', id: 'u1', username: 'admin', role: 'admin', pv: passwordFingerprint('HASH-A') });
-        expect((await getUserFromRequest(reqWith(t))).role).toBe('staff');
+        expect((await getUserFromRequest(reqWith(t))).role).toBe('manager');
+    });
+
+    it('sales/staff lama otomatis menjadi Teknisi dengan hak gabungan', async () => {
+        for (const legacy of ['staff', 'agent']) {
+            h.db.user.findUnique.mockResolvedValue({ ...dbUser, role: legacy, isAgent: false, isTechnician: false });
+            const t = await signToken({ purpose: 'session', id: 'u1', username: 'admin', role: legacy, pv: passwordFingerprint('HASH-A') });
+            const u = await getUserFromRequest(reqWith(t));
+            expect(u.role).toBe('technician');
+            expect(u.isAgent && u.isTechnician).toBe(true);
+        }
     });
 
     it('akun dihapus: token ditolak', async () => {
