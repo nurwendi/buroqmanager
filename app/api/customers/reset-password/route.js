@@ -90,8 +90,7 @@ export async function POST(request) {
         try {
             await db.log.create({
                 data: {
-                    action: 'RESET_CUSTOMER_PASSWORD',
-                    details: `Password akun pelanggan ${customer.customerId} (${customer.username}) direset oleh ${user.username} (${user.role}). Password baru: ${resetToDefault ? 'reset + kode aktivasi baru' : 'custom'}.`,
+                    message: `[RESET_CUSTOMER_PASSWORD] Password akun pelanggan ${customer.customerId} (${customer.username}) direset oleh ${user.username} (${user.role}). Password baru: ${resetToDefault ? 'reset + kode aktivasi baru' : 'custom'}.`,
                     ownerId: customer.ownerId || effectiveOwnerId
                 }
             }).catch(() => { });
