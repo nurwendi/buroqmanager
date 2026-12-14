@@ -91,11 +91,23 @@ function getServerCpuMetrics() {
     return lastCpuCalc;
 }
 
+// Hasil status pelanggan disimpan sebentar per akun, agar dashboard, widget, halaman PPPoE &
+// daftar pelanggan yang dibuka bersamaan memakai SATU hasil hitung yang sama.
+const STATUS_TTL_MS = 5000;
+const statusCache = new Map(); // userId -> { at, body }
+
 export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        // ?only=status -> hanya Total/Online/Offline (ringan; dipakai halaman PPPoE, daftar pelanggan & widget)
+        const onlyStatus = new URL(request.url).searchParams.get('only') === 'status';
+        if (onlyStatus) {
+            const hit = statusCache.get(currentUser.id);
+            if (hit && Date.now() - hit.at < STATUS_TTL_MS) return NextResponse.json(hit.body);
         }
 
         const { getConfig, getUserConnectionId } = await import('@/lib/config');
@@ -290,6 +302,19 @@ export async function GET(request) {
         myActiveCount = pppoeStatus.online;
         pppoeOffline = pppoeStatus.offline;
 
+        const buildStatusBody = async () => {
+            if (pppoeStatus.reachableRouters > 0) {
+                return { totalCustomers: pppoeStatus.total, pppoeActive: pppoeStatus.online, pppoeOffline: pppoeStatus.offline, routersReachable: true, updatedAt: new Date().toISOString() };
+            }
+            const dbTotal = currentUser.role === 'superadmin' ? await db.customer.count() : (allowedUsernames ? allowedUsernames.size : 0);
+            return { totalCustomers: dbTotal, pppoeActive: 0, pppoeOffline: dbTotal, routersReachable: false, updatedAt: new Date().toISOString() };
+        };
+        if (onlyStatus) {
+            const body = await buildStatusBody();
+            statusCache.set(currentUser.id, { at: Date.now(), body });
+            return NextResponse.json(body);
+        }
+
         // --- Hardware stats for effective router (cached for 10s across cluster) ---
         try {
             const nowMs = Date.now();
@@ -377,6 +402,11 @@ export async function GET(request) {
         const registeredCustomers = totalCustomers; // jumlah pelanggan terdaftar di database
         if (pppoeStatus.reachableRouters > 0) totalCustomers = pppoeStatus.total;
         else { myActiveCount = 0; pppoeOffline = totalCustomers; }
+        statusCache.set(currentUser.id, {
+            at: Date.now(),
+            body: { totalCustomers, pppoeActive: myActiveCount, pppoeOffline, routersReachable: pppoeStatus.reachableRouters > 0, updatedAt: new Date().toISOString() },
+        });
+        if (statusCache.size > 2000) statusCache.clear();
 
         return NextResponse.json({
             pppoeActive: myActiveCount,

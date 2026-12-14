@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summarizePppoeStatus, summarizeUserRows } from '@/lib/customer-status';
+import { summarizePppoeStatus } from '@/lib/customer-status';
 
 const r = (secrets, active, online = true) => ({ data: { online, secrets: secrets.map((name) => ({ name })), active: active.map((name) => ({ name })) } });
 
@@ -15,9 +15,5 @@ describe('status pelanggan (satu rumus)', () => {
     it('router tidak terjangkau diabaikan, cakupan staf dihormati', () => {
         const s = summarizePppoeStatus([r(['a', 'b'], ['a']), r(['x'], ['x'], false)], new Set(['a']));
         expect(s).toMatchObject({ total: 1, online: 1, offline: 0, reachableRouters: 1 });
-    });
-    it('baris halaman PPPoE memakai rumus yang sama', () => {
-        expect(summarizeUserRows([{ name: 'a', _active: true }, { name: 'A' }, { name: 'b' }, { _isError: true, name: 'r1' }]))
-            .toEqual({ total: 2, online: 1, offline: 1 });
     });
 });

@@ -12,7 +12,6 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
-import { summarizeUserRows } from '@/lib/customer-status';
 
 export default function UsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -21,6 +20,7 @@ export default function UsersPage() {
     const pathname = usePathname();
 
     // State
+    const [statusSummary, setStatusSummary] = useState({ total: 0, online: 0, offline: 0 });
     const [users, setUsers] = useState([]);
     const [profiles, setProfiles] = useState([]);
     const [activeConnections, setActiveConnections] = useState([]);
@@ -112,7 +112,19 @@ export default function UsersPage() {
     const searchDebounceRef = useRef(null);
 
     // Fetch All Data - GenieACS lazy-loaded separately to speed up initial load
+    // Total/Online/Offline dihitung SEKALI di server (sama persis dengan dashboard & widget),
+    // bukan dari baris yang sedang tampil (daftar dimuat per halaman).
+    const refreshStatusSummary = async () => {
+        try {
+            const res = await fetch('/api/dashboard/stats?only=status');
+            if (!res.ok) return;
+            const j = await res.json();
+            setStatusSummary({ total: j.totalCustomers || 0, online: j.pppoeActive || 0, offline: j.pppoeOffline || 0 });
+        } catch { /* biarkan angka sebelumnya */ }
+    };
+
     const fetchData = async (page = 1, search = '', status = 'all') => {
+        refreshStatusSummary();
         try {
             setLoading(true);
             const limit = rowsPerPage === 'All' ? 500 : (rowsPerPage || 100);
@@ -184,6 +196,7 @@ export default function UsersPage() {
             try {
                 const activeRes = await fetch('/api/pppoe/active');
                 if (activeRes.ok) setActiveConnections(await activeRes.json());
+                refreshStatusSummary();
             } catch (e) { console.error("Auto-refresh failed", e); }
         }, 60000);
         return () => clearInterval(interval);
@@ -1243,11 +1256,6 @@ export default function UsersPage() {
     };
 
     // Compute accurate online count for local users (exclude RADIUS/other router sessions not in our list)
-    // Rumus sama dengan dashboard & widget (lib/customer-status.js): nama unik, Online + Offline = Total
-    const statusSummary = useMemo(
-        () => summarizeUserRows(users.map(u => ({ ...u, _active: u._active || activeConnectionsMap.has(u.name) }))),
-        [users, activeConnectionsMap]
-    );
     const onlineUsersCount = statusSummary.online;
 
     return (
