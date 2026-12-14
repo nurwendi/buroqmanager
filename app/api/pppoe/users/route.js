@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache, clearSharedRouterCache } from '@/lib/mikrotik';
+import { getMikrotikClient, getSharedRouterCache, clearSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { getConfig, resolveAuthorizedRouterId } from '@/lib/config';
 import { tenantOwnerId } from '@/lib/permissions';
+import { refreshRouter } from '@/lib/router-poller';
 
 const SECRET_CACHE_TTL_MS = 300000; // 5 minutes cache for PPPoE secrets across all PM2 workers
 const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds cache for active sessions
@@ -14,39 +15,10 @@ const CAN_SEE_PPPOE_SECRET_ROLES = ['superadmin', 'admin', 'manager', 'technicia
 
 export const dynamic = 'force-dynamic';
 
+// Pengambilan data router dipusatkan di lib/router-poller.js (dipakai juga dashboard & penjadwal)
 async function refreshRouterUsersAndActive(conn, cached, needSecrets, needActive) {
-    const nowMs = Date.now();
-    const client = await getMikrotikClient(conn.id);
-    const queries = [
-        needSecrets
-            ? client.write('/ppp/secret/print', [
-                '.proplist=.id,name,password,profile,service,comment,disabled,remote-address,last-logged-out'
-            ])
-            : Promise.resolve(cached?.secrets || []),
-        needActive
-            ? client.write('/ppp/active/print', [
-                '.proplist=.id,name,service,caller-id,address,uptime'
-            ])
-            : Promise.resolve(cached?.active || [])
-    ];
-
-    const [routerUsers, activeConnections] = await Promise.race([
-        Promise.all(queries),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Router Query Timeout')), 3500))
-    ]);
-
-    const existing = getSharedRouterCache(conn.id) || {};
-    const validSecrets = Array.isArray(routerUsers) && routerUsers.length > 0 ? routerUsers : (existing.secrets || routerUsers || []);
-    const validActive = Array.isArray(activeConnections) ? activeConnections : (existing.active || []);
-
-    setSharedRouterCache(conn.id, {
-        timestamp: (needSecrets && Array.isArray(routerUsers) && routerUsers.length > 0) ? nowMs : (existing.timestamp || nowMs),
-        activeTimestamp: nowMs,
-        secrets: validSecrets,
-        active: validActive
-    });
-
-    return { routerUsers: validSecrets, activeConnections: validActive };
+    const data = await refreshRouter(conn, cached, false, false, needSecrets, needActive);
+    return { routerUsers: data.secrets, activeConnections: data.active };
 }
 
 export async function GET(request) {

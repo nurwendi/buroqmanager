@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
-import { sendPaymentReceiptEmail } from '@/lib/email';
 import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
 import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { tenantOwnerId } from '@/lib/permissions';
+import { afterPaymentCompleted } from '@/lib/payment-effects';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
 const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
@@ -305,54 +305,11 @@ export async function POST(request) {
             });
         }
 
-        // Otomatis buka isolir HANYA jika seluruh tagihan pelanggan sudah lunas
-        let restoreInfo = { restored: false, outstanding: 0 };
-        try {
-            const { restoreIfFullyPaid } = await import('@/lib/billing-actions');
-            restoreInfo = await restoreIfFullyPaid(body.username, paymentResult.ownerId);
-        } catch (restoreErr) {
-            console.warn('[Payment POST] Auto-restore warning:', restoreErr.message);
-        }
-
-        // Bukti bayar via WhatsApp (tidak menghambat respons jika gateway lambat)
-        import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
+        // Buka isolir (bila semua lunas), struk WhatsApp, notifikasi & email — sama untuk semua jalur pembayaran
+        const restoreInfo = await afterPaymentCompleted({
             username: body.username, ownerId: paymentResult.ownerId, payment: paymentResult,
-            outstanding: restoreInfo.outstanding, restored: restoreInfo.restored,
-        })).catch(() => {});
-
-        // Send Notification
-        if (customer?.id) {
-            try {
-                const { sendNotification } = await import('@/lib/notifications-db');
-                const currencyFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
-                const amountStr = currencyFormatter.format(Number(paymentResult.amount));
-
-                await sendNotification({
-                    title: 'Pembayaran Berhasil',
-                    message: restoreInfo.outstanding > 0
-                        ? `Pembayaran sebesar ${amountStr} untuk Invoice ${paymentResult.invoiceNumber} telah diterima. Masih ada ${restoreInfo.outstanding} tagihan belum lunas. Terima kasih!`
-                        : `Pembayaran sebesar ${amountStr} untuk Invoice ${paymentResult.invoiceNumber} telah diterima. Terima kasih!`,
-                    type: 'success',
-                    ownerId: paymentResult.ownerId,
-                    recipients: [{ customerId: customer.id }]
-                });
-            } catch (notifError) {
-                console.error('Failed to send payment notification:', notifError);
-            }
-        }
-
-        if (customer && customer.email) {
-            try {
-                await sendPaymentReceiptEmail(customer.email, {
-                    invoiceNumber: paymentResult.invoiceNumber,
-                    customerName: customer.name,
-                    amount: paymentResult.amount,
-                    date: paymentResult.date
-                });
-            } catch (e) {
-                console.error('Failed to send receipt email:', e);
-            }
-        }
+            customer: customer ? { id: customer.id, name: customer.name, email: customer.email } : null, source: 'manual',
+        });
 
         return NextResponse.json({
             success: true,
@@ -485,19 +442,13 @@ export async function PATCH(request) {
 
                 updatedCount = payments.length;
 
-                // Buka isolir untuk pelanggan yang seluruh tagihannya sudah lunas
-                try {
-                    const { restoreIfFullyPaid } = await import('@/lib/billing-actions');
-                    const seen = new Set();
-                    for (const p of payments) {
-                        const key = `${p.ownerId || ''}:${p.username}`;
-                        if (seen.has(key)) continue;
-                        seen.add(key);
-                        await restoreIfFullyPaid(p.username, p.ownerId).catch(e =>
-                            console.warn('[Payment PATCH] Auto-restore warning:', e.message));
-                    }
-                } catch (restoreErr) {
-                    console.warn('[Payment PATCH] Auto-restore warning:', restoreErr.message);
+                // Langkah setelah lunas (buka isolir, struk WA, notifikasi, email) untuk tiap tagihan yang dilunasi
+                const completedAt = new Date();
+                for (const p of payments) {
+                    await afterPaymentCompleted({
+                        username: p.username, ownerId: p.ownerId,
+                        payment: { ...p, status: 'completed', date: completedAt }, source: 'bulk',
+                    }).catch((e) => console.warn('[Payment PATCH] Langkah setelah lunas gagal:', e?.message));
                 }
             }
         } else {

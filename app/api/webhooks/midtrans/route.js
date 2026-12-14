@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import crypto from 'crypto';
-import { restoreIfFullyPaid } from '@/lib/billing-actions';
+import { afterPaymentCompleted } from '@/lib/payment-effects';
 import { decryptSecret } from '@/lib/security';
 import { buildCommissions } from '@/lib/commission';
 
@@ -148,21 +148,8 @@ export async function POST(request) {
             }
 
             try {
-                const { restored, outstanding } = await restoreIfFullyPaid(pppoeUsername, payment.ownerId);
-                import('@/lib/wa-notify').then(({ sendPaymentReceiptWhatsApp }) => sendPaymentReceiptWhatsApp({
-                    username: pppoeUsername, ownerId: payment.ownerId, payment, outstanding, restored,
-                })).catch(() => {});
-
-                const { sendTargetedNotificationByUsername } = await import('@/lib/notifications-db');
-                await sendTargetedNotificationByUsername({
-                    username: pppoeUsername,
-                    title: 'Pembayaran Berhasil',
-                    message: restored
-                        ? `Terima kasih! Pembayaran tagihan ${payment.invoiceNumber.split('-')[0]} telah diterima. Semua tagihan lunas, koneksi Anda aktif kembali.`
-                        : `Terima kasih! Pembayaran tagihan ${payment.invoiceNumber.split('-')[0]} telah diterima. Masih ada ${outstanding} tagihan belum lunas; koneksi aktif kembali setelah semua tagihan dibayar.`,
-                    type: 'billing',
-                    ownerId: payment.ownerId
-                });
+                // Buka isolir (bila semua lunas), struk WhatsApp, notifikasi & email — sama dengan pembayaran manual
+                await afterPaymentCompleted({ username: pppoeUsername, ownerId: payment.ownerId, payment, source: 'midtrans' });
             } catch (notifyError) {
                 console.error('[Webhook] Failed to restore connection or send notification:', notifyError.message);
             }

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
-import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
+import { getSharedRouterCache } from '@/lib/mikrotik';
+import { refreshRouter } from '@/lib/router-poller';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
 import { tenantOwnerId } from '@/lib/permissions';
@@ -92,64 +93,19 @@ export async function GET(request) {
             if (hostPortPromises.has(hpKey)) return hostPortPromises.get(hpKey);
 
             const p = (async () => {
+                // Cache bersama (diisi penjadwal tiap 20 dtk); ambil langsung hanya bila belum ada / kedaluwarsa.
+                // Memakai lib/router-poller agar isi cache selalu lengkap & sama untuk semua halaman.
                 const nowMs = Date.now();
                 const cached = getSharedRouterCache(conn.id);
-                let secrets = cached?.secrets;
-                let active = cached?.active;
+                const needSecrets = !cached?.secrets || (nowMs - (cached?.timestamp || 0) > SECRET_CACHE_TTL_MS);
+                const needActive = !cached?.active || (nowMs - (cached?.activeTimestamp || cached?.timestamp || 0) > ACTIVE_CACHE_TTL_MS);
 
-                const needSecrets = !secrets || (nowMs - (cached?.timestamp || 0) > SECRET_CACHE_TTL_MS);
-                const needActive = !active || (nowMs - (cached?.activeTimestamp || cached?.timestamp || 0) > ACTIVE_CACHE_TTL_MS);
-
-                if (secrets && active) {
-                    if (needSecrets || needActive) {
-                        (async () => {
-                            try {
-                                const client = await getMikrotikClient(conn.id);
-                                const [newSecrets, newActive] = await Promise.race([
-                                    Promise.all([
-                                        needSecrets
-                                            ? client.write('/ppp/secret/print', ['.proplist=.id,name,profile,service,comment,disabled,remote-address,last-logged-out'])
-                                            : Promise.resolve(secrets),
-                                        needActive
-                                            ? client.write('/ppp/active/print', ['.proplist=.id,name,service,caller-id,address,uptime'])
-                                            : Promise.resolve(active)
-                                    ]),
-                                    new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), 3500))
-                                ]);
-                                setSharedRouterCache(conn.id, {
-                                    timestamp: needSecrets ? Date.now() : (cached?.timestamp || Date.now()),
-                                    activeTimestamp: Date.now(),
-                                    secrets: newSecrets,
-                                    active: newActive
-                                });
-                            } catch {}
-                        })();
-                    }
-                    return { conn, secrets: secrets || [], active: active || [] };
+                if (cached?.secrets && cached?.active) {
+                    if (needSecrets || needActive) refreshRouter(conn, cached, false, false, needSecrets, needActive).catch(() => {});
+                    return { conn, secrets: cached.secrets, active: cached.active };
                 }
-
-                if (needSecrets || needActive) {
-                    const client = await getMikrotikClient(conn.id);
-                    const tasks = [
-                        needSecrets
-                            ? client.write('/ppp/secret/print', ['.proplist=.id,name,profile,service,comment,disabled,remote-address,last-logged-out'])
-                            : Promise.resolve(secrets),
-                        needActive
-                            ? client.write('/ppp/active/print', ['.proplist=.id,name,service,caller-id,address,uptime'])
-                            : Promise.resolve(active)
-                    ];
-                    [secrets, active] = await Promise.race([
-                        Promise.all(tasks),
-                        new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), 3500))
-                    ]);
-                    setSharedRouterCache(conn.id, {
-                        timestamp: needSecrets ? nowMs : (cached?.timestamp || nowMs),
-                        activeTimestamp: nowMs,
-                        secrets,
-                        active
-                    });
-                }
-                return { conn, secrets: secrets || [], active: active || [] };
+                const fresh = await refreshRouter(conn, cached, false, false, true, true);
+                return { conn, secrets: fresh.secrets || [], active: fresh.active || [] };
             })().catch(() => {
                 const stale = getSharedRouterCache(conn.id);
                 return { conn, secrets: stale?.secrets || [], active: stale?.active || [] };
