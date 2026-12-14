@@ -45,7 +45,6 @@ export async function GET(request) {
             }
         }
 
-        console.log('[DEBUG GET TICKETS] Query Where:', where);
 
         // Apply query filters
         if (status) where.status = status;
@@ -128,8 +127,6 @@ export async function POST(request) {
         }
 
         ownerId = customer.ownerId;
-        console.log('[DEBUG POST TICKET] Customer Resolved:', customer ? { id: customer.id, name: customer.name, ownerId: customer.ownerId } : 'NULL');
-        console.log('[DEBUG POST TICKET] Ticket Data before DB create:', { title, customerId, ownerId });
 
         // Auto-routing logic based on Category
         let assignedStaffId = null;
