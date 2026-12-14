@@ -65,11 +65,8 @@ async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
             tokens.map(token =>
                 messaging.send({
                     token,
-                    // Seperti Monitor PPPoE: notification+data agar tetap terkirim saat aplikasi tidak aktif/ditutup
-                    notification: {
-                        title,
-                        body: bodyText.slice(0, 180),
-                    },
+                    // Data-only: aplikasi yang menampilkan notifikasi (dengan tombol "Balas" & "Tandai dibaca").
+                    // Prioritas tinggi agar tetap dibangunkan saat aplikasi ditutup.
                     data: {
                         type: 'chat',
                         roomId: String(roomId),
@@ -78,6 +75,8 @@ async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
                     },
                     android: {
                         priority: 'high',
+                        ttl: 24 * 60 * 60 * 1000,
+                        collapseKey: `chat-${roomId}`,
                     },
                 }).catch(err => {
                     console.warn('[chat-push] Send failed:', err?.message);
