@@ -373,7 +373,7 @@ export default function DashboardContent() {
             </h2>
             <div className="mt-2 flex items-center justify-center gap-3">
                <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
-                  {userRole}
+                  {({ admin: "Admin", superadmin: "Super Admin", manager: "Manager" })[userRole] || userRole}
                </span>
                <p className="text-xs sm:text-xs text-gray-400 font-medium flex items-center gap-1">
                  <Activity size={12} className="text-green-500" />
@@ -390,7 +390,7 @@ export default function DashboardContent() {
         ) : (
           <div className="space-y-6">
             {/* Admin/Agent Stats Section (Restored) */}
-            {(userRole === "admin" || (stats.agentStats && stats.agentStats.role === "admin")) && (
+            {(userRole === "admin" || userRole === "manager" || (stats.agentStats && stats.agentStats.role === "admin")) && (
               <motion.div variants={itemVariants} className="w-full">
                 <UnifiedFinancialStats
                   gross={stats.agentStats?.grandTotal?.revenue || 0}

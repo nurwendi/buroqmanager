@@ -59,11 +59,7 @@ export async function GET(request) {
             if (user.role === 'admin' || user.role === 'manager') {
                 filterWhere = { ownerId: targetOwnerId };
             } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
-                if (user.role === 'technician') {
-                    filterWhere = { technicianId: user.id, ownerId: user.ownerId };
-                } else {
-                    filterWhere = { agentId: user.id, ownerId: user.ownerId };
-                }
+                filterWhere = { ownerId: user.ownerId, OR: [{ technicianId: user.id }, { agentId: user.id }] };
             } else {
                 filterWhere = { ownerId: 'impossible_id' };
             }

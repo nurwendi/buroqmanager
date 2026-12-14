@@ -43,7 +43,7 @@ export async function GET(request) {
         } else if (role === 'manager' && currentUser.ownerId) {
             customerWhere = { ownerId: currentUser.ownerId };
         } else if (role === 'technician') {
-            customerWhere = { technicianId: currentUser.id, ownerId: currentUser.ownerId };
+            customerWhere = { ownerId: currentUser.ownerId, OR: [{ technicianId: currentUser.id }, { agentId: currentUser.id }] };
         } else if (['agent', 'partner', 'staff', 'editor', 'technician'].includes(role)) {
             customerWhere = { agentId: currentUser.id, ownerId: currentUser.ownerId };
         } else if (role === 'superadmin') {
