@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/auth';
 import { signToken, passwordFingerprint } from '@/lib/security';
 import { rlGet, rlSet, rlDelete } from '@/lib/rate-limit';
+import { normalizeUserRole } from '@/lib/roles';
 import { isValidActivationCode, isUnactivatedPassword, isLegacyDefaultPasswordAllowed, LEGACY_DEFAULT_PASSWORD } from '@/lib/activation-code';
 
 
@@ -242,7 +243,7 @@ export async function POST(request) {
             await rlDelete(rateLimitKey);
 
             const { _passwordFingerprint, ...publicUser } = user;
-            user = publicUser;
+            user = normalizeUserRole(publicUser); // sales/staff lama -> Teknisi
 
             const payload = {
                 purpose: 'session',

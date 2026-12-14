@@ -21,7 +21,7 @@ export async function GET(request) {
 
             // Restrict Staff/Agent to only their own registrations
             // Technicians can also see activation requests assigned to them or unassigned in their tenant
-            if (['staff', 'agent'].includes(user.role) && !user.isTechnician) {
+            if (['staff', 'agent', 'technician'].includes(user.role) && !user.isTechnician) {
                 where.agentId = user.id;
             } else if (user.role === 'technician' || user.isTechnician) {
                 where.OR = [

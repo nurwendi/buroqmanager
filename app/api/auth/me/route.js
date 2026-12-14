@@ -59,11 +59,15 @@ export async function GET(request) {
   }
   freshUser.suffix = suffix;
 
+  const { normalizeUserRole } = await import("@/lib/roles");
+  Object.assign(freshUser, normalizeUserRole(freshUser)); // sales/staff lama -> Teknisi
+
   const { signToken } = await import("@/lib/security");
   // Pertahankan masa kedaluwarsa asli token agar sesi tidak diperpanjang tanpa batas selamanya
   const originalExp = user.exp ? user.exp : undefined;
   const token = await signToken({
     purpose: 'session',
+    pv: user.pv, // pertahankan sidik jari password agar token tetap bisa dicabut
     username: freshUser.username,
     pppoeUsername: freshUser.pppoeUsername,
     fullName: freshUser.fullName,

@@ -103,7 +103,7 @@ export default function Navbar() {
     const billingReportItems = [
         { href: '/billing', icon: CreditCard, label: t('sidebar.billing'), roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician'] },
         { href: '/billing/summary', icon: FileText, label: 'Ringkasan Tagihan', roles: ['admin', 'manager', 'partner', 'staff', 'editor', 'agent', 'technician', 'customer'] },
-        { href: '/reports/financial', icon: FileText, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent'] },
+        { href: '/reports/financial', icon: FileText, label: t('sidebar.reports'), roles: ['admin', 'manager', 'partner', 'staff', 'agent', 'technician'] },
     ].filter(item => !item.roles || (userRole && item.roles.includes(userRole)));
 
     const pppoeItems = [

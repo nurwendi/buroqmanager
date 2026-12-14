@@ -722,7 +722,7 @@ Terima Kasih
 
 
                 {/* Staff Link for Staff */}
-                {agentStats && agentStats.role === 'staff' && (
+                {agentStats && ['staff', 'technician', 'agent'].includes(agentStats.role) && (
                     <div className="bg-blue-50/30 dark:bg-blue-900/30 backdrop-blur-xl border border-blue-200/50 dark:border-blue-800/50 rounded-lg p-4 flex justify-between items-center shadow-lg">
                         <div>
                             <h3 className="font-bold text-blue-800">{t('billing.staffDashboard')}</h3>

@@ -23,7 +23,7 @@ export async function GET(request: Request) {
             whereClause = { ownerId: currentUser.id };
         } else if (role === 'technician') {
             whereClause = { technicianId: currentUser.id, ownerId: currentUser.ownerId };
-        } else if (['agent', 'staff', 'partner', 'editor'].includes(role)) {
+        } else if (['agent', 'staff', 'partner', 'editor', 'technician'].includes(role)) {
             whereClause = { agentId: currentUser.id, ownerId: currentUser.ownerId };
         } else {
             // viewer or unauthorized

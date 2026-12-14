@@ -2424,7 +2424,7 @@ export default function UsersPage() {
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                         >
                                             <option value="">-- Pilih Petugas (Sales / Teknisi) --</option>
-                                            {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager'].includes(u.role)).map(user => (
+                                            {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
                                                 <option key={user.id} value={user.id}>
                                                     {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                 </option>
@@ -2736,7 +2736,7 @@ export default function UsersPage() {
                                                     }`}
                                                 >
                                                     <option value="">-- Pilih Petugas (Wajib Diisi) --</option>
-                                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager'].includes(u.role)).map(user => (
+                                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
                                                         <option key={user.id} value={user.id}>
                                                             {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                         </option>
@@ -2854,7 +2854,7 @@ export default function UsersPage() {
                                         className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                     >
                                         <option value="">{t('pppoe.noChange')}</option>
-                                        {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager'].includes(u.role)).map(u => (
+                                        {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(u => (
                                             <option key={u.id} value={u.id}>
                                                 {u.agentNumber ? `[${u.agentNumber}] ` : ''}{u.fullName || u.username}
                                             </option>

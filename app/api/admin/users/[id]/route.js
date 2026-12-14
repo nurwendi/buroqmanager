@@ -50,7 +50,7 @@ export async function PUT(request, { params }) {
         const effectiveRole = body.role || targetUser.role;
         const effectiveOwnerId = targetUser.ownerId || (currentUser.role === 'admin' ? currentUser.id : null);
         if (
-            ['manager', 'editor', 'staff'].includes(effectiveRole) &&
+            ['manager', 'editor', 'staff', 'technician'].includes(effectiveRole) &&
             effectiveOwnerId &&
             (!targetUser.agentNumber || !targetUser.agentNumber.trim()) &&
             (!body.agentNumber || !body.agentNumber.trim())
