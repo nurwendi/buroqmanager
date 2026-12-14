@@ -12,14 +12,14 @@ const TYPES = { '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
 export async function GET(request, { params }) {
     const { filename } = await params;
     if (!isSafeChatFilename(filename)) {
-        return NextResponse.json({ error: 'Invalid filename' }, { status: 400 });
+        return NextResponse.json({ error: 'Nama file tidak valid.' }, { status: 400 });
     }
 
     const sig = new URL(request.url).searchParams.get('sig');
     if (!verifyChatImage(filename, sig)) {
         const user = await getUserFromRequest(request);
         if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
     }
 
@@ -38,5 +38,5 @@ export async function GET(request, { params }) {
             // coba folder berikutnya
         }
     }
-    return NextResponse.json({ error: 'Image not found' }, { status: 404 });
+    return NextResponse.json({ error: 'Gambar tidak ditemukan.' }, { status: 404 });
 }

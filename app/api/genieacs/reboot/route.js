@@ -16,14 +16,14 @@ export async function POST(request) {
         const { deviceId } = body;
 
         if (!deviceId) {
-            return NextResponse.json({ error: 'Device ID required' }, { status: 400 });
+            return NextResponse.json({ error: 'ID perangkat wajib diisi.' }, { status: 400 });
         }
 
         // Verify ownership for non-superadmin users
         if (user.role !== 'superadmin') {
             const parsedDevice = await getDevice(deviceId);
             if (!parsedDevice) {
-                return NextResponse.json({ error: 'Device not found' }, { status: 404 });
+                return NextResponse.json({ error: 'Perangkat tidak ditemukan.' }, { status: 404 });
             }
             const deviceUser = (parsedDevice.pppoe_user || '').trim();
 
@@ -40,7 +40,7 @@ export async function POST(request) {
                 const cleanRouterUser = deviceUser.split('@')[0].trim().toLowerCase();
                 const cleanDbUser = (customer?.username || '').split('@')[0].trim().toLowerCase();
                 if (!customer || !cleanRouterUser || cleanRouterUser !== cleanDbUser) {
-                    return NextResponse.json({ error: 'Access Denied: You do not own this device.' }, { status: 403 });
+                    return NextResponse.json({ error: 'Perangkat ini bukan milik Anda.' }, { status: 403 });
                 }
             } else {
                 const ownerId = tenantOwnerId(user);
@@ -49,7 +49,7 @@ export async function POST(request) {
                     select: { id: true }
                 });
                 if (!customer) {
-                    return NextResponse.json({ error: 'Access Denied: Device does not belong to your tenant.' }, { status: 403 });
+                    return NextResponse.json({ error: 'Perangkat ini bukan milik akun Anda.' }, { status: 403 });
                 }
             }
         }

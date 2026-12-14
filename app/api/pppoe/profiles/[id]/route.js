@@ -8,22 +8,22 @@ const ALLOWED_PROFILE_ROLES = ['superadmin', 'admin', 'manager'];
 export async function PUT(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         if (!ALLOWED_PROFILE_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const config = await getConfig();
         const connectionId = resolveAuthorizedRouterId(user, null, config);
         if (!connectionId && user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'No router configured for your tenant' }, { status: 400 });
+            return NextResponse.json({ error: 'Belum ada router yang terhubung ke akun Anda.' }, { status: 400 });
         }
 
         const client = await getMikrotikClient(connectionId);
         const { id } = await params;
 
         if (!id) {
-            return NextResponse.json({ error: "Profile ID is required" }, { status: 400 });
+            return NextResponse.json({ error: "ID profil wajib diisi." }, { status: 400 });
         }
 
         const body = await request.json();
@@ -31,7 +31,7 @@ export async function PUT(request, { params }) {
 
         if (id === '*0' || id === '*FFFFFFFE') {
             return NextResponse.json({
-                error: "Cannot modify built-in default profiles (default, default-encryption)."
+                error: "Profil bawaan (default, default-encryption) tidak bisa diubah."
             }, { status: 400 });
         }
 
@@ -54,27 +54,27 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         if (!ALLOWED_PROFILE_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const config = await getConfig();
         const connectionId = resolveAuthorizedRouterId(user, null, config);
         if (!connectionId && user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'No router configured for your tenant' }, { status: 400 });
+            return NextResponse.json({ error: 'Belum ada router yang terhubung ke akun Anda.' }, { status: 400 });
         }
 
         const client = await getMikrotikClient(connectionId);
         const { id } = await params;
 
         if (!id) {
-            return NextResponse.json({ error: "Profile ID is required" }, { status: 400 });
+            return NextResponse.json({ error: "ID profil wajib diisi." }, { status: 400 });
         }
 
         if (id === '*0' || id === '*FFFFFFFE') {
             return NextResponse.json({
-                error: "Cannot delete built-in default profiles (default, default-encryption)."
+                error: "Profil bawaan (default, default-encryption) tidak bisa dihapus."
             }, { status: 400 });
         }
 

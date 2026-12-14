@@ -14,17 +14,16 @@ export async function POST(request) {
         // but strict check here:
         // Only admin or superadmin can do this.
         if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 403 });
         }
 
         const body = await request.json();
         const { usernames, agentId, technicianId } = body;
 
         if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
-            return NextResponse.json({ error: 'Usernames array is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pilih minimal satu pelanggan.' }, { status: 400 });
         }
 
-        console.log(`[API] Bulk updating ${usernames.length} customers. Agent: ${agentId}, Tech: ${technicianId}`);
 
         // 1. Fetch current ownerId
         const ownerId = tenantOwnerId(user);

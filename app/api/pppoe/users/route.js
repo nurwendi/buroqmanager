@@ -33,10 +33,10 @@ export async function GET(request) {
 
         const user = await getUserFromRequest(request);
         if (!user) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
         }
         if (!ALLOWED_STAFF_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const config = await getConfig();
@@ -291,24 +291,24 @@ export async function GET(request) {
             totalPages: limit ? Math.ceil(totalUsers / limit) : 1
         });
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to load PPPoE users' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat akun PPPoE.' }, { status: 500 });
     }
 }
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        if (!user) return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
 
         if (!ALLOWED_STAFF_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const body = await request.json();
         const { name, password, profile, service = "pppoe", routerIds, comment, coordinates, technicianId, agentId } = body;
 
         if (!name || !password) {
-            return NextResponse.json({ error: "Name and password are required" }, { status: 400 });
+            return NextResponse.json({ error: "Nama dan password wajib diisi." }, { status: 400 });
         }
 
         const userRole = user.role;
@@ -329,7 +329,7 @@ export async function POST(request) {
             });
 
             if (existingReg) {
-                return NextResponse.json({ error: "User already exists or is pending" }, { status: 400 });
+                return NextResponse.json({ error: "Username sudah terdaftar atau sedang menunggu persetujuan." }, { status: 400 });
             }
 
             await db.registration.create({
@@ -376,7 +376,7 @@ export async function POST(request) {
 
         // Hanya superadmin, admin, manager, editor yang dapat langsung membuat akun di MikroTik
         if (!['superadmin', 'admin', 'manager', 'editor'].includes(userRole)) {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const config = await getConfig();
@@ -394,7 +394,7 @@ export async function POST(request) {
             }
         } catch (authErr) {
             if (authErr.message === 'FORBIDDEN_ROUTER') {
-                return NextResponse.json({ error: "Forbidden: Anda tidak memiliki akses ke router tersebut" }, { status: 403 });
+                return NextResponse.json({ error: "Anda tidak memiliki akses ke router tersebut" }, { status: 403 });
             }
             throw authErr;
         }
@@ -439,7 +439,7 @@ export async function POST(request) {
         }
 
         if (errors.length > 0 && results.length === 0) {
-            return NextResponse.json({ error: "Failed to add user to any router", details: errors }, { status: 500 });
+            return NextResponse.json({ error: "Gagal menambahkan akun ke router mana pun.", details: errors }, { status: 500 });
         }
 
         clearSharedRouterCache();

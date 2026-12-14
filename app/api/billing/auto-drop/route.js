@@ -13,7 +13,7 @@ export async function POST(request) {
         const { action } = await request.json();
 
         if (action !== 'check-and-drop') {
-            return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+            return NextResponse.json({ error: 'Aksi tidak dikenali.' }, { status: 400 });
         }
 
         const result = await checkAndDropUsers({

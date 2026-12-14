@@ -146,7 +146,7 @@ export async function POST(request) {
         const { action, users } = body;
 
         if (!users || !Array.isArray(users) || users.length === 0) {
-            return NextResponse.json({ error: 'Users array required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pilih minimal satu user.' }, { status: 400 });
         }
 
         const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');

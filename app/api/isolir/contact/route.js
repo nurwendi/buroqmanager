@@ -22,7 +22,7 @@ export async function GET(request) {
         } else {
             rate.count += 1;
             if (rate.count > 20) {
-                return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+                return NextResponse.json({ error: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' }, { status: 429 });
             }
         }
 
@@ -155,7 +155,7 @@ export async function GET(request) {
 
     } catch (error) {
         console.error('Error in contact API:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }
 

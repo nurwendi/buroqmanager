@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getUsers, createUser } from '@/lib/auth';
+import { isOwner, isTechnicianRole } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         let filter = {};
@@ -37,7 +38,7 @@ export async function GET(request) {
         
         return NextResponse.json(safeUsers);
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat daftar user.' }, { status: 500 });
     }
 }
 
@@ -80,16 +81,16 @@ export async function POST(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Forbidden: Only admins can create users' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya admin yang bisa menambah user.' }, { status: 403 });
         }
 
         const body = await request.json();
         // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif komisi
-        if (['agent', 'staff', 'technician'].includes(body.role)) {
+        if (isTechnicianRole(body)) {
             body.role = 'technician';
             body.isAgent = true;
             body.isTechnician = true;
@@ -108,8 +109,8 @@ export async function POST(request) {
         // Security / Logic checks
         if (currentUser.role === 'admin') {
             // Admin cannot create other admins or superadmins
-            if (['admin', 'superadmin'].includes(body.role)) {
-                return NextResponse.json({ error: 'Admins cannot create other admins' }, { status: 403 });
+            if (isOwner(body)) {
+                return NextResponse.json({ error: 'Admin tidak bisa membuat admin lain.' }, { status: 403 });
             }
             // Force ownerId to be the current admin
             body.ownerId = currentUser.id;

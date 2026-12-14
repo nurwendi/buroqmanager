@@ -33,7 +33,7 @@ export async function GET(request) {
         return NextResponse.json({ config: maskedConfig });
     } catch (error) {
         console.error("Error fetching gateway config:", error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }
 
@@ -83,6 +83,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true, message: 'Payment gateway configuration saved.' });
     } catch (error) {
         console.error("Error saving gateway config:", error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }

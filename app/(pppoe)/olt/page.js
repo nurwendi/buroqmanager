@@ -151,7 +151,6 @@ export default function OltScriptPage() {
             const data = await res.json();
             if (res.ok && data.status === 'success') {
                 toast.success('Berhasil mengirim konfigurasi ke OLT!');
-                console.log(data.details);
             } else {
                 toast.error('Gagal: ' + (data.message || 'Unknown error'));
             }

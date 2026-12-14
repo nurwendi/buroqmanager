@@ -28,7 +28,7 @@ export async function POST(request) {
 
     // Only Admin or Superadmin can send blasts/targeted notifications from the dashboard
     if (user.role !== 'admin' && user.role !== 'superadmin' && user.role !== 'manager') {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     }
 
     try {
@@ -36,7 +36,7 @@ export async function POST(request) {
         const { title, message, type, target, username } = body;
 
         if (!message) {
-            return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pesan wajib diisi.' }, { status: 400 });
         }
 
         // Admin can only blast/send to their own organization

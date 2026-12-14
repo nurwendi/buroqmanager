@@ -17,17 +17,17 @@ export async function GET(request, { params }) {
         });
 
         if (!ticket) {
-            return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Tiket tidak ditemukan.' }, { status: 404 });
         }
 
         // Authorization check
         if (user.role === 'customer' && ticket.customerId !== user.id) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
         if (user.role !== 'superadmin' && user.role !== 'customer') {
             const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
         }
 
@@ -61,7 +61,7 @@ export async function GET(request, { params }) {
         return NextResponse.json(messages);
     } catch (error) {
         console.error(`[GET /api/tickets/${ticketId}/messages] Error:`, error);
-        return NextResponse.json({ error: 'Failed to fetch messages' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat pesan.' }, { status: 500 });
     }
 }
 
@@ -77,7 +77,7 @@ export async function POST(request, { params }) {
         const { message } = body;
 
         if (!message || message.trim() === '') {
-            return NextResponse.json({ error: 'Message cannot be empty' }, { status: 400 });
+            return NextResponse.json({ error: 'Pesan tidak boleh kosong.' }, { status: 400 });
         }
 
         const ticket = await db.ticket.findUnique({
@@ -86,13 +86,13 @@ export async function POST(request, { params }) {
         });
 
         if (!ticket) {
-            return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Tiket tidak ditemukan.' }, { status: 404 });
         }
 
         if (user.role !== 'superadmin' && user.role !== 'customer') {
             const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
         }
 
@@ -102,7 +102,7 @@ export async function POST(request, { params }) {
 
         if (user.role === 'customer') {
             if (ticket.customerId !== user.id) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
             senderType = 'customer';
             senderName = ticket.customer.name;
@@ -110,12 +110,12 @@ export async function POST(request, { params }) {
             senderType = 'technician';
             // Only allow assigned technician or admin/superadmin to chat (or unassigned if customer belongs to them)
             if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.technicianId === user.id || ticket.customer?.agentId === user.id))) {
-                return NextResponse.json({ error: 'Ticket not assigned to you' }, { status: 403 });
+                return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
         } else if (user.role === 'agent' || user.role === 'partner') {
             senderType = 'technician'; // treat agent/partner as responder in logs/type for simplicity
             if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.agentId === user.id || ticket.customer?.technicianId === user.id))) {
-                return NextResponse.json({ error: 'Ticket not assigned to you' }, { status: 403 });
+                return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
         }
 

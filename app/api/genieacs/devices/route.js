@@ -5,7 +5,7 @@ import { getUserFromRequest } from '@/lib/api-auth';
 import { getMikrotikClient, getSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isLimitedStaff, tenantOwnerId } from '@/lib/permissions';
 
 const MAC_LINK_CACHE_TTL_MS = 90000;
 let lastMacLinkSyncMs = 0;
@@ -127,7 +127,7 @@ async function autoLinkUnmappedAcsDevices(connections) {
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         // FAST-PATH PELANGGAN: Query PostgreSQL terindeks langsung berdasarkan pppoeUsername (tanpa scan tabel penuh)
         if (user.role === 'customer') {
@@ -177,7 +177,7 @@ export async function GET(request) {
             return NextResponse.json([]);
         }
 
-        const isScopedStaff = ['staff', 'agent', 'technician', 'partner', 'editor'].includes(user.role);
+        const isScopedStaff = isLimitedStaff(user);
         const customerWhere = isScopedStaff
             ? {
                 ownerId,

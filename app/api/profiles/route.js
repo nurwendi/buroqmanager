@@ -15,7 +15,7 @@ export async function GET(request) {
 
         return NextResponse.json(profiles);
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to load profiles' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat daftar profil.' }, { status: 500 });
     }
 }
 
@@ -24,7 +24,7 @@ export async function POST(request) {
         const user = await getUserFromRequest(request);
 
         if (!user || user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Unauthorized: Only Superadmin can manage profiles' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya superadmin yang bisa mengelola profil ini.' }, { status: 403 });
         }
 
         const body = await request.json();
@@ -55,7 +55,7 @@ export async function POST(request) {
         return NextResponse.json({ success: true, profile });
     } catch (error) {
         console.error("Profile Create Error:", error);
-        return NextResponse.json({ error: 'Failed to create profile' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal membuat profil.' }, { status: 500 });
     }
 }
 
@@ -63,13 +63,13 @@ export async function DELETE(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Unauthorized: Only Superadmin can manage profiles' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya superadmin yang bisa mengelola profil ini.' }, { status: 403 });
         }
 
         const { searchParams } = new URL(request.url);
         const id = searchParams.get('id');
 
-        if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
+        if (!id) return NextResponse.json({ error: 'ID wajib diisi.' }, { status: 400 });
 
         const profile = await db.profile.findUnique({ where: { id } });
         if (profile) {
@@ -80,6 +80,6 @@ export async function DELETE(request) {
 
         return NextResponse.json({ success: true });
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to delete profile' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menghapus profil.' }, { status: 500 });
     }
 }

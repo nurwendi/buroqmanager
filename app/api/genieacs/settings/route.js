@@ -23,7 +23,7 @@ export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Forbidden: Superadmin access required' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya superadmin yang bisa melakukan ini.' }, { status: 403 });
         }
 
         const record = await db.systemSetting.findUnique({
@@ -69,7 +69,7 @@ export async function GET(request) {
 
         return NextResponse.json({ config: maskedConfig, serverStatus });
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to load ACS settings' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat pengaturan ACS.' }, { status: 500 });
     }
 }
 
@@ -77,7 +77,7 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Forbidden: Superadmin access required' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya superadmin yang bisa melakukan ini.' }, { status: 403 });
         }
 
         const body = await request.json();
@@ -166,6 +166,6 @@ export async function POST(request) {
             message: 'Konfigurasi Server ACS berhasil disimpan & diterapkan secara otomatis!'
         });
     } catch (error) {
-        return NextResponse.json({ error: 'Failed to save ACS settings' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menyimpan pengaturan ACS.' }, { status: 500 });
     }
 }

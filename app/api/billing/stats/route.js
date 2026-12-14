@@ -8,7 +8,7 @@ export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const { searchParams } = new URL(request.url);

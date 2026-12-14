@@ -13,14 +13,14 @@ export async function GET(request) {
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 
         if (!hasValidSecret && (!user || (user.role !== 'superadmin' && user.role !== 'admin'))) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const daysParam = searchParams.get('days') || '3'; // Default to 3 days
         const days = parseInt(daysParam, 10);
         
         if (isNaN(days) || days <= 0) {
-            return NextResponse.json({ error: 'Invalid days parameter' }, { status: 400 });
+            return NextResponse.json({ error: 'Jumlah hari tidak valid.' }, { status: 400 });
         }
 
         const cutoffDate = new Date();

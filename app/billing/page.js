@@ -9,6 +9,12 @@ import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
+import AddPaymentModal from '@/components/billing-page/AddPaymentModal';
+import InvoiceMonthModal from '@/components/billing-page/InvoiceMonthModal';
+import InvoiceModal from '@/components/billing-page/InvoiceModal';
+import AutoDropConfirmModal from '@/components/billing-page/AutoDropConfirmModal';
+import AutoDropResultModal from '@/components/billing-page/AutoDropResultModal';
+import { isTechnicianRole } from '@/lib/permissions';
 
 export default function BillingPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -234,7 +240,6 @@ export default function BillingPage() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            console.log('Sending payment data:', formData);
             const res = await fetch('/api/billing/payments', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -571,10 +576,8 @@ Terima Kasih
 
     /*
         const _unused_handleSendWhatsApp = (payment) => {
-            console.log('handleSendWhatsApp called for:', payment);
      
             const customer = customersData[payment.username];
-            console.log('Customer lookup:', { username: payment.username, found: !!customer, data: customer });
      
             if (!customer) {
                 notify(`Data pelanggan tidak ditemukan untuk username: ${payment.username}. Hubungi admin.`);
@@ -588,7 +591,6 @@ Terima Kasih
      
             let phone = customer.phone.replace(/\D/g, '');
             const formattedPhone = phone.startsWith('0') ? '62' + phone.slice(1) : phone;
-            console.log('Formatted phone:', formattedPhone);
      
             const invoiceLink = `${window.location.origin}/invoice/${payment.id}`;
             const periode = new Date(payment.date).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -614,7 +616,6 @@ Terima Kasih
     ${invoiceLink}`;
      
             const url = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
-            console.log('Opening WhatsApp URL:', url);
      
             window.open(url, '_blank');
         };
@@ -723,7 +724,7 @@ Terima Kasih
 
 
                 {/* Staff Link for Staff */}
-                {agentStats && ['staff', 'technician', 'agent'].includes(agentStats.role) && (
+                {agentStats && isTechnicianRole(agentStats) && (
                     <div className="bg-blue-50/30 dark:bg-blue-900/30 backdrop-blur-xl border border-blue-200/50 dark:border-blue-800/50 rounded-lg p-4 flex justify-between items-center shadow-lg">
                         <div>
                             <h3 className="font-bold text-blue-800">{t('billing.staffDashboard')}</h3>
@@ -1086,566 +1087,15 @@ Terima Kasih
             </div>
 
             {/* Add Payment Modal */}
-            {
-                showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100"
-                        >
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-                                {lastRecordedPayment ? t('billing.paymentRecorded') : t('billing.recordPayment')}
-                            </h2>
-
-                            {lastRecordedPayment ? (
-                                <div className="space-y-6 text-center py-4">
-                                    <div className="flex justify-center">
-                                        <div className="bg-green-100 p-4 rounded-full">
-                                            <DollarSign size={48} className="text-green-600" />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <p className="text-lg font-semibold text-gray-800 dark:text-gray-100">{t('billing.successMessage')}</p>
-                                        <p className="text-gray-500 dark:text-gray-400 mt-1">
-                                            {formatCurrency(lastRecordedPayment.amount)} - {lastRecordedPayment.username}
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-col gap-3">
-                                        <button
-                                            onClick={() => handleSendWhatsApp(lastRecordedPayment)}
-                                            className="w-full px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 font-medium transition-colors"
-                                        >
-                                            <MessageCircle size={20} /> {t('billing.sendWhatsApp')}
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setSelectedInvoice(lastRecordedPayment);
-                                                setPrintFormat('thermal');
-                                                fetchCustomerDetails(lastRecordedPayment.username);
-                                                setShowInvoiceModal(true);
-                                            }}
-                                            className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 font-medium transition-colors"
-                                        >
-                                            <Printer size={20} /> {t('billing.print')}
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setLastRecordedPayment(null);
-                                                setShowModal(false);
-                                            }}
-                                            className="w-full px-4 py-3 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/50 font-medium transition-colors"
-                                        >
-                                            {t('billing.close')}
-                                        </button>
-                                        <button
-                                            onClick={() => setLastRecordedPayment(null)}
-                                            className="w-full px-4 py-2 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm font-medium"
-                                        >
-                                            {t('billing.inputAnother')}
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <form onSubmit={handleSubmit} className="space-y-4">
-                                    {users.length === 0 && (
-                                        <div className="bg-yellow-50/30 dark:bg-yellow-900/30 backdrop-blur-xl text-yellow-800 dark:text-yellow-300 p-3 rounded-lg text-sm mb-4 border border-yellow-200/50 dark:border-yellow-800/50 shadow-lg">
-                                            Warning: No users found. Please check Mikrotik connection or add users first.
-                                        </div>
-                                    )}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.user')}</label>
-                                        <div className="relative">
-                                            <input
-                                                type="text"
-                                                value={userSearchTerm}
-                                                onChange={(e) => {
-                                                    setUserSearchTerm(e.target.value);
-                                                    setShowUserDropdown(true);
-                                                    setFormData({ ...formData, username: '' }); // Reset username on type until selected? Or keep?
-                                                }}
-                                                onFocus={() => {
-                                                    setShowUserDropdown(true);
-                                                    // Initialize search term if empty but formData has value?
-                                                    if (!userSearchTerm && formData.username) {
-                                                        setUserSearchTerm(formData.username);
-                                                    }
-                                                }}
-                                                placeholder={t('billing.searchUser')}
-                                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                            />
-                                            {showUserDropdown && (
-                                                <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
-                                                    {users.filter(u => (u.name || '').toLowerCase().includes(userSearchTerm.toLowerCase())).length === 0 ? (
-                                                        <div className="px-4 py-2 text-gray-500 dark:text-gray-400 text-sm">{t('billing.noUsersFound')}</div>
-                                                    ) : (
-                                                        users.filter(u => (u.name || '').toLowerCase().includes(userSearchTerm.toLowerCase())).map(user => (
-                                                            <div
-                                                                key={user['.id']}
-                                                                className="px-4 py-2 hover:bg-blue-50 dark:hover:bg-blue-900/40 cursor-pointer text-gray-900 dark:text-gray-100"
-                                                                onClick={async () => {
-                                                                    // Selection Logic
-                                                                    const selectedUser = user;
-                                                                    let amount = formData.amount;
-                                                                    let period = {};
-
-                                                                    if (selectedUser && selectedUser.profile) {
-                                                                        const userProfile = profiles.find(p => p.name === selectedUser.profile);
-                                                                        if (userProfile && userProfile.comment && userProfile.comment.includes('price:')) {
-                                                                            const match = userProfile.comment.match(/price:(\d+)/);
-                                                                            if (match) {
-                                                                                amount = match[1];
-                                                                            }
-                                                                        } else if (userProfile && userProfile.price) {
-                                                                            amount = userProfile.price;
-                                                                        }
-                                                                    }
-
-
-                                                                    // Nominal resmi: tagihan PALING LAMA yang belum lunas (server tetap memakai nominal tagihan)
-                                                                    try {
-                                                                        const sRes = await fetch(`/api/billing/summary?username=${encodeURIComponent(selectedUser.name)}`);
-                                                                        if (sRes.ok) {
-                                                                            const sData = await sRes.json();
-                                                                            const oldest = sData.outstandingInvoices?.[0];
-                                                                            if (oldest) {
-                                                                                amount = oldest.amount;
-                                                                                period = { month: oldest.month, year: oldest.year };
-                                                                            }
-                                                                        }
-                                                                    } catch (_) { }
-
-                                                                    setFormData({
-                                                                        ...formData,
-                                                                        month: undefined,
-                                                                        year: undefined,
-                                                                        ...period,
-                                                                        username: selectedUser.name,
-                                                                        amount: amount,
-                                                                        notes: ''
-                                                                    });
-                                                                    setUserSearchTerm(selectedUser.name);
-                                                                    setShowUserDropdown(false);
-                                                                }}
-                                                            >
-                                                                <div className="font-medium">{user.name}</div>
-                                                                {user.profile && <div className="text-xs text-gray-500 dark:text-gray-400">{user.profile}</div>}
-                                                            </div>
-                                                        ))
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                        {/* Overlay to close dropdown when clicking outside */}
-                                        {showUserDropdown && (
-                                            <div
-                                                className="fixed inset-0 z-0"
-                                                onClick={() => setShowUserDropdown(false)}
-                                            ></div>
-                                        )}
-                                    </div>
-
-                                    {/* Advance Payment Checkbox */}
-
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.amountIdr')}</label>
-                                        <input
-                                            type="text"
-                                            value={formData.amount ? `Rp ${Number(formData.amount).toLocaleString('id-ID')}` : ''}
-                                            readOnly
-                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white cursor-not-allowed"
-                                            placeholder="Otomatis dari tagihan"
-                                        />
-                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                            Nominal otomatis sesuai tagihan{formData.month !== undefined && formData.year ? ` periode ${formData.month + 1}/${formData.year}` : ''} dan tidak bisa diubah.
-                                        </p>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.notes')}</label>
-                                        <textarea
-                                            value={formData.notes}
-                                            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            rows="3"
-                                            placeholder={t('billing.optionalNotes')}
-                                        />
-                                    </div>
-                                    <div className="flex justify-end gap-3 pt-4">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowModal(false)}
-                                            className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
-                                        >
-                                            {t('common.cancel')}
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            className="px-4 py-2 bg-accent text-white rounded-lg hover:opacity-90"
-                                        >
-                                            {t('billing.savePayment')}
-                                        </button>
-                                    </div>
-                                </form>
-                            )}
-                        </motion.div>
-                    </div>
-                )
-            }
-
+            <AddPaymentModal fetchCustomerDetails={fetchCustomerDetails} formData={formData} formatCurrency={formatCurrency} handleSendWhatsApp={handleSendWhatsApp} handleSubmit={handleSubmit} lastRecordedPayment={lastRecordedPayment} profiles={profiles} setFormData={setFormData} setLastRecordedPayment={setLastRecordedPayment} setPrintFormat={setPrintFormat} setSelectedInvoice={setSelectedInvoice} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} setShowUserDropdown={setShowUserDropdown} setUserSearchTerm={setUserSearchTerm} showModal={showModal} showUserDropdown={showUserDropdown} t={t} userSearchTerm={userSearchTerm} users={users} />
             {/* Month Selection Modal for Invoice Generation */}
-            {
-                showMonthModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
-                        >
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">{t('billing.generateTitle')}</h2>
-                            <div className="space-y-3">
-                                <button
-                                    onClick={() => {
-                                        const now = new Date();
-                                        handleGenerateForMonth(now.getMonth(), now.getFullYear());
-                                    }}
-                                    className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-left"
-                                >
-                                    <div className="font-semibold">{t('billing.currentMonth')}</div>
-                                    <div className="text-sm opacity-90">{new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</div>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        const next = new Date();
-                                        next.setMonth(next.getMonth() + 1);
-                                        handleGenerateForMonth(next.getMonth(), next.getFullYear());
-                                    }}
-                                    className="w-full px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-left"
-                                >
-                                    <div className="font-semibold">{t('billing.nextMonth')}</div>
-                                    <div className="text-sm opacity-90">{new Date(new Date().setMonth(new Date().getMonth() + 1)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</div>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        const prev = new Date();
-                                        prev.setMonth(prev.getMonth() - 1);
-                                        handleGenerateForMonth(prev.getMonth(), prev.getFullYear());
-                                    }}
-                                    className="w-full px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-left"
-                                >
-                                    <div className="font-semibold">{t('billing.prevMonth')}</div>
-                                    <div className="text-sm opacity-90">{new Date(new Date().setMonth(new Date().getMonth() - 1)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</div>
-                                </button>
-                            </div>
-                            <button
-                                onClick={() => setShowMonthModal(false)}
-                                className="w-full mt-4 px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
-                            >
-                                {t('common.cancel')}
-                            </button>
-                        </motion.div>
-                    </div>
-                )
-            }
+            <InvoiceMonthModal handleGenerateForMonth={handleGenerateForMonth} setShowMonthModal={setShowMonthModal} showMonthModal={showMonthModal} t={t} />
             {/* Invoice Modal */}
-            {
-                showInvoiceModal && selectedInvoice && (
-                    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm print:p-0 print:bg-white print:static print:block">
-                        <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl print:shadow-none print:w-full print:max-w-none print:rounded-none print:bg-white print:text-black ${printFormat === 'thermal' ? 'max-w-[350px] mx-auto print:max-w-[80mm] print:mx-0' : 'p-8'}`}
-                            >
-                                {/* Print Controls */}
-                                <div className="flex justify-between items-center mb-6 print:hidden p-6 pb-0">
-                                    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200">{t('billing.invoicePreview')}</h2>
-                                    <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-                                        <button
-                                            onClick={() => setPrintFormat('a4')}
-                                            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${printFormat === 'a4' ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
-                                        >
-                                            A4
-                                        </button>
-                                        <button
-                                            onClick={() => setPrintFormat('thermal')}
-                                            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${printFormat === 'thermal' ? 'bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
-                                        >
-                                            {t('billing.thermalMini')}
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Invoice Content */}
-                                <div className={`print:p-0 ${printFormat === 'thermal' ? 'p-6 text-sm' : ''}`}>
-                                    {/* Header */}
-                                    <div className={`flex ${printFormat === 'thermal' ? 'flex-col text-center' : 'justify-between items-start'} mb-8 border-b border-gray-200 dark:border-gray-700 pb-6`}>
-                                        <div className={`flex ${printFormat === 'thermal' ? 'flex-col justify-center' : 'items-center gap-4'}`}>
-                                            <div>
-                                                <h2 className={`${printFormat === 'thermal' ? 'text-xl' : 'text-3xl'} font-bold text-gray-900 dark:text-white`}>{t('billing.invoice').toUpperCase()}</h2>
-                                                <p className="text-gray-500 dark:text-gray-400">#{selectedInvoice.invoiceNumber || selectedInvoice.id}</p>
-                                            </div>
-                                        </div>
-                                        <div className={`${printFormat === 'thermal' ? 'mt-4 text-center' : 'text-right'}`}>
-                                            {invoiceSettings.logoUrl && (
-                                                <div className={`flex ${printFormat === 'thermal' ? 'justify-center' : 'justify-end'} mb-3`}>
-                                                    <img loading="lazy" decoding="async" src={invoiceSettings.logoUrl} alt="Company Logo" className="h-16 object-contain" />
-                                                </div>
-                                            )}
-                                            <h3 className="font-bold text-xl text-gray-800 dark:text-gray-200">{invoiceSettings.companyName}</h3>
-                                            <p className="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line">{invoiceSettings.companyAddress}</p>
-                                            {invoiceSettings.companyContact && <p className="text-sm text-gray-500 dark:text-gray-400">{invoiceSettings.companyContact}</p>}
-                                        </div>
-                                    </div>
-
-                                    {/* Details */}
-                                    <div className={`${printFormat === 'thermal' ? 'space-y-4' : 'grid grid-cols-2 gap-8'} mb-8`}>
-                                        <div className={printFormat === 'thermal' ? 'text-center' : ''}>
-                                            <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{t('billing.billTo')}</p>
-                                            <p className="text-lg font-bold text-gray-900 dark:text-white">
-                                                {customersData[selectedInvoice.username]?.name || selectedInvoice.username}
-                                            </p>
-                                            {customersData[selectedInvoice.username]?.address && (
-                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{customersData[selectedInvoice.username].address}</p>
-                                            )}
-                                            {customersData[selectedInvoice.username]?.phone && (
-                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{customersData[selectedInvoice.username].phone}</p>
-                                            )}
-
-                                        </div>
-                                        <div className={printFormat === 'thermal' ? 'text-center' : 'text-right'}>
-                                            <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{t('common.date')}:</p>
-                                            <p className="text-gray-900 dark:text-gray-300">{formatDate(selectedInvoice.date)}</p>
-                                            <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-2 mb-1">{t('common.status')}:</p>
-                                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${selectedInvoice.status === 'completed' ? 'bg-green-100 text-green-800 print:bg-transparent print:text-black print:border print:border-black' :
-                                                selectedInvoice.status === 'postponed' ? 'bg-orange-100 text-orange-800 print:bg-transparent print:text-black print:border print:border-black' :
-                                                    selectedInvoice.status === 'merged' ? 'bg-gray-100 text-gray-500 print:bg-transparent print:text-black print:border print:border-black' :
-                                                        'bg-red-100 text-red-800 print:bg-transparent print:text-black print:border print:border-black'
-                                                }`}>
-                                                {selectedInvoice.status === 'completed' ? t('billing.paid').toUpperCase() :
-                                                    selectedInvoice.status === 'postponed' ? t('billing.postponed').toUpperCase() :
-                                                        selectedInvoice.status === 'merged' ? t('billing.merged').toUpperCase() :
-                                                            t('billing.unpaid').toUpperCase()}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Items */}
-                                    <div className={`${printFormat === 'thermal' ? 'border-t border-b border-dashed py-4' : 'bg-gray-50 dark:bg-gray-700/50 rounded-lg p-6 print:bg-transparent print:border print:border-gray-200'} mb-8`}>
-                                        <div className="flex justify-between items-center mb-4">
-                                            <span className="text-gray-600 dark:text-gray-400">{t('billing.description')}</span>
-                                            <span className="text-gray-600 dark:text-gray-400 font-medium">{t('billing.amount')}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center py-4 border-t border-gray-200 dark:border-gray-750">
-                                            <span className="text-gray-900 dark:text-gray-200 font-medium">{t('billing.internetService')}</span>
-                                            <span className="text-gray-900 dark:text-white font-bold">{formatCurrency(selectedInvoice.amount)}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center pt-4 border-t border-gray-200 dark:border-gray-750">
-                                            <span className="text-lg font-bold text-gray-900 dark:text-white">{t('common.total')}</span>
-                                            <span className="text-lg font-bold text-blue-600 dark:text-blue-400 print:text-black">{formatCurrency(selectedInvoice.amount)}</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Footer */}
-                                    {invoiceSettings.invoiceFooter && (
-                                        <div className="text-center text-sm text-gray-500 dark:text-gray-400 mt-8 pt-4 border-t border-gray-100 dark:border-gray-700">
-                                            <p>{invoiceSettings.invoiceFooter}</p>
-                                        </div>
-                                    )}
-                                </div>
-
-
-
-                                {/* Actions */}
-                                <div className={`flex ${printFormat === 'thermal' ? 'flex-col gap-2 pb-24' : 'flex-col md:flex-row flex-wrap justify-center w-full gap-3'} print:hidden p-6 pt-0`}>
-
-                                    <Link href={`/billing/summary?username=${encodeURIComponent(selectedInvoice?.username || '')}`} className={`px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}>
-                                        Ringkasan Tagihan
-                                    </Link>
-                                    <button
-                                        onClick={() => window.print()}
-                                        className={`px-4 py-2 bg-accent text-white rounded-lg hover:opacity-90 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                    >
-                                        <Printer size={18} /> {t('billing.printInvoiceBtn')}
-                                    </button>
-                                    {selectedInvoice.status !== 'completed' && (
-                                        <>
-                                            <button
-                                                onClick={() => {
-                                                    setFormData({
-                                                        ...formData,
-                                                        username: selectedInvoice.username,
-                                                        amount: selectedInvoice.amount,
-                                                        month: selectedInvoice.month,
-                                                        year: selectedInvoice.year,
-                                                        method: 'cash',
-                                                        notes: selectedInvoice.notes || ''
-                                                    });
-
-                                                    setShowInvoiceModal(false);
-                                                    setShowModal(true);
-                                                }}
-                                                className={`px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                            >
-                                                <DollarSign size={18} /> {t('billing.payNow')}
-                                            </button>
-                                            <button
-                                                onClick={async () => {
-                                                    if (!await confirmDialog(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
-                                                    try {
-                                                        const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
-                                                            method: 'PUT',
-                                                            headers: { 'Content-Type': 'application/json' },
-                                                            body: JSON.stringify({ status: 'postponed' }),
-                                                        });
-                                                        const data = await res.json();
-                                                        if (res.ok) {
-                                                            notify(t('billing.postponeSuccess'));
-                                                            setShowInvoiceModal(false);
-                                                            fetchData();
-                                                        } else {
-                                                            notify(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
-                                                        }
-                                                    } catch (error) {
-                                                        console.error('Failed to postpone payment', error);
-                                                        notify('Error: ' + error.message);
-                                                    }
-                                                }}
-                                                className={`px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                            >
-                                                <Calendar size={18} /> {t('billing.postponePay')}
-                                            </button>
-                                        </>
-                                    )}
-                                    {selectedInvoice.status === 'completed' && (
-                                        <a
-                                            href={getWhatsAppFormattedUrl(selectedInvoice).url || '#'}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            onClick={(e) => {
-                                                const res = getWhatsAppFormattedUrl(selectedInvoice);
-                                                if (res.error) {
-                                                    e.preventDefault();
-                                                    notify(res.error);
-                                                }
-                                            }}
-                                            className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                        >
-                                            <MessageCircle size={18} /> {t('billing.sendWhatsApp')}
-                                        </a>
-                                    )}
-                                    <button
-                                        onClick={() => setShowInvoiceModal(false)}
-                                        className={`px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                    >
-                                        <X size={18} /> {t('billing.close')}
-                                    </button>
-                                </div>
-                            </motion.div>
-                        </div>
-                    </div >
-                )
-            }
-
+            <InvoiceModal customersData={customersData} fetchData={fetchData} formData={formData} formatCurrency={formatCurrency} formatDate={formatDate} getWhatsAppFormattedUrl={getWhatsAppFormattedUrl} invoiceSettings={invoiceSettings} loading={loading} printFormat={printFormat} selectedInvoice={selectedInvoice} setFormData={setFormData} setPrintFormat={setPrintFormat} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} showInvoiceModal={showInvoiceModal} t={t} />
             {/* Auto Drop Confirmation Modal */}
-            {showAutoDropConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100 border border-gray-100 dark:border-gray-700"
-                    >
-                        <div className="flex items-center gap-3 text-red-650 dark:text-red-400 mb-4">
-                            <div className="p-2 bg-red-100 dark:bg-red-950/40 rounded-full">
-                                <UserX size={24} />
-                            </div>
-                            <h2 className="text-xl font-bold">{t('billing.autoDropUnpaid') || 'Jalankan Auto Drop'}</h2>
-                        </div>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
-                            {t('billing.confirmAutoDrop') || 'Apakah Anda yakin ingin menonaktifkan pengguna dengan tagihan jatuh tempo yang belum dibayar? Tindakan ini akan mengisolasi pengguna tersebut di sistem MikroTik.'}
-                        </p>
-                        <div className="flex justify-end gap-3">
-                            <button
-                                onClick={() => setShowAutoDropConfirm(false)}
-                                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                            >
-                                {t('common.cancel') || 'Batal'}
-                            </button>
-                            <button
-                                onClick={executeAutoDrop}
-                                className="px-4 py-2 bg-red-600 dark:bg-red-700 text-white rounded-lg hover:opacity-90 transition-opacity font-semibold"
-                            >
-                                {t('billing.runAutoDrop') || 'Ya, Jalankan'}
-                            </button>
-                        </div>
-                    </motion.div>
-                </div>
-            )}
-
+            <AutoDropConfirmModal executeAutoDrop={executeAutoDrop} setShowAutoDropConfirm={setShowAutoDropConfirm} showAutoDropConfirm={showAutoDropConfirm} t={t} />
             {/* Auto Drop Result Modal */}
-            {autoDropResult && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100 border border-gray-100 dark:border-gray-700"
-                    >
-                        {autoDropResult.success ? (
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-green-650 dark:text-green-400">
-                                    <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-full">
-                                        <DollarSign size={24} />
-                                    </div>
-                                    <h2 className="text-xl font-bold">{t('billing.autoDropSuccess') || 'Auto Drop Selesai'}</h2>
-                                </div>
-                                <p className="text-sm text-gray-600 dark:text-gray-300">
-                                    {autoDropResult.message}
-                                </p>
-                                <div className="border-t border-gray-100 dark:border-gray-700 pt-3">
-                                    <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-2">
-                                        {t('billing.droppedUsers') || 'Pelanggan Terisolir:'}
-                                    </span>
-                                    {autoDropResult.droppedUsers.length > 0 ? (
-                                        <div className="max-h-36 overflow-y-auto space-y-1.5 pr-2">
-                                            {autoDropResult.droppedUsers.map((user, idx) => (
-                                                <div key={idx} className="flex items-center justify-between text-xs bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-300 px-2.5 py-1.5 rounded border border-red-100 dark:border-red-900/30">
-                                                    <span className="font-mono">{user}</span>
-                                                    <span className="text-xs bg-red-150 dark:bg-red-900 text-red-800 dark:text-red-200 px-1.5 py-0.5 rounded uppercase font-semibold">Isolir</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-xs text-gray-500 dark:text-gray-400 italic">
-                                            {t('billing.noUsersDropped') || 'Tidak ada pelanggan yang diisolasi.'}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-red-655 dark:text-red-400">
-                                    <div className="p-2 bg-red-100 dark:bg-red-950/40 rounded-full">
-                                        <X size={24} />
-                                    </div>
-                                    <h2 className="text-xl font-bold">{t('common.error') || 'Kesalahan'}</h2>
-                                </div>
-                                <p className="text-sm text-gray-600 dark:text-gray-300">
-                                    {autoDropResult.error}
-                                </p>
-                            </div>
-                        )}
-                        <div className="flex justify-end pt-4">
-                            <button
-                                onClick={() => setAutoDropResult(null)}
-                                className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-semibold text-sm"
-                            >
-                                {t('common.close') || 'Tutup'}
-                            </button>
-                        </div>
-                    </motion.div>
-                </div>
-            )}
+            <AutoDropResultModal autoDropResult={autoDropResult} setAutoDropResult={setAutoDropResult} t={t} />
         </div >
     );
 }

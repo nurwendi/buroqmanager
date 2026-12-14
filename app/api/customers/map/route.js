@@ -5,7 +5,7 @@ import { getSharedRouterCache } from '@/lib/mikrotik';
 import { refreshRouter } from '@/lib/router-poller';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isLimitedStaff, tenantOwnerId } from '@/lib/permissions';
 
 const SECRET_CACHE_TTL_MS = 300000;
 const ACTIVE_CACHE_TTL_MS = 20000;
@@ -19,7 +19,7 @@ export async function GET(request) {
             return unauthorizedResponse();
         }
         if (user.role === 'customer') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         let where = {};
@@ -27,7 +27,7 @@ export async function GET(request) {
             where.ownerId = user.id;
         } else if (user.role === 'superadmin') {
             // No filter
-        } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
+        } else if (isLimitedStaff(user)) {
             where.OR = [
                 { agentId: user.id },
                 { technicianId: user.id }

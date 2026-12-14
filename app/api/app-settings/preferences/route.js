@@ -68,6 +68,6 @@ export async function POST(request) {
         return NextResponse.json({ message: 'Preferences saved successfully', preferences: updatedPreferences });
     } catch (error) {
         console.error("Save prefs error:", error);
-        return NextResponse.json({ error: 'Failed to save preferences' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menyimpan preferensi.' }, { status: 500 });
     }
 }

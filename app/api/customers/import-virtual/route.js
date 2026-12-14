@@ -10,7 +10,7 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 403 });
         }
 
         const ownerId = tenantOwnerId(user) || user.id;
@@ -27,7 +27,7 @@ export async function POST(request) {
         const mikrotikUsers = await client.write('/ppp/secret/print');
 
         if (!Array.isArray(mikrotikUsers)) {
-            return NextResponse.json({ error: 'Failed to fetch Mikrotik users' }, { status: 500 });
+            return NextResponse.json({ error: 'Gagal memuat akun dari MikroTik.' }, { status: 500 });
         }
 
         // 3. Find missing (virtual)

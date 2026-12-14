@@ -90,7 +90,7 @@ export async function POST(request) {
         const { usernames } = body;
 
         if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
-            return NextResponse.json({ error: 'Usernames array required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pilih minimal satu pelanggan.' }, { status: 400 });
         }
 
         const ownerFilter = user.role === 'admin' ? { ownerId: user.id } : {};

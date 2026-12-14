@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
     try {
         const decoded = await getUserFromRequest(request);
-        if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!decoded) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         let username = decoded.username;
         const isUserAdmin = ['admin', 'superadmin', 'staff', 'agent', 'technician'].includes(decoded.role);
@@ -21,7 +21,7 @@ export async function GET(request) {
 
         if (searchId) {
             if (!isUserAdmin && searchId !== decoded.username && searchId !== decoded.pppoeUsername && searchId !== decoded.id) {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
             const customer = await db.customer.findFirst({
                 where: {
@@ -35,17 +35,17 @@ export async function GET(request) {
             });
             if (customer) {
                 if (decoded.role === 'admin' && customer.ownerId !== decoded.id) {
-                    return NextResponse.json({ error: 'Forbidden: Not your customer' }, { status: 403 });
+                    return NextResponse.json({ error: 'Pelanggan ini bukan pelanggan Anda.' }, { status: 403 });
                 }
                 asCustomer = customer;
                 username = customer.username;
                 targetOwnerId = customer.ownerId;
             } else {
-                return NextResponse.json({ error: 'Customer ID not found' }, { status: 404 });
+                return NextResponse.json({ error: 'ID pelanggan tidak ditemukan.' }, { status: 404 });
             }
         } else {
             if (!isUserAdmin && decoded.role !== 'customer') {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
             const found = await db.customer.findFirst({
                 where: {
@@ -63,7 +63,7 @@ export async function GET(request) {
                 username = found.username;
                 targetOwnerId = found.ownerId;
             } else if (decoded.role === 'customer') {
-                return NextResponse.json({ error: 'Customer record not found. Please contact support.' }, { status: 404 });
+                return NextResponse.json({ error: 'Data pelanggan tidak ditemukan. Silakan hubungi layanan pelanggan.' }, { status: 404 });
             }
         }
 
@@ -325,6 +325,6 @@ export async function GET(request) {
 
     } catch (error) {
         console.error('Error getting customer stats', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }

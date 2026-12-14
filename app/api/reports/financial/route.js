@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
+import { isTechnicianRole } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -10,15 +11,15 @@ export async function GET(request) {
         const year = parseInt(searchParams.get('year'));
 
         if (isNaN(month) || isNaN(year)) {
-            return NextResponse.json({ error: 'Month and Year are required' }, { status: 400 });
+            return NextResponse.json({ error: 'Bulan dan tahun wajib diisi.' }, { status: 400 });
         }
 
         const currentUser = await getUserFromRequest(request);
-        const isAgent = ['staff', 'agent', 'technician'].includes(currentUser?.role) || currentUser?.isAgent;
+        const isAgent = isTechnicianRole(currentUser) || currentUser?.isAgent;
         const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'superadmin';
 
         if (!currentUser || (!isAgent && !isAdmin)) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const ownerId = isAdmin ? (currentUser.role === 'admin' ? currentUser.id : null) : null;

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { serverError } from '@/lib/http-errors';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isManagement, tenantOwnerId } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -13,17 +13,16 @@ export async function GET(request) {
         // Get current user
         const currentUser = await getUserFromRequest(request);
 
-        console.log('Agent Stats - Current User:', currentUser);
 
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const type = searchParams.get('type');
 
         if (type === 'yearly') {
             if (!year) {
-                return NextResponse.json({ error: 'Year is required for yearly stats' }, { status: 400 });
+                return NextResponse.json({ error: 'Tahun wajib diisi untuk statistik tahunan.' }, { status: 400 });
             }
 
             const targetYear = parseInt(year);
@@ -53,7 +52,7 @@ export async function GET(request) {
                 }
             }
 
-            if (['admin', 'superadmin', 'manager'].includes(currentUser.role)) { // manager melihat ringkasan owner-nya
+            if (isManagement(currentUser)) { // manager melihat ringkasan owner-nya
                 const [monthRevGroups, commissions] = await Promise.all([
                     db.payment.groupBy({
                         by: ['month'],
@@ -144,7 +143,7 @@ export async function GET(request) {
         // Debug logging
 
         // Calculate Stats
-        if (['admin', 'superadmin', 'manager'].includes(currentUser.role)) { // manager melihat ringkasan owner-nya
+        if (isManagement(currentUser)) { // manager melihat ringkasan owner-nya
             // Admin View: All Staff
             const partnerStats = {};
             let grandTotalRevenue = 0;
@@ -284,7 +283,7 @@ export async function GET(request) {
                 stats: myStats
             });
         } else {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
     } catch (error) {

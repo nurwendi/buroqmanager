@@ -159,6 +159,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error("Webhook error:", error);
-        return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ message: 'Terjadi kesalahan di server.' }, { status: 500 });
     }
 }

@@ -12,7 +12,7 @@ export async function POST(request) {
   try {
     const user = await getUserFromRequest(request);
     if (!user || user.role !== "superadmin") {
-      return NextResponse.json({ error: "Forbidden: Superadmin only" }, { status: 403 });
+      return NextResponse.json({ error: "Hanya superadmin yang bisa melakukan ini." }, { status: 403 });
     }
 
     const formData = await request.formData();
@@ -20,17 +20,17 @@ export async function POST(request) {
     const type = formData.get("type"); // 'logo', 'favicon', or 'background'
 
     if (!file) {
-      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+      return NextResponse.json({ error: "Belum ada file yang diunggah." }, { status: 400 });
     }
 
     const ext = path.extname(file.name || "").toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) {
-      return NextResponse.json({ error: "Invalid image format" }, { status: 400 });
+      return NextResponse.json({ error: "Format gambar tidak didukung." }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     if (buffer.length > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: "File size exceeds 5MB limit" }, { status: 400 });
+      return NextResponse.json({ error: "Ukuran file maksimal 5 MB." }, { status: 400 });
     }
 
     // Determine filename and path based on type
@@ -83,7 +83,7 @@ export async function POST(request) {
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { error: "Failed to upload file" },
+      { error: "Gagal mengunggah file." },
       { status: 500 }
     );
   }

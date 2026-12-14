@@ -8,13 +8,13 @@ export async function POST(request) {
         const currentUser = await getUserFromRequest(request);
 
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const { language } = await request.json();
 
         if (!language || !['id', 'en', 'auto'].includes(language)) {
-            return NextResponse.json({ error: 'Invalid language' }, { status: 400 });
+            return NextResponse.json({ error: 'Bahasa tidak dikenali.' }, { status: 400 });
         }
 
         if (currentUser.role === 'customer') {

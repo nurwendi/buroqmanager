@@ -5,7 +5,7 @@ import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { generateCustomerId } from '@/lib/customer-utils';
 import { generateActivationCode, ACTIVATION_CODE_TTL_MS } from '@/lib/activation-code';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isTechnicianRole, tenantOwnerId } from '@/lib/permissions';
 import { approveRegister } from '@/lib/registrations/approve-register';
 import { approveEdit } from '@/lib/registrations/approve-edit';
 import { approveActivation } from '@/lib/registrations/approve-activation';
@@ -14,8 +14,8 @@ import { approveDelete } from '@/lib/registrations/approve-delete';
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        if (user.role === 'customer') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
+        if (user.role === 'customer') return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
 
         let where = { status: 'pending' };
 
@@ -27,7 +27,7 @@ export async function GET(request) {
 
             // Restrict Staff/Agent to only their own registrations
             // Technicians can also see activation requests assigned to them or unassigned in their tenant
-            if (['staff', 'agent', 'technician'].includes(user.role) && !user.isTechnician) {
+            if (isTechnicianRole(user) && !user.isTechnician) {
                 where.agentId = user.id;
             } else if (user.role === 'technician' || user.isTechnician) {
                 where.OR = [
@@ -55,8 +55,8 @@ export async function POST(request) {
 
         // Auth check
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        if (user.role === 'customer') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
+        if (user.role === 'customer') return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
 
         // --- SUBMIT REQUEST (Register, Edit, Delete) ---
         if (type) {
@@ -66,14 +66,14 @@ export async function POST(request) {
 
                 const existingUser = await db.user.findUnique({ where: { username } });
                 if (existingUser) {
-                    return NextResponse.json({ error: "Username already exists" }, { status: 400 });
+                    return NextResponse.json({ error: "Username sudah dipakai." }, { status: 400 });
                 }
 
                 const existingReg = await db.registration.findFirst({
                     where: { username: username, status: 'pending' }
                 });
                 if (existingReg) {
-                    return NextResponse.json({ error: "Registration for this username is already pending" }, { status: 400 });
+                    return NextResponse.json({ error: "Pendaftaran untuk username ini sudah menunggu persetujuan." }, { status: 400 });
                 }
 
                 // Infer Owner from Agent
@@ -124,7 +124,7 @@ export async function POST(request) {
 
             } else if (type === 'edit' || type === 'delete') {
                 if (!targetUsername) {
-                    return NextResponse.json({ error: "Target username is required" }, { status: 400 });
+                    return NextResponse.json({ error: "Username tujuan wajib diisi." }, { status: 400 });
                 }
 
                 // Resolve Owner ID
@@ -170,7 +170,7 @@ export async function POST(request) {
         // --- APPROVE / REJECT ---
         // 'username' here matches the 'username' field in Registration model (which is the Key)
         if (!username || !action) {
-            return NextResponse.json({ error: "Request ID (username) and action are required" }, { status: 400 });
+            return NextResponse.json({ error: "ID permintaan dan aksi wajib diisi." }, { status: 400 });
         }
 
         const registration = await db.registration.findFirst({
@@ -182,7 +182,7 @@ export async function POST(request) {
         });
 
         if (!registration) {
-            return NextResponse.json({ error: "Request not found or not pending" }, { status: 404 });
+            return NextResponse.json({ error: "Permintaan tidak ditemukan atau sudah diproses." }, { status: 404 });
         }
 
         const isAdminOrEditor = ['admin', 'superadmin', 'manager', 'editor'].includes(user.role);
@@ -195,7 +195,7 @@ export async function POST(request) {
             );
 
         if (!isAdminOrEditor && !isAssignedStaffApprovingActivation) {
-            return NextResponse.json({ error: "Forbidden: Anda tidak memiliki izin untuk mengonfirmasi permintaan ini" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak memiliki izin untuk mengonfirmasi permintaan ini" }, { status: 403 });
         }
 
         if (action === 'reject') {

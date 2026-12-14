@@ -14,18 +14,18 @@ export async function POST(request) {
         const file = formData.get('file');
 
         if (!file) {
-            return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+            return NextResponse.json({ error: "Belum ada file yang diunggah." }, { status: 400 });
         }
 
         const allowedExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
         const ext = path.extname(file.name || '').toLowerCase();
         if (!allowedExts.includes(ext)) {
-            return NextResponse.json({ error: "Only PNG, JPG, WEBP, and GIF images are allowed" }, { status: 400 });
+            return NextResponse.json({ error: "Hanya gambar PNG, JPG, WEBP, atau GIF yang diizinkan." }, { status: 400 });
         }
 
         const buffer = Buffer.from(await file.arrayBuffer());
         if (buffer.length > 5 * 1024 * 1024) {
-            return NextResponse.json({ error: "File size exceeds 5MB limit" }, { status: 400 });
+            return NextResponse.json({ error: "Ukuran file maksimal 5 MB." }, { status: 400 });
         }
 
         // Ensure upload directory exists

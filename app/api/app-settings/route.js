@@ -37,7 +37,7 @@ export async function GET() {
     });
   } catch (error) {
     return NextResponse.json(
-      { error: "Failed to read settings" },
+      { error: "Gagal membaca pengaturan." },
       { status: 500 }
     );
   }
@@ -48,7 +48,7 @@ export async function POST(request) {
     const user = await getUserFromRequest(request);
     // Pengaturan branding global aplikasi hanya boleh diubah oleh Superadmin
     if (!user || user.role !== "superadmin") {
-      return NextResponse.json({ error: "Forbidden: Hanya Superadmin yang dapat mengubah tampilan global sistem" }, { status: 403 });
+      return NextResponse.json({ error: "Hanya Superadmin yang dapat mengubah tampilan global sistem" }, { status: 403 });
     }
 
     const body = await request.json();
@@ -101,7 +101,7 @@ export async function POST(request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json(
-      { error: "Failed to save settings" },
+      { error: "Gagal menyimpan pengaturan." },
       { status: 500 }
     );
   }

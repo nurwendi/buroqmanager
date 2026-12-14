@@ -61,6 +61,6 @@ export async function GET(request) {
         return NextResponse.json(responseData);
     } catch (error) {
         console.error("Error fetching Radius Accounting:", error);
-        return NextResponse.json({ error: 'Failed to fetch accounting data' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat data accounting.' }, { status: 500 });
     }
 }

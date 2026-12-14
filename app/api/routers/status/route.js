@@ -7,17 +7,17 @@ export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         if (currentUser.role === 'customer') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const { searchParams } = new URL(request.url);
         const connectionId = searchParams.get('id');
 
         if (!connectionId) {
-            return NextResponse.json({ error: 'Connection ID required' }, { status: 400 });
+            return NextResponse.json({ error: 'Router wajib dipilih.' }, { status: 400 });
         }
 
         const config = await getConfig();
@@ -26,7 +26,7 @@ export async function GET(request) {
             authorizedId = resolveAuthorizedRouterId(currentUser, connectionId, config);
         } catch (err) {
             if (err.message === 'FORBIDDEN_ROUTER') {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
             throw err;
         }

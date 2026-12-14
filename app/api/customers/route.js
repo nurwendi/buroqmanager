@@ -3,6 +3,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { generateCustomerId } from '@/lib/customer-utils';
 import { generateActivationCode, ACTIVATION_CODE_TTL_MS } from '@/lib/activation-code';
+import { isFieldStaff, isLimitedStaff } from '@/lib/permissions';
 
 export async function GET(request) {
     try {
@@ -18,7 +19,7 @@ export async function GET(request) {
             return unauthorizedResponse();
         }
         if (user.role === 'customer') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         let where = {};
@@ -27,7 +28,7 @@ export async function GET(request) {
             where.ownerId = user.id;
         } else if (user.role === 'superadmin') {
             // Global view for superadmin
-        } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
+        } else if (isLimitedStaff(user)) {
             where.OR = [
                 { agentId: user.id },
                 { technicianId: user.id }
@@ -36,7 +37,7 @@ export async function GET(request) {
         } else if (user.role === 'manager') {
             where.ownerId = user.ownerId || 'unassigned_tenant';
         } else {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         if (search) {
@@ -99,18 +100,18 @@ export async function GET(request) {
         return NextResponse.json(customers);
     } catch (error) {
         console.error('[GET /api/customers] Error:', error);
-        return NextResponse.json({ error: 'Failed to load customers' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat daftar pelanggan.' }, { status: 500 });
     }
 }
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        if (!user) return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
 
         const allowedWriteRoles = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
         if (!allowedWriteRoles.includes(user.role)) {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const body = await request.json();
@@ -119,7 +120,7 @@ export async function POST(request) {
         const createRadiusUser = true;
 
         if (!username) {
-            return NextResponse.json({ error: 'Username is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Username wajib diisi.' }, { status: 400 });
         }
 
         let agentId = body.agentId || null;
@@ -132,7 +133,7 @@ export async function POST(request) {
             // Keep provided ownerId or null
         } else {
             if (!user.ownerId) {
-                return NextResponse.json({ error: "Forbidden: tenant context missing" }, { status: 403 });
+                return NextResponse.json({ error: "Akun Anda belum terhubung ke pemilik usaha. Hubungi admin." }, { status: 403 });
             }
             ownerId = user.ownerId;
         }
@@ -159,15 +160,15 @@ export async function POST(request) {
 
         if (existingCustomer) {
             if (user.role === 'admin' && existingCustomer.ownerId !== user.id) {
-                return NextResponse.json({ error: "Unauthorized: not your customer" }, { status: 403 });
+                return NextResponse.json({ error: "Pelanggan ini bukan milik akun Anda." }, { status: 403 });
             }
             if (user.role !== 'superadmin' && user.role !== 'admin') {
                 if (existingCustomer.ownerId !== user.ownerId) {
-                    return NextResponse.json({ error: "Unauthorized: not your tenant" }, { status: 403 });
+                    return NextResponse.json({ error: "Data ini bukan milik akun Anda." }, { status: 403 });
                 }
-                if (['agent', 'partner', 'staff', 'technician'].includes(user.role)) {
+                if (isFieldStaff(user)) {
                     if (existingCustomer.agentId !== user.id && existingCustomer.technicianId !== user.id) {
-                        return NextResponse.json({ error: "Forbidden: pelanggan ini tidak ditugaskan kepada Anda" }, { status: 403 });
+                        return NextResponse.json({ error: "Pelanggan ini tidak ditugaskan kepada Anda" }, { status: 403 });
                     }
                 }
             }

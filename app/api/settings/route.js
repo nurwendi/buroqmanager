@@ -8,10 +8,10 @@ import { tenantOwnerId } from '@/lib/permissions';
 export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
     }
     if (user.role === "customer") {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
     }
     const config = await getConfig();
 
@@ -51,23 +51,23 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
         }
 
         if (user.role !== 'superadmin' && user.role !== 'admin') {
-            return NextResponse.json({ error: "Permission denied" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const body = await request.json();
         const { connections, activeConnectionId, title, wanInterface, email } = body;
 
         if (!Array.isArray(connections)) {
-            return NextResponse.json({ error: "Invalid connections format" }, { status: 400 });
+            return NextResponse.json({ error: "Format data router tidak valid." }, { status: 400 });
         }
 
         for (const conn of connections) {
             if (!conn.host || !conn.user || !conn.port) {
-                return NextResponse.json({ error: "Host, User, and Port are required" }, { status: 400 });
+                return NextResponse.json({ error: "Host, user, dan port wajib diisi." }, { status: 400 });
             }
             if (isDisallowedRouterHost(conn.host)) {
                 return NextResponse.json({ error: `Host router "${conn.host}" tidak diizinkan (alamat loopback/internal terlarang).` }, { status: 400 });
@@ -104,7 +104,7 @@ export async function POST(request) {
                 // Cegah tabrakan / pembajakan ID router milik tenant lain
                 if (!copy.id || otherIds.has(copy.id)) {
                     if (copy.password === '******') {
-                        return NextResponse.json({ error: "Forbidden: Koneksi router tidak valid untuk akun Anda" }, { status: 403 });
+                        return NextResponse.json({ error: "Koneksi router tidak valid untuk akun Anda" }, { status: 403 });
                     }
                     copy.id = crypto.randomUUID();
                 }
@@ -150,7 +150,7 @@ export async function POST(request) {
         const saved = await saveConfig(newConfig);
 
         if (!saved) {
-            return NextResponse.json({ error: "Failed to save config" }, { status: 500 });
+            return NextResponse.json({ error: "Gagal menyimpan konfigurasi." }, { status: 500 });
         }
 
         let syncResult = null;

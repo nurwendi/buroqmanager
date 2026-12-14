@@ -4,16 +4,16 @@ import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig } from '@/lib/config';
 import { createWebhookSignature } from '@/lib/security';
 import db from '@/lib/db';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isManagement, tenantOwnerId } from '@/lib/permissions';
 
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
-        if (!['superadmin', 'admin', 'manager'].includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden: Hanya Admin/Manager yang dapat memasang script notifikasi router' }, { status: 403 });
+        if (!isManagement(user)) {
+            return NextResponse.json({ error: 'Hanya Admin/Manager yang dapat memasang script notifikasi router' }, { status: 403 });
         }
 
         let ownerUsername = user.username;

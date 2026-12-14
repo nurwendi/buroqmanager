@@ -15,7 +15,7 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || !ALLOWED_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const body = await request.json();
@@ -37,7 +37,7 @@ export async function POST(request) {
         });
 
         if (!device) {
-            return NextResponse.json({ error: 'Device not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Perangkat tidak ditemukan.' }, { status: 404 });
         }
 
         if (user.role !== 'superadmin') {
@@ -52,7 +52,7 @@ export async function POST(request) {
                     select: { id: true }
                 });
                 if (!customer) {
-                    return NextResponse.json({ error: 'Forbidden: Device does not belong to your tenant' }, { status: 403 });
+                    return NextResponse.json({ error: 'Perangkat ini bukan milik akun Anda.' }, { status: 403 });
                 }
             }
         }

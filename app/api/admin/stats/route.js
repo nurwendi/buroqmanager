@@ -5,16 +5,16 @@ import db from '@/lib/db';
 import { getSharedRouterCache } from '@/lib/mikrotik';
 import { refreshRouter } from '@/lib/router-poller';
 
-export async function GET(request: Request) {
+export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const role = String(currentUser.role || '').toLowerCase();
         
-        let whereClause: any = {};
+        let whereClause = {};
         // IMPORTANT: For admin role, Customer.ownerId = admin's own id (currentUser.id).
         // currentUser.ownerId points to the superadmin parent — NOT the admin themselves.
         let ownerId = role === 'admin' ? currentUser.id : currentUser.ownerId;
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
         const currentMonth = parseInt(parts.find(p => p.type === 'month')?.value || '1') - 1; // 0-indexed
         const currentYear = parseInt(parts.find(p => p.type === 'year')?.value || '2026');
 
-        let baseWhere: any = {};
+        let baseWhere = {};
         if (role !== 'superadmin') {
             baseWhere.ownerId = ownerId;
             if (role !== 'admin') {
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
             }
         }
 
-        const paymentWhereClauseMonth: any = {
+        const paymentWhereClauseMonth = {
             ...baseWhere,
             month: currentMonth,
             year: currentYear,
@@ -110,22 +110,22 @@ export async function GET(request: Request) {
         const allConnections = config.connections || [];
         const targetConnections = currentUser.role === 'superadmin' 
            ? allConnections 
-           : allConnections.filter((c: any) => c.ownerId === ownerId);
+           : allConnections.filter((c) => c.ownerId === ownerId);
 
         let onlineRouters = 0;
         let pppoeActive = 0;
         
         // Data router dari cache bersama (diisi penjadwal tiap 20 dtk); bertanya langsung hanya jika cache kosong/kedaluwarsa
         const STALE_MS = 90000;
-        const routers = await Promise.all(targetConnections.map(async (conn: any) => {
+        const routers = await Promise.all(targetConnections.map(async (conn) => {
             try {
-                let data: any = getSharedRouterCache(conn.id);
+                let data = getSharedRouterCache(conn.id);
                 const fresh = data && Array.isArray(data.active) && Date.now() - (data.activeTimestamp || 0) < STALE_MS;
                 if (!fresh) data = await refreshRouter(conn, data);
                 const res = data.resource || {};
                 onlineRouters++;
                 if (Array.isArray(data.active)) {
-                    pppoeActive += data.active.filter((a: any) => a.name && allowedUsernamesLower.has(String(a.name).toLowerCase())).length;
+                    pppoeActive += data.active.filter((a) => a.name && allowedUsernamesLower.has(String(a.name).toLowerCase())).length;
                 }
                 return {
                     id: conn.id,
@@ -191,7 +191,7 @@ export async function GET(request: Request) {
             routers: routers || []
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error fetching admin stats:', error);
         return serverError(error);
     }

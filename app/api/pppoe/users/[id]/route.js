@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getMikrotikClient, clearSharedRouterCache } from '@/lib/mikrotik';
+import { isManagement } from '@/lib/permissions';
 
 const ALLOWED_DIRECT_MUTATE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'technician'];
 
@@ -20,16 +21,16 @@ export async function PUT(request, { params }) {
         const { name, password, profile, service, comment, disconnectActive } = body;
 
         if (!id) {
-            return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+            return NextResponse.json({ error: "ID user wajib diisi." }, { status: 400 });
         }
 
         const { getUserFromRequest } = await import('@/lib/api-auth');
         const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');
 
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        if (!user) return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
         if (!ALLOWED_DIRECT_MUTATE_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 
         const config = await getConfig();
@@ -47,13 +48,13 @@ export async function PUT(request, { params }) {
             connectionId = resolveAuthorizedRouterId(user, requestedConnId, config);
         } catch (authErr) {
             if (authErr.message === 'FORBIDDEN_ROUTER') {
-                return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
+                return NextResponse.json({ error: "Anda tidak punya akses ke router ini." }, { status: 403 });
             }
             throw authErr;
         }
 
         if (!connectionId && user.role !== 'superadmin') {
-            return NextResponse.json({ error: "Forbidden: Router tidak ditemukan untuk akun Anda" }, { status: 403 });
+            return NextResponse.json({ error: "Router tidak ditemukan untuk akun Anda" }, { status: 403 });
         }
 
         let client;
@@ -143,9 +144,9 @@ export async function DELETE(request, { params }) {
         const { getConfig, resolveAuthorizedRouterId } = await import('@/lib/config');
 
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        if (!['superadmin', 'admin', 'manager'].includes(user.role)) {
-            return NextResponse.json({ error: "Forbidden: hanya Admin/Manager yang dapat menghapus langsung" }, { status: 403 });
+        if (!user) return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
+        if (!isManagement(user)) {
+            return NextResponse.json({ error: "Hanya Admin/Manager yang dapat menghapus langsung" }, { status: 403 });
         }
 
         const config = await getConfig();
@@ -163,13 +164,13 @@ export async function DELETE(request, { params }) {
             connectionId = resolveAuthorizedRouterId(user, requestedConnId, config);
         } catch (authErr) {
             if (authErr.message === 'FORBIDDEN_ROUTER') {
-                return NextResponse.json({ error: "Forbidden: Router access denied" }, { status: 403 });
+                return NextResponse.json({ error: "Anda tidak punya akses ke router ini." }, { status: 403 });
             }
             throw authErr;
         }
 
         if (!connectionId && user.role !== 'superadmin') {
-            return NextResponse.json({ error: "Forbidden: Router tidak ditemukan untuk akun Anda" }, { status: 403 });
+            return NextResponse.json({ error: "Router tidak ditemukan untuk akun Anda" }, { status: 403 });
         }
 
         const client = await withTimeout(getMikrotikClient(connectionId), 4000, 'Router connection');

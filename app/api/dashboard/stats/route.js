@@ -5,7 +5,7 @@ import { refreshRouter } from '@/lib/router-poller';
 import { getUserFromRequest } from '@/lib/api-auth';
 import db from '@/lib/db';
 import os from 'os';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isLimitedStaff, tenantOwnerId } from '@/lib/permissions';
 
 const SECRET_CACHE_TTL_MS = 300000; // 5 minutes for secrets & identity
 const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds for active sessions & router resources
@@ -62,7 +62,7 @@ export async function GET(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         // ?only=status -> hanya Total/Online/Offline (ringan; dipakai halaman PPPoE, daftar pelanggan & widget)
@@ -233,7 +233,7 @@ export async function GET(request) {
                 if (currentUser.role === 'manager' && currentUser.ownerId) {
                     filterWhere = { ownerId: currentUser.ownerId };
                 }
-            } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(currentUser.role)) {
+            } else if (isLimitedStaff(currentUser)) {
                 filterWhere = {
                     OR: [{ agentId: currentUser.id }, { technicianId: currentUser.id }]
                 };
@@ -345,7 +345,7 @@ export async function GET(request) {
             adminCount = ac;
             totalCustomers = tc;
             systemUserCount = sc;
-        } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(currentUser.role)) {
+        } else if (isLimitedStaff(currentUser)) {
             totalCustomers = allowedUsernames ? allowedUsernames.size : 0;
             if (currentUser.ownerId) {
                 systemUserCount = await db.user.count({ where: { ownerId: currentUser.ownerId } });

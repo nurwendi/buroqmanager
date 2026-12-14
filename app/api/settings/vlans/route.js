@@ -44,7 +44,7 @@ export async function POST(request) {
         const body = await request.json();
         const { vlan } = body;
 
-        if (!vlan) return NextResponse.json({ error: "VLAN is required" }, { status: 400 });
+        if (!vlan) return NextResponse.json({ error: "VLAN wajib diisi." }, { status: 400 });
 
         const setting = await db.systemSetting.findUnique({
             where: { key: 'olt_vlan_list' }

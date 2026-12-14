@@ -70,7 +70,7 @@ export async function GET(request) {
         return NextResponse.json(logs);
     } catch (error) {
         console.error('Error fetching logs:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }
 
@@ -78,14 +78,14 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const body = await request.json();
         const { message, username, status } = body;
 
         if (!message) {
-            return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pesan wajib diisi.' }, { status: 400 });
         }
 
         const ownerId = tenantOwnerId(user);
@@ -100,6 +100,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('Log Entry Error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }

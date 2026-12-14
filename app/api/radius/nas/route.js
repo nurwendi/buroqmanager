@@ -21,7 +21,7 @@ export async function GET(request) {
         return NextResponse.json(maskedList);
     } catch (error) {
         console.error("Error fetching NAS:", error);
-        return NextResponse.json({ error: 'Failed to fetch NAS list' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat daftar NAS.' }, { status: 500 });
     }
 }
 
@@ -35,7 +35,7 @@ export async function POST(request) {
 
         // Validation: Required fields for FreeRADIUS
         if (!body.nasname || !body.secret) {
-            return NextResponse.json({ error: 'nasname (IP) and secret are required' }, { status: 400 });
+            return NextResponse.json({ error: 'IP NAS dan secret wajib diisi.' }, { status: 400 });
         }
 
         const existingNas = body.secret === '******'
@@ -69,7 +69,7 @@ export async function POST(request) {
         return NextResponse.json(newNas, { status: 201 });
     } catch (error) {
         console.error("Error creating/updating NAS:", error);
-        return NextResponse.json({ error: 'Failed to create NAS: ' + error.message }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menambah NAS: ' + error.message }, { status: 500 });
     }
 }
 
@@ -83,7 +83,7 @@ export async function DELETE(request) {
         const { searchParams } = new URL(request.url);
         const id = searchParams.get('id');
 
-        if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
+        if (!id) return NextResponse.json({ error: 'ID wajib diisi.' }, { status: 400 });
 
         await db.nas.delete({ where: { id: parseInt(id) } });
 

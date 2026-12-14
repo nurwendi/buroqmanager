@@ -18,6 +18,7 @@ import ResetCustomerPasswordModal from '@/components/pppoe/ResetCustomerPassword
 import EditWifiModal from '@/components/pppoe/EditWifiModal';
 import DeviceDetailsModal from '@/components/pppoe/DeviceDetailsModal';
 import MobileDetailsModal from '@/components/pppoe/MobileDetailsModal';
+import { isTechnicianRole } from '@/lib/permissions';
 
 export default function UsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -1013,7 +1014,6 @@ export default function UsersPage() {
         // Robust ID extraction: use .id if available, otherwise try to parse from composite id
         let targetId = user.id || (user._sourceRouterId && user['.id'] ? `${user._sourceRouterId}_${user['.id']}` : user['.id']);
 
-        console.log('Editing user:', user.name, 'Target ID:', targetId);
         setEditingUserId(targetId);
 
         // Store original name for edit request
@@ -1140,7 +1140,7 @@ export default function UsersPage() {
         setEditMode(false);
         setEditingUserId(null);
 
-        let isAgent = currentUser?.isAgent || ['agent', 'staff', 'technician'].includes(currentUser?.role);
+        let isAgent = currentUser?.isAgent || isTechnicianRole(currentUser);
         let isTech = currentUser?.isTechnician || currentUser?.role === 'technician';
         if (currentUser?.role === 'partner' && currentUser?.isAgent && currentUser?.isTechnician) {
             isAgent = true;

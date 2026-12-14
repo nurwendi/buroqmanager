@@ -122,6 +122,6 @@ export async function POST(request) {
         return NextResponse.json({ message: 'Settings saved successfully' });
     } catch (error) {
         console.error('Save billing settings error:', error);
-        return NextResponse.json({ error: 'Failed to save settings' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menyimpan pengaturan.' }, { status: 500 });
     }
 }

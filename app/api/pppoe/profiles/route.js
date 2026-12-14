@@ -67,10 +67,10 @@ export async function GET(request) {
         return NextResponse.json(profilesWithPrice);
     } catch (error) {
         if (error.message === 'Unauthorized') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         if (error.message === 'Forbidden') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
         return NextResponse.json({ error: 'Gagal memuat profil PPPoE' }, { status: 500 });
     }
@@ -82,14 +82,14 @@ export async function POST(request) {
         const { connectionId } = await getClientAndConnForUser(request, true);
 
         if (!connectionId) {
-            return NextResponse.json({ error: "No router configured. Please add a router first." }, { status: 400 });
+            return NextResponse.json({ error: "Belum ada router. Tambahkan router terlebih dahulu." }, { status: 400 });
         }
 
         const client = await getMikrotikClient(connectionId);
         const { name, localAddress, remoteAddress, rateLimit, price } = body;
 
         if (!name) {
-            return NextResponse.json({ error: "Name is required" }, { status: 400 });
+            return NextResponse.json({ error: "Nama wajib diisi." }, { status: 400 });
         }
 
         const addParams = [`=name=${name}`];
@@ -104,10 +104,10 @@ export async function POST(request) {
         return NextResponse.json(result);
     } catch (error) {
         if (error.message === 'Unauthorized') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         if (error.message === 'Forbidden') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
         return NextResponse.json({ error: 'Gagal membuat profil PPPoE' }, { status: 500 });
     }
@@ -121,13 +121,13 @@ export async function DELETE(request) {
 
         const { connectionId } = await getClientAndConnForUser(request, true);
         if (!connectionId) {
-            return NextResponse.json({ error: "No router configured." }, { status: 400 });
+            return NextResponse.json({ error: "Belum ada router yang terhubung." }, { status: 400 });
         }
 
         const client = await getMikrotikClient(connectionId);
 
         if (!id && !name) {
-            return NextResponse.json({ error: "ID or Name required" }, { status: 400 });
+            return NextResponse.json({ error: "ID atau nama wajib diisi." }, { status: 400 });
         }
 
         let targetId = id;
@@ -137,7 +137,7 @@ export async function DELETE(request) {
         }
 
         if (!targetId) {
-            return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+            return NextResponse.json({ error: "Profil tidak ditemukan." }, { status: 404 });
         }
 
         await client.write('/ppp/profile/remove', [`=.id=${targetId}`]);
@@ -146,10 +146,10 @@ export async function DELETE(request) {
         return NextResponse.json({ success: true });
     } catch (error) {
         if (error.message === 'Unauthorized') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         if (error.message === 'Forbidden') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
         return NextResponse.json({ error: 'Gagal menghapus profil PPPoE' }, { status: 500 });
     }
@@ -161,14 +161,14 @@ export async function PATCH(request) {
         const { connectionId } = await getClientAndConnForUser(request, true);
 
         if (!connectionId) {
-            return NextResponse.json({ error: "No router configured." }, { status: 400 });
+            return NextResponse.json({ error: "Belum ada router yang terhubung." }, { status: 400 });
         }
 
         const client = await getMikrotikClient(connectionId);
         const { id, name, localAddress, remoteAddress, rateLimit, price } = body;
 
         if (!id) {
-            return NextResponse.json({ error: "ID is required for update" }, { status: 400 });
+            return NextResponse.json({ error: "ID wajib diisi untuk mengubah data." }, { status: 400 });
         }
 
         const updateParams = [`=.id=${id}`];
@@ -184,10 +184,10 @@ export async function PATCH(request) {
         return NextResponse.json({ success: true });
     } catch (error) {
         if (error.message === 'Unauthorized') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         if (error.message === 'Forbidden') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
         return NextResponse.json({ error: 'Gagal memperbarui profil PPPoE' }, { status: 500 });
     }

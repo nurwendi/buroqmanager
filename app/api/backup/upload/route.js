@@ -9,9 +9,9 @@ const MAX_BACKUP_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         if (user.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
@@ -23,7 +23,7 @@ export async function POST(request) {
         const file = formData.get('file');
 
         if (!file) {
-            return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+            return NextResponse.json({ error: 'Belum ada file yang dipilih.' }, { status: 400 });
         }
 
         if (typeof file.size === 'number' && file.size > MAX_BACKUP_UPLOAD_BYTES) {
@@ -32,7 +32,7 @@ export async function POST(request) {
 
         const rawBase = path.basename(file.name || '').replace(/[^a-zA-Z0-9._-]/g, '_');
         if (!rawBase || !rawBase.toLowerCase().endsWith('.zip')) {
-            return NextResponse.json({ error: 'Only .zip files are allowed' }, { status: 400 });
+            return NextResponse.json({ error: 'Hanya file .zip yang diizinkan.' }, { status: 400 });
         }
 
         const buffer = Buffer.from(await file.arrayBuffer());
@@ -62,6 +62,6 @@ export async function POST(request) {
 
     } catch (error) {
         console.error('Upload error:', error);
-        return NextResponse.json({ error: 'Failed to upload backup' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal mengunggah backup.' }, { status: 500 });
     }
 }

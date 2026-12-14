@@ -6,12 +6,12 @@ export async function GET(request, { params }) {
     const resolvedParams = await params;
     const pathArray = resolvedParams?.path;
     if (!pathArray || pathArray.length === 0) {
-        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+        return NextResponse.json({ error: 'File tidak ditemukan.' }, { status: 404 });
     }
 
     // Folder internal tidak disajikan lewat rute publik ini
     if (['chat', 'firmware'].includes(String(pathArray[0]).toLowerCase())) {
-        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+        return NextResponse.json({ error: 'File tidak ditemukan.' }, { status: 404 });
     }
 
     try {
@@ -21,7 +21,7 @@ export async function GET(request, { params }) {
         const uploadsDir = path.resolve(process.cwd(), 'public', 'uploads');
         const resolvedFilePath = path.resolve(filePath);
         if (!resolvedFilePath.startsWith(uploadsDir + path.sep) && resolvedFilePath !== uploadsDir) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 
         const fileBuffer = await readFile(resolvedFilePath);
@@ -47,6 +47,6 @@ export async function GET(request, { params }) {
         
         return new NextResponse(fileBuffer, { headers });
     } catch (error) {
-        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+        return NextResponse.json({ error: 'File tidak ditemukan.' }, { status: 404 });
     }
 }

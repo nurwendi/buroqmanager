@@ -7,7 +7,7 @@ import db from '@/lib/db';
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         const customer = await db.customer.findFirst({
             where: {

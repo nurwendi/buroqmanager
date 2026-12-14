@@ -44,33 +44,33 @@ export async function GET(request, { params }) {
         });
 
         if (!ticket) {
-            return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Tiket tidak ditemukan.' }, { status: 404 });
         }
 
         // Authorization check
         if (user.role === 'customer' && ticket.customerId !== user.id) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 
         if (user.role !== 'superadmin' && user.role !== 'customer') {
             const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
         }
 
         if (user.role === 'technician' && ticket.technicianId !== user.id && ticket.technicianId !== null && ticket.customer?.technicianId !== user.id && ticket.customer?.agentId !== user.id) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 
         if ((user.role === 'agent' || user.role === 'partner') && ticket.technicianId !== user.id && ticket.customer?.agentId !== user.id && ticket.customer?.technicianId !== user.id && !(ticket.category === 'tagihan' && ticket.technicianId === null)) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 
         return NextResponse.json(ticket);
     } catch (error) {
         console.error(`[GET /api/tickets/${id}] Error:`, error);
-        return NextResponse.json({ error: 'Failed to fetch ticket' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat tiket.' }, { status: 500 });
     }
 }
 
@@ -91,13 +91,13 @@ export async function PATCH(request, { params }) {
         });
 
         if (!ticket) {
-            return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Tiket tidak ditemukan.' }, { status: 404 });
         }
 
         if (user.role !== 'superadmin' && user.role !== 'customer') {
             const effectiveOwnerId = tenantOwnerId(user);
             if (ticket.ownerId && effectiveOwnerId && ticket.ownerId !== effectiveOwnerId) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
         }
 
@@ -105,10 +105,10 @@ export async function PATCH(request, { params }) {
         if (user.role === 'customer') {
             // Customers can only close/cancel their own open tickets
             if (status && status !== 'closed') {
-                return NextResponse.json({ error: 'Customers can only close their tickets' }, { status: 403 });
+                return NextResponse.json({ error: 'Pelanggan hanya bisa menutup tiketnya sendiri.' }, { status: 403 });
             }
             if (ticket.customerId !== user.id) {
-                return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+                return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
             }
         }
 
@@ -132,10 +132,10 @@ export async function PATCH(request, { params }) {
         // If a technician wants to mark a ticket as in-progress or resolved
         if (user.role === 'technician' || user.role === 'agent' || user.role === 'partner') {
             if (ticket.technicianId !== user.id) {
-                return NextResponse.json({ error: 'Ticket is not assigned to you' }, { status: 403 });
+                return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
             if (status && !['in_progress', 'resolved'].includes(status)) {
-                return NextResponse.json({ error: 'Invalid status update for staff' }, { status: 403 });
+                return NextResponse.json({ error: 'Teknisi tidak bisa mengubah ke status ini.' }, { status: 403 });
             }
         }
 

@@ -3,14 +3,14 @@ import { serverError } from '@/lib/http-errors';
 import db from '@/lib/db';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getMikrotikClient } from '@/lib/mikrotik';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isFieldStaff, isManagement, tenantOwnerId } from '@/lib/permissions';
 
 
 export async function GET(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const { username } = await params;
@@ -20,7 +20,7 @@ export async function GET(request, { params }) {
             const ownCustId = (user.username || '').toLowerCase();
             const targetLower = String(username || '').toLowerCase();
             if (targetLower !== ownPppoe && targetLower !== ownCustId) {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
         }
 
@@ -50,7 +50,7 @@ export async function PUT(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const { username } = await params;
@@ -104,14 +104,14 @@ export async function DELETE(request, { params }) {
         const { username } = await params;
         const user = await getUserFromRequest(request);
         if (!user || user.role === 'customer') {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         // Resolve context
         const ownerId = tenantOwnerId(user);
         
         // --- 1. APPROVAL WORKFLOW CHECK ---
-        if (['staff', 'agent', 'partner', 'technician'].includes(user.role)) {
+        if (isFieldStaff(user)) {
             // Check if there's already a pending request
             const existing = await db.registration.findFirst({
                 where: { targetUsername: username, status: 'pending', type: 'delete' }
@@ -154,8 +154,8 @@ export async function DELETE(request, { params }) {
             });
         }
 
-        if (!['superadmin', 'admin', 'manager'].includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden: hanya Admin/Manager yang dapat menghapus langsung' }, { status: 403 });
+        if (!isManagement(user)) {
+            return NextResponse.json({ error: 'Hanya Admin/Manager yang dapat menghapus langsung' }, { status: 403 });
         }
 
         // --- 2. IMMEDIATE DELETION (Admin/Manager/Superadmin) ---

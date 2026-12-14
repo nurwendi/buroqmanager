@@ -14,7 +14,7 @@ export async function GET(request) {
         const user = hasValidSecret ? null : await getUserFromRequest(request);
 
         if (!hasValidSecret && (!user || (user.role !== 'superadmin' && user.role !== 'admin'))) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const manual = searchParams.get('manual') === 'true';

@@ -10,7 +10,7 @@ export async function POST(request) {
         const user = await getUserFromRequest(request);
 
         if (!user || !['superadmin', 'admin', 'manager', 'staff', 'technician', 'customer'].includes(user.role)) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const body = await request.json();

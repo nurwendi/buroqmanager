@@ -44,7 +44,7 @@ export async function POST(request) {
         const body = await request.json();
         const { profile } = body;
 
-        if (!profile) return NextResponse.json({ error: "Profile name is required" }, { status: 400 });
+        if (!profile) return NextResponse.json({ error: "Nama profil wajib diisi." }, { status: 400 });
 
         const setting = await db.systemSetting.findUnique({
             where: { key: 'olt_vlan_profiles' }

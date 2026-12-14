@@ -14,7 +14,7 @@ export async function POST(request) {
 
     // It's valid for expoPushToken to be null (if user logs out, we want to clear it)
     if (expoPushToken === undefined) {
-      return NextResponse.json({ error: "Missing expoPushToken" }, { status: 400 });
+      return NextResponse.json({ error: "Token notifikasi tidak dikirim." }, { status: 400 });
     }
 
     const token = typeof expoPushToken === "string" && expoPushToken.trim() ? expoPushToken.trim() : null;
@@ -50,6 +50,6 @@ export async function POST(request) {
     return NextResponse.json({ success: true, message: "Push token updated successfully" });
   } catch (error) {
     console.error("Error updating push token:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi beberapa saat." }, { status: 500 });
   }
 }

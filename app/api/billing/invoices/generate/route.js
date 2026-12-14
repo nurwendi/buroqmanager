@@ -8,7 +8,7 @@ export async function POST(request) {
     try {
         const currentUser = await getUserFromRequest(request);
         if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const config = await getConfig();
@@ -44,7 +44,7 @@ export async function POST(request) {
 
         // Prevent accidental global generation for non-superadmins
         if (!targetOwnerId && currentUser.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Could not determine owner scope for invoice generation.' }, { status: 400 });
+            return NextResponse.json({ error: 'Pemilik usaha tidak dapat ditentukan untuk pembuatan tagihan.' }, { status: 400 });
         }
 
         const body = await request.json();

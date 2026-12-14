@@ -9,7 +9,7 @@ export async function POST(request) {
         if (!currentUser) return unauthorizedResponse();
 
         if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin') {
-            return NextResponse.json({ error: 'Forbidden: Hanya Admin atau Superadmin yang dapat men-generate ID Staf.' }, { status: 403 });
+            return NextResponse.json({ error: 'Hanya Admin atau Superadmin yang dapat men-generate ID Staf.' }, { status: 403 });
         }
 
         const body = await request.json().catch(() => ({}));

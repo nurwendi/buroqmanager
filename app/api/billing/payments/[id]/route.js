@@ -12,7 +12,7 @@ export async function PUT(request, { params }) {
             return unauthorizedResponse();
         }
         if (!ALLOWED_PAYMENT_EDIT_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki izin mengubah status/nominal tagihan secara langsung' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak memiliki izin mengubah status/nominal tagihan secara langsung' }, { status: 403 });
         }
 
         const { id } = await params;
@@ -20,7 +20,7 @@ export async function PUT(request, { params }) {
         const { status, amount, notes } = body;
 
         if (!status) {
-            return NextResponse.json({ error: 'Status is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Status wajib diisi.' }, { status: 400 });
         }
 
         const currentPayment = await db.payment.findUnique({
@@ -29,12 +29,12 @@ export async function PUT(request, { params }) {
         });
 
         if (!currentPayment) {
-            return NextResponse.json({ error: 'Payment not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Pembayaran tidak ditemukan.' }, { status: 404 });
         }
 
         const effectiveOwnerId = tenantOwnerId(user);
         if (user.role !== 'superadmin' && currentPayment.ownerId !== effectiveOwnerId) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         // Pembayaran yang sudah lunas tidak bisa diubah sama sekali
@@ -72,6 +72,6 @@ export async function PUT(request, { params }) {
         return NextResponse.json({ success: true, payment: updatedPayment });
     } catch (error) {
         console.error('Update Error:', error);
-        return NextResponse.json({ error: 'Failed to update payment' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memperbarui pembayaran.' }, { status: 500 });
     }
 }

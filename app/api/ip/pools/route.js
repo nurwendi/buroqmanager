@@ -8,7 +8,7 @@ export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
         const config = await getConfig();
         const connectionId = getUserConnectionId(user, config);

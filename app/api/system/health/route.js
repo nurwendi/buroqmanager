@@ -21,7 +21,7 @@ export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) return unauthorizedResponse();
     if (!isManagement(user)) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     }
 
     try {

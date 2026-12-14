@@ -57,10 +57,10 @@ export async function PUT(request) {
 
         // Basic validation
         if (updates.username && updates.username.length < 3) {
-            return NextResponse.json({ error: 'Username must be at least 3 characters' }, { status: 400 });
+            return NextResponse.json({ error: 'Username minimal 3 karakter.' }, { status: 400 });
         }
         if (updates.password && updates.password.length < 4) {
-            return NextResponse.json({ error: 'Password must be at least 4 characters' }, { status: 400 });
+            return NextResponse.json({ error: 'Password minimal 4 karakter.' }, { status: 400 });
         }
 
         if (updates.username && user.role !== 'customer') {
@@ -69,21 +69,21 @@ export async function PUT(request) {
                 // If the submitted username is different from current, deny
                 const currentUserData = await getUserById(user.id);
                 if (currentUserData.username !== updates.username) {
-                    return NextResponse.json({ error: 'Only admins can change usernames' }, { status: 403 });
+                    return NextResponse.json({ error: 'Hanya admin yang bisa mengubah username.' }, { status: 403 });
                 }
             }
 
             // Check if username is taken by another user
             const existingUser = await getUserByUsername(updates.username);
             if (existingUser && existingUser.id !== user.id) {
-                return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
+                return NextResponse.json({ error: 'Username sudah dipakai.' }, { status: 409 });
             }
         }
 
         // Validate Auto Isolation Date
         if (updates.autoIsolationDate !== undefined) {
             if (updates.autoIsolationDate < 1 || updates.autoIsolationDate > 28) {
-                return NextResponse.json({ error: 'Auto-isolation date must be between 1 and 28' }, { status: 400 });
+                return NextResponse.json({ error: 'Tanggal isolir otomatis harus antara 1 dan 28.' }, { status: 400 });
             }
         }
 
@@ -116,11 +116,11 @@ export async function PUT(request) {
         console.error('Request body:', body); // Log body object
         // Handle unique constraint violation (e.g. username taken)
         if (error.message.includes('Username already exists') || error.code === 'P2002') {
-            return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
+            return NextResponse.json({ error: 'Username sudah dipakai.' }, { status: 409 });
         }
         if (error.message === 'User not found') {
-            return NextResponse.json({ error: 'User does not exist' }, { status: 401 });
+            return NextResponse.json({ error: 'User tidak ditemukan.' }, { status: 401 });
         }
-        return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memperbarui profil.' }, { status: 500 });
     }
 }

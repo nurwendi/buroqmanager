@@ -9,6 +9,7 @@ import { verifyWebhookSignature } from '@/lib/security';
 import { getConfig } from '@/lib/config';
 import { getSharedRouterCache } from '@/lib/mikrotik';
 import { handlePushError } from '@/lib/notifications-db';
+import { isLimitedStaff } from '@/lib/permissions';
 
 const BATCH_WINDOW_MS = 5000;
 const MAX_INBOX_ITEMS = 50;
@@ -264,7 +265,7 @@ export async function GET(request) {
             keysToRead = [tenantUsername];
         }
 
-        const isScopedStaff = ['staff', 'agent', 'technician', 'partner', 'editor'].includes(user.role);
+        const isScopedStaff = isLimitedStaff(user);
         let allowedUsernames = null;
         if (isScopedStaff) {
             const myCustomers = await db.customer.findMany({
@@ -293,7 +294,7 @@ export async function GET(request) {
         results.sort((a, b) => a.ts - b.ts);
         return NextResponse.json({ ok: true, notifications: results });
     } catch (error) {
-        return NextResponse.json({ ok: false, error: 'Failed to load notifications' }, { status: 500 });
+        return NextResponse.json({ ok: false, error: 'Gagal memuat notifikasi.' }, { status: 500 });
     }
 }
 
@@ -309,25 +310,25 @@ export async function POST(request) {
         } else {
             rate.count += 1;
             if (rate.count > MAX_POSTS_PER_IP_MIN) {
-                return NextResponse.json({ ok: false, error: 'Too many requests' }, { status: 429 });
+                return NextResponse.json({ ok: false, error: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' }, { status: 429 });
             }
         }
 
         const rawText = await request.text();
         if (rawText.length > MAX_BODY_CHARS) {
-            return NextResponse.json({ ok: false, error: 'Payload too large' }, { status: 413 });
+            return NextResponse.json({ ok: false, error: 'Data yang dikirim terlalu besar.' }, { status: 413 });
         }
 
         const text = rawText.trim();
         if (!text) {
-            return NextResponse.json({ ok: false, error: 'Empty body' }, { status: 400 });
+            return NextResponse.json({ ok: false, error: 'Data kosong.' }, { status: 400 });
         }
 
         const ownerParam = (request.nextUrl.searchParams.get('owner') || '').trim().toLowerCase();
         const sigParam = request.nextUrl.searchParams.get('sig') || request.headers.get('x-webhook-signature') || '';
         const ownerInfo = await resolveOwnerInfo(ownerParam);
         if (!ownerInfo) {
-            return NextResponse.json({ ok: false, error: 'Unknown owner' }, { status: 403 });
+            return NextResponse.json({ ok: false, error: 'Pemilik tidak dikenal.' }, { status: 403 });
         }
 
         let ownerKey = ownerInfo.key;
@@ -355,7 +356,7 @@ export async function POST(request) {
             const validRaw = verifyWebhookSignature(ownerParam, sigParam);
             const validResolved = !validRaw && ownerKey !== ownerParam ? verifyWebhookSignature(ownerKey, sigParam) : false;
             if (!validRaw && !validResolved) {
-                return NextResponse.json({ ok: false, error: 'Invalid webhook signature' }, { status: 403 });
+                return NextResponse.json({ ok: false, error: 'Tanda tangan webhook tidak valid.' }, { status: 403 });
             }
         } else {
             const config = await getConfig();
@@ -370,7 +371,7 @@ export async function POST(request) {
                 const pppUser = userMatch?.[1]?.trim();
                 if (!pppUser) {
                     console.warn(`[ppp-notify] 403 from ${clientIp}: missing User field`);
-                    return NextResponse.json({ ok: false, error: 'Forbidden: signature required' }, { status: 403 });
+                    return NextResponse.json({ ok: false, error: 'Tanda tangan webhook wajib disertakan.' }, { status: 403 });
                 }
 
                 let existsInTenant = false;
@@ -393,7 +394,7 @@ export async function POST(request) {
 
                 if (!existsInTenant) {
                     console.warn(`[ppp-notify] 403 from ${clientIp}: unrecognized PPPoE user "${pppUser}" for owner "${ownerKey}"`);
-                    return NextResponse.json({ ok: false, error: 'Forbidden: unrecognized PPPoE user' }, { status: 403 });
+                    return NextResponse.json({ ok: false, error: 'Akun PPPoE tidak dikenali.' }, { status: 403 });
                 }
             }
         }
@@ -426,6 +427,6 @@ export async function POST(request) {
 
         return NextResponse.json({ ok: true, owner: ownerKey, queued: buf.length });
     } catch (error) {
-        return NextResponse.json({ ok: false, error: 'Webhook processing error' }, { status: 500 });
+        return NextResponse.json({ ok: false, error: 'Gagal memproses webhook.' }, { status: 500 });
     }
 }

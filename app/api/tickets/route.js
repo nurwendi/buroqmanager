@@ -89,7 +89,7 @@ export async function GET(request) {
         return NextResponse.json(tickets);
     } catch (error) {
         console.error('[GET /api/tickets] Error:', error);
-        return NextResponse.json({ error: 'Failed to fetch tickets' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memuat tiket.' }, { status: 500 });
     }
 }
 
@@ -103,7 +103,7 @@ export async function POST(request) {
         const { title, description, category, priority } = body;
 
         if (!title || !description) {
-            return NextResponse.json({ error: 'Title and description are required' }, { status: 400 });
+            return NextResponse.json({ error: 'Judul dan deskripsi wajib diisi.' }, { status: 400 });
         }
 
         let customerId = user.id;
@@ -112,7 +112,7 @@ export async function POST(request) {
         // If admin/staff is creating a ticket for a customer
         if (user.role !== 'customer') {
             if (!body.customerId) {
-                return NextResponse.json({ error: 'customerId is required for staff' }, { status: 400 });
+                return NextResponse.json({ error: 'Pilih pelanggan terlebih dahulu.' }, { status: 400 });
             }
             customerId = body.customerId;
         }
@@ -124,7 +124,7 @@ export async function POST(request) {
         });
 
         if (!customer) {
-            return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+            return NextResponse.json({ error: 'Pelanggan tidak ditemukan.' }, { status: 404 });
         }
 
         ownerId = customer.ownerId;

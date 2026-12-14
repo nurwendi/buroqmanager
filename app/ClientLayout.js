@@ -8,10 +8,14 @@ import BottomDock from '@/components/BottomDock';
 import SessionTimeoutHandler from "@/components/SessionTimeoutHandler";
 import ConfirmHost from '@/components/ConfirmHost';
 import ErrorReporter from '@/components/ErrorReporter';
+import { installFetchGuard } from '@/lib/api-client';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { DashboardProvider } from '@/contexts/DashboardContext';
 
 export default function ClientLayout({ children }) {
+    // Sesi habis (401) di halaman mana pun -> otomatis ke halaman login
+    useEffect(() => { installFetchGuard(); }, []);
+
     const pathname = usePathname();
     const isLoginPage = pathname === '/login';
     const isInvoicePage = pathname.startsWith('/invoice') && !pathname.startsWith('/invoice-settings');

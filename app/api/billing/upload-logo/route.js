@@ -14,19 +14,19 @@ export async function POST(request) {
         const file = formData.get('logo');
 
         if (!file) {
-            return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+            return NextResponse.json({ error: 'Belum ada file yang diunggah.' }, { status: 400 });
         }
 
         const allowedExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
         const ext = path.extname(file.name || '').toLowerCase();
         if (!allowedExts.includes(ext)) {
-            return NextResponse.json({ error: 'Only PNG, JPG, WEBP, and GIF images are allowed' }, { status: 400 });
+            return NextResponse.json({ error: 'Hanya gambar PNG, JPG, WEBP, atau GIF yang diizinkan.' }, { status: 400 });
         }
 
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
         if (buffer.length > 5 * 1024 * 1024) {
-            return NextResponse.json({ error: 'File size exceeds 5MB limit' }, { status: 400 });
+            return NextResponse.json({ error: 'Ukuran file maksimal 5 MB.' }, { status: 400 });
         }
 
         // Save to public/uploads directory
@@ -47,6 +47,6 @@ export async function POST(request) {
         return NextResponse.json({ logoUrl });
     } catch (error) {
         console.error('Upload error:', error);
-        return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal mengunggah file.' }, { status: 500 });
     }
 }

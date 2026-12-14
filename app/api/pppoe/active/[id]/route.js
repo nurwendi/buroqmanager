@@ -8,15 +8,15 @@ import { tenantOwnerId } from '@/lib/permissions';
 export async function DELETE(request, { params }) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         if (user.role === 'customer') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const { id } = await params;
 
         if (!id) {
-            return NextResponse.json({ error: 'Connection ID is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Router wajib dipilih.' }, { status: 400 });
         }
 
         const config = await getConfig();
@@ -33,7 +33,7 @@ export async function DELETE(request, { params }) {
             } else {
                 const conn = config.connections?.find(c => c.id === requestedConnId && c.ownerId === effectiveOwnerId);
                 if (!conn) {
-                    return NextResponse.json({ error: 'Forbidden: Router access denied' }, { status: 403 });
+                    return NextResponse.json({ error: 'Anda tidak punya akses ke router ini.' }, { status: 403 });
                 }
                 connectionId = conn.id;
             }

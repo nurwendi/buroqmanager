@@ -7,6 +7,7 @@ import { Edit2, Plus, Trash2, Shield, ShieldAlert, User, Users } from 'lucide-re
 import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
+import { isTechnicianRole } from '@/lib/permissions';
 
 export default function SystemUsersPage() {
     const { t, resolvedLanguage } = useLanguage();
@@ -335,7 +336,7 @@ export default function SystemUsersPage() {
                                         {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                             user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                 user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                    ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
+                                                    isTechnicianRole(user) ? 'Teknisi' : user.role}
                                     </span>
                                     {user.isAgent && (
                                         <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
@@ -444,7 +445,7 @@ export default function SystemUsersPage() {
                                                 {user.role === 'admin' ? t('systemUsers.adminOwner') :
                                                     user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                         user.role === 'editor' ? t('systemUsers.editorCanEdit') :
-                                                            ['staff', 'agent', 'technician'].includes(user.role) ? 'Teknisi' : user.role}
+                                                            isTechnicianRole(user) ? 'Teknisi' : user.role}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">

@@ -16,7 +16,7 @@ export async function POST(request) {
         const { invoiceNumber, amount } = await request.json();
 
         if (!invoiceNumber) {
-            return NextResponse.json({ error: 'Missing invoiceNumber' }, { status: 400 });
+            return NextResponse.json({ error: 'Nomor invoice wajib diisi.' }, { status: 400 });
         }
 
         // 1. Resolve Customer and Owner details secara ketat sesuai tenant
@@ -47,7 +47,7 @@ export async function POST(request) {
         }
 
         if (!ownerId) {
-            return NextResponse.json({ error: 'No owner associated with this user to process payment.' }, { status: 400 });
+            return NextResponse.json({ error: 'Akun ini belum terhubung ke pemilik usaha, pembayaran tidak bisa diproses.' }, { status: 400 });
         }
 
         // 2. Cari tagihan resmi di database (WAJIB milik pelanggan terkait jika role === 'customer')

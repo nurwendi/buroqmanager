@@ -3,6 +3,7 @@ import { serverError } from '@/lib/http-errors';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig } from '@/lib/config';
+import { isLimitedStaff } from '@/lib/permissions';
 
 const ACTIVE_CACHE_TTL_MS = 25000; // 25 seconds fresh cache across PM2 cluster workers
 const revalidatingActiveRouters = new Set();
@@ -30,7 +31,7 @@ async function refreshRouterActive(conn) {
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (!user) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         const config = await getConfig();
 
@@ -59,7 +60,7 @@ export async function GET(request) {
 
             if (user.role === 'admin' || user.role === 'manager') {
                 filterWhere = { ownerId: targetOwnerId };
-            } else if (['agent', 'partner', 'technician', 'staff', 'editor'].includes(user.role)) {
+            } else if (isLimitedStaff(user)) {
                 filterWhere = { ownerId: user.ownerId, OR: [{ technicianId: user.id }, { agentId: user.id }] };
             } else {
                 filterWhere = { ownerId: 'impossible_id' };

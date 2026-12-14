@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getCustomerBillingSummary } from '@/lib/billing-summary';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isFieldStaff, tenantOwnerId } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,9 +39,9 @@ export async function GET(request) {
         }
 
         // Petugas lapangan hanya untuk pelanggan tugasnya
-        if (['agent', 'technician', 'staff', 'partner'].includes(user.role) &&
+        if (isFieldStaff(user) &&
             customer.agentId !== user.id && customer.technicianId !== user.id && !user.isTechnician) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const summary = await getCustomerBillingSummary(customer.username, customer.ownerId);

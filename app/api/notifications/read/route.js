@@ -20,7 +20,7 @@ export async function POST(request) {
         }
 
         if (!recipientId) {
-            return NextResponse.json({ error: 'recipientId is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Penerima wajib diisi.' }, { status: 400 });
         }
 
         if (user.role === 'customer') {
@@ -32,6 +32,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('[API Notifications Read] Error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
     }
 }

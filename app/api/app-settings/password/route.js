@@ -14,7 +14,7 @@ export async function POST(request) {
         const { username, currentPassword, newPassword } = body;
 
         if (!newPassword) {
-            return NextResponse.json({ error: 'New password is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Password baru wajib diisi.' }, { status: 400 });
         }
 
         if (newPassword.length < 6) {
@@ -27,7 +27,7 @@ export async function POST(request) {
         // Mode 1: Customer self-service
         if (currentUser.role === 'customer') {
             if (username && username !== currentUser.username) {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
 
             const customer = await db.customer.findFirst({
@@ -41,7 +41,7 @@ export async function POST(request) {
             });
 
             if (!customer) {
-                return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+                return NextResponse.json({ error: 'Pelanggan tidak ditemukan.' }, { status: 404 });
             }
 
             if (!currentPassword) {
@@ -75,7 +75,7 @@ export async function POST(request) {
         });
 
         if (!targetUser) {
-            return NextResponse.json({ error: 'User not found' }, { status: 404 });
+            return NextResponse.json({ error: 'User tidak ditemukan.' }, { status: 404 });
         }
 
         // Self-service password change with currentPassword verification
@@ -93,7 +93,7 @@ export async function POST(request) {
                 targetUser.role !== 'superadmin';
 
             if (!isSuperAdmin && !isTenantAdmin) {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+                return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
         }
 
@@ -107,6 +107,6 @@ export async function POST(request) {
         return NextResponse.json({ success: true, message: 'Password changed successfully' });
     } catch (error) {
         console.error('Password change error:', error);
-        return NextResponse.json({ error: 'Failed to change password' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal mengganti password.' }, { status: 500 });
     }
 }

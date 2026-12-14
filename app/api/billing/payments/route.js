@@ -3,7 +3,7 @@ import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
 import { nextInvoiceNumber } from '@/lib/invoice-number';
-import { tenantOwnerId } from '@/lib/permissions';
+import { isOwner, tenantOwnerId } from '@/lib/permissions';
 import { afterPaymentCompleted } from '@/lib/payment-effects';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
@@ -35,7 +35,7 @@ export async function GET(request) {
         return unauthorizedResponse();
     }
     if (!ALLOWED_PAYMENT_READ_ROLES.includes(user.role)) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     }
 
     let where = {};
@@ -156,13 +156,13 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || !ALLOWED_PAYMENT_WRITE_ROLES.includes(user.role)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+            return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 
         const body = await request.json();
 
         if (!body.username) {
-            return NextResponse.json({ error: 'Username is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Username wajib diisi.' }, { status: 400 });
         }
 
         const ownerId = user.role === 'superadmin'
@@ -170,7 +170,7 @@ export async function POST(request) {
             : tenantOwnerId(user);
 
         if (user.role !== 'superadmin' && !ownerId) {
-            return NextResponse.json({ error: 'Forbidden: tenant context missing' }, { status: 403 });
+            return NextResponse.json({ error: 'Akun Anda belum terhubung ke pemilik usaha. Hubungi admin.' }, { status: 403 });
         }
 
         const custWhere = { username: body.username };
@@ -187,7 +187,7 @@ export async function POST(request) {
         if (isFieldStaff) {
             if (!customer || (customer.agentId !== user.id && customer.technicianId !== user.id)) {
                 return NextResponse.json({
-                    error: 'Forbidden: Anda hanya dapat mencatat pembayaran untuk pelanggan tugas Anda'
+                    error: 'Anda hanya dapat mencatat pembayaran untuk pelanggan tugas Anda'
                 }, { status: 403 });
             }
         }
@@ -235,7 +235,7 @@ export async function POST(request) {
             amount = Number(existingPayment.amount);
         } else if (customer?.profile?.price && customer.profile.price > 0) {
             amount = Number(customer.profile.price);
-        } else if (['admin', 'superadmin'].includes(user.role)) {
+        } else if (isOwner(user)) {
             amount = Number(body.amount);
         } else {
             return NextResponse.json({ error: 'Tagihan atau harga paket pelanggan tidak ditemukan. Hubungi Admin.' }, { status: 400 });
@@ -319,7 +319,7 @@ export async function POST(request) {
         });
     } catch (error) {
         console.error('Payment Error:', error);
-        return NextResponse.json({ error: 'Failed to record payment' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal mencatat pembayaran.' }, { status: 500 });
     }
 }
 
@@ -334,7 +334,7 @@ export async function DELETE(request) {
         const { ids } = body;
 
         if (!ids || !Array.isArray(ids) || ids.length === 0) {
-            return NextResponse.json({ error: 'IDs array is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pilih minimal satu data.' }, { status: 400 });
         }
 
         // Pembayaran yang sudah lunas tidak bisa dihapus
@@ -356,7 +356,7 @@ export async function DELETE(request) {
 
     } catch (error) {
         console.error('Delete Error:', error);
-        return NextResponse.json({ error: 'Failed to delete payments' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal menghapus pembayaran.' }, { status: 500 });
     }
 }
 
@@ -371,11 +371,11 @@ export async function PATCH(request) {
         const { ids, status } = body;
 
         if (!ids || !Array.isArray(ids) || ids.length === 0) {
-            return NextResponse.json({ error: 'IDs array is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Pilih minimal satu data.' }, { status: 400 });
         }
 
         if (!status) {
-            return NextResponse.json({ error: 'Status is required' }, { status: 400 });
+            return NextResponse.json({ error: 'Status wajib diisi.' }, { status: 400 });
         }
 
         const ownerFilter = user.role !== 'superadmin'
@@ -468,6 +468,6 @@ export async function PATCH(request) {
 
     } catch (error) {
         console.error('Update Error:', error);
-        return NextResponse.json({ error: 'Failed to update payments' }, { status: 500 });
+        return NextResponse.json({ error: 'Gagal memperbarui pembayaran.' }, { status: 500 });
     }
 }

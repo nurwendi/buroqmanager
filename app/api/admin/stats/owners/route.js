@@ -9,7 +9,7 @@ export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
         if (!user || user.role !== 'superadmin') {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
         }
 
         // 1. Fetch all Owners (Admins)

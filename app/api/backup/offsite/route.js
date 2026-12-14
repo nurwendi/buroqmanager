@@ -8,13 +8,13 @@ export const maxDuration = 300;
 /** GET: status konfigurasi.  POST: jalankan backup + upload ke Google Drive sekarang (superadmin). */
 export async function GET(request) {
     const user = await getUserFromRequest(request);
-    if (!user || user.role !== 'superadmin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!user || user.role !== 'superadmin') return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     return NextResponse.json({ driveConfigured: isDriveConfigured(), schedule: 'Setiap hari 00:00 WIB' });
 }
 
 export async function POST(request) {
     const user = await getUserFromRequest(request);
-    if (!user || user.role !== 'superadmin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!user || user.role !== 'superadmin') return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     try {
         const { runOffsiteBackup } = await import('@/lib/offsite-backup');
         const result = await runOffsiteBackup();
