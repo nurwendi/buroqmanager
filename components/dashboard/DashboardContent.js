@@ -25,6 +25,7 @@ import { sendLog } from "@/components/LogManager";
 import FinancialStats from "./FinancialStats";
 import PppoeStats from "./PppoeStats";
 import SuperadminStats from "./SuperadminStats";
+import GettingStarted from '@/components/dashboard/GettingStarted';
 import PendingRegistrationStats from "./PendingRegistrationStats";
 import UnifiedFinancialStats from "./UnifiedFinancialStats";
 
@@ -399,6 +400,8 @@ export default function DashboardContent() {
                 />
               </motion.div>
             )}
+
+            {userRole === "admin" && <GettingStarted stats={stats} />}
 
             <PendingRegistrationStats key="pending" stats={stats} />
 
