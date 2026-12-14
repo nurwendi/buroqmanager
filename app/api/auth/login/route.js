@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/auth';
-import { signToken } from '@/lib/security';
+import { signToken, passwordFingerprint } from '@/lib/security';
+import { rlGet, rlSet, rlDelete } from '@/lib/rate-limit';
 import { isValidActivationCode, isUnactivatedPassword, isLegacyDefaultPasswordAllowed, LEGACY_DEFAULT_PASSWORD } from '@/lib/activation-code';
 
-const ipCache = globalThis.__loginRateCache || (globalThis.__loginRateCache = new Map());
 
 function getClientIp(request) {
     const xRealIp = request.headers.get('x-real-ip');
@@ -18,18 +18,6 @@ function getClientIp(request) {
 function maskIdentityNumber(val) {
     if (!val || val.length <= 6) return '';
     return val.slice(0, 4) + '*'.repeat(Math.max(0, val.length - 6)) + val.slice(-2);
-}
-
-if (typeof globalThis !== 'undefined' && !globalThis._ipCacheCleanupSet) {
-    globalThis._ipCacheCleanupSet = true;
-    setInterval(() => {
-        const now = Date.now();
-        for (const [key, data] of ipCache.entries()) {
-            if (now > data.resetTime) {
-                ipCache.delete(key);
-            }
-        }
-    }, 10 * 60 * 1000);
 }
 
 export async function POST(request) {
@@ -50,7 +38,7 @@ export async function POST(request) {
 
         // 1. Limiter global per-IP (menahan username spraying)
         const globalIpKey = `ip_global_${ip}`;
-        let globalIpLimit = ipCache.get(globalIpKey) || { attempts: 0, resetTime: now + windowMs };
+        let globalIpLimit = await rlGet(globalIpKey) || { attempts: 0, resetTime: now + windowMs };
         if (now > globalIpLimit.resetTime) {
             globalIpLimit = { attempts: 0, resetTime: now + windowMs };
         }
@@ -64,7 +52,7 @@ export async function POST(request) {
         // 2. Limiter per IP + Username
         const normalizedUserKey = trimmedUsername.toLowerCase().slice(0, 100);
         const rateLimitKey = `${ip}_${normalizedUserKey}`;
-        let rateLimitData = ipCache.get(rateLimitKey) || { attempts: 0, resetTime: now + windowMs };
+        let rateLimitData = await rlGet(rateLimitKey) || { attempts: 0, resetTime: now + windowMs };
         if (now > rateLimitData.resetTime) {
             rateLimitData = { attempts: 0, resetTime: now + windowMs };
         }
@@ -78,7 +66,7 @@ export async function POST(request) {
         // 3. Limiter per-username lintas IP
         const userKey = `user_${normalizedUserKey}`;
         const maxUserAttempts = 20;
-        let userLimit = ipCache.get(userKey) || { attempts: 0, resetTime: now + windowMs };
+        let userLimit = await rlGet(userKey) || { attempts: 0, resetTime: now + windowMs };
         if (now > userLimit.resetTime) {
             userLimit = { attempts: 0, resetTime: now + windowMs };
         }
@@ -142,13 +130,12 @@ export async function POST(request) {
                     }
                 } else if (storedPass === password) {
                     authenticated = true;
-                    {
-                        const hashed = await bcrypt.hash(password, 10);
-                        await db.customer.update({
-                            where: { id: customer.id },
-                            data: { password: hashed }
-                        }).catch(err => console.error('[Login] Auto-hash customer password failed:', err.message));
-                    }
+                    const hashed = await bcrypt.hash(password, 10);
+                    const saved = await db.customer.update({
+                        where: { id: customer.id },
+                        data: { password: hashed }
+                    }).then(() => true).catch(err => { console.error('[Login] Auto-hash customer password failed:', err.message); return false; });
+                    if (saved) customer.password = hashed;
                 }
 
                 if (authenticated) {
@@ -162,7 +149,7 @@ export async function POST(request) {
                     });
 
                     if (pendingActivation) {
-                        ipCache.delete(rateLimitKey);
+                        await rlDelete(rateLimitKey);
                         return NextResponse.json({
                             pendingApproval: true,
                             message: 'Pengajuan aktivasi & perubahan data identitas Anda sedang menunggu konfirmasi dari Teknisi.'
@@ -170,7 +157,7 @@ export async function POST(request) {
                     }
 
                     if (isUsingDefaultPassword || isIdentityIncomplete) {
-                        ipCache.delete(rateLimitKey);
+                        await rlDelete(rateLimitKey);
 
                         const staffWhere = customer.ownerId
                             ? {
@@ -239,6 +226,7 @@ export async function POST(request) {
                     }
 
                     user = {
+                        _passwordFingerprint: passwordFingerprint(customer.password ? customer.password.trim() : ''),
                         id: customer.id,
                         username: customer.customerId,
                         pppoeUsername: customer.username,
@@ -251,10 +239,14 @@ export async function POST(request) {
         }
 
         if (user) {
-            ipCache.delete(rateLimitKey);
+            await rlDelete(rateLimitKey);
+
+            const { _passwordFingerprint, ...publicUser } = user;
+            user = publicUser;
 
             const payload = {
                 purpose: 'session',
+                pv: _passwordFingerprint, // sidik jari password: token batal otomatis jika password berubah
                 username: user.username,
                 role: user.role,
                 id: user.id,
@@ -283,11 +275,11 @@ export async function POST(request) {
 
         // Record failed attempt across all 3 limiters
         rateLimitData.attempts += 1;
-        ipCache.set(rateLimitKey, rateLimitData);
+        await rlSet(rateLimitKey, rateLimitData);
         userLimit.attempts += 1;
-        ipCache.set(userKey, userLimit);
+        await rlSet(userKey, userLimit);
         globalIpLimit.attempts += 1;
-        ipCache.set(globalIpKey, globalIpLimit);
+        await rlSet(globalIpKey, globalIpLimit);
 
         return NextResponse.json({ error: 'Nomor Pelanggan / Email atau password salah.' }, { status: 401 });
     } catch (error) {

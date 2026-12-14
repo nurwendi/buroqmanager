@@ -499,3 +499,13 @@ model ChatMessage {
 }
 
 
+
+/// Rate limit login lintas worker (lihat lib/rate-limit.js)
+model LoginAttempt {
+  key      String   @id
+  attempts Int      @default(0)
+  resetAt  DateTime
+
+  @@index([resetAt])
+  @@map("LoginAttempt")
+}
