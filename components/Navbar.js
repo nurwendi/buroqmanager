@@ -131,27 +131,27 @@ export default function Navbar() {
     });
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/80 dark:bg-white/[0.02] backdrop-blur-xl border-b border-gray-200 dark:border-white/10 shadow-md print:hidden">
-            <div className="max-w-full px-4">
+        <nav className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-md border-b border-border shadow-sm print:hidden" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-4 md:px-8">
                 <div className="flex items-center justify-between h-16">
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-3">
                         {appSettings.logoUrl ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                                 src={appSettings.logoUrl}
                                 alt="Logo"
-                                className="h-10 object-contain"
+                                className="h-9 w-auto max-w-[160px] object-contain"
                                 onError={(e) => {
                                     e.target.style.display = 'none';
                                     e.target.nextSibling.style.display = 'flex';
                                 }}
                             />
                         ) : null}
-                        <div className={`w-10 h-10 bg-accent rounded-2xl flex items-center justify-center font-bold text-xl text-white ${appSettings.logoUrl ? 'hidden' : ''}`}>
+                        <div className={`w-9 h-9 bg-primary rounded-lg flex items-center justify-center font-bold text-lg text-primary-foreground ${appSettings.logoUrl ? 'hidden' : ''}`}>
                             {appSettings.appName ? appSettings.appName.charAt(0).toUpperCase() : 'M'}
                         </div>
                         {!appSettings.logoUrl && (
-                            <span className="text-xl font-bold hidden sm:block text-gray-900 dark:text-white">{appSettings.appName}</span>
+                            <span className="text-lg font-bold tracking-tight hidden sm:block text-foreground">{appSettings.appName}</span>
                         )}
                     </Link>
 
@@ -163,13 +163,14 @@ export default function Navbar() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-2xl transition-all duration-200 ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                title={item.label}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
-                                <span>{item.label}</span>
+                                <span className="hidden xl:inline">{item.label}</span>
                             </Link>
                         ))}
 
@@ -178,26 +179,27 @@ export default function Navbar() {
                             <div className="relative" ref={billingDropdownRef}>
                                 <button
                                     onClick={() => setIsBillingOpen(!isBillingOpen)}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-2xl transition-all duration-200 ${billingReportItems.some(item => pathname === item.href)
-                                        ? 'bg-accent text-white shadow-md'
-                                        : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${billingReportItems.some(item => pathname === item.href)
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
                                 >
                                     <CreditCard size={18} />
-                                    <span>{t('sidebar.billing') || 'Billing'}</span>
+                                    <span className="hidden xl:inline">{t('sidebar.billing') || 'Billing'}</span>
                                     <ChevronDown size={16} className={`transition-transform ${isBillingOpen ? 'rotate-180' : ''}`} />
                                 </button>
 
                                 {isBillingOpen && (
-                                    <div className="absolute top-full mt-2 bg-white/90 dark:bg-gray-900 rounded-2xl shadow-2xl py-2 min-w-[200px] border-[4px] border-black/5 dark:border-white/10 backdrop-blur-xl">
+                                    <div className="absolute top-full mt-2 bg-popover text-popover-foreground rounded-xl shadow-lg py-1.5 min-w-[220px] border border-border">
                                         {billingReportItems.map((item) => (
                                             <Link
                                                 key={item.href}
                                                 href={item.href}
+                                title={item.label}
                                                 onClick={() => setIsBillingOpen(false)}
-                                                className={`flex items-center gap-2 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 transition-colors rounded-xl ${pathname === item.href
-                                                    ? 'text-accent-solid font-medium'
-                                                    : 'text-gray-650 dark:text-slate-350'
+                                                className={`flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors rounded-lg mx-1.5 ${pathname === item.href
+                                                    ? 'text-primary font-semibold bg-accent/60'
+                                                    : 'text-foreground/80'
                                                     }`}
                                             >
                                                 <item.icon size={16} />
@@ -214,27 +216,28 @@ export default function Navbar() {
                             <div className="relative" ref={pppoeDropdownRef}>
                                 <button
                                     onClick={() => setIsPppoeOpen(!isPppoeOpen)}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-2xl transition-all duration-200 ${pppoeItems.some(item => pathname === item.href)
-                                        ? 'bg-accent text-white shadow-md'
-                                        : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pppoeItems.some(item => pathname === item.href)
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
                                 >
                                     <Network size={18} />
-                                    <span>PPPoE</span>
+                                    <span className="hidden xl:inline">PPPoE</span>
                                     <ChevronDown size={16} className={`transition-transform ${isPppoeOpen ? 'rotate-180' : ''}`} />
                                 </button>
 
                                 {/* Dropdown Menu */}
                                 {isPppoeOpen && (
-                                    <div className="absolute top-full mt-2 bg-white/90 dark:bg-gray-900 rounded-2xl shadow-2xl py-2 min-w-[200px] border-[4px] border-black/5 dark:border-white/10 backdrop-blur-xl">
+                                    <div className="absolute top-full mt-2 bg-popover text-popover-foreground rounded-xl shadow-lg py-1.5 min-w-[220px] border border-border">
                                         {pppoeItems.map((item) => (
                                             <Link
                                                 key={item.href}
                                                 href={item.href}
+                                title={item.label}
                                                 onClick={() => setIsPppoeOpen(false)}
-                                                className={`flex items-center gap-2 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 transition-colors rounded-xl ${pathname === item.href
-                                                    ? 'text-accent-solid font-medium'
-                                                    : 'text-gray-650 dark:text-slate-350'
+                                                className={`flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors rounded-lg mx-1.5 ${pathname === item.href
+                                                    ? 'text-primary font-semibold bg-accent/60'
+                                                    : 'text-foreground/80'
                                                     }`}
                                             >
                                                 <item.icon size={16} />
@@ -251,13 +254,14 @@ export default function Navbar() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-2xl transition-all duration-200 ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                title={item.label}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
-                                <span>{item.label}</span>
+                                <span className="hidden xl:inline">{item.label}</span>
                             </Link>
                         ))}
 
@@ -266,20 +270,21 @@ export default function Navbar() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-2xl transition-all duration-200 ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                title={item.label}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${pathname === item.href
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
-                                <span>{item.label}</span>
+                                <span className="hidden xl:inline">{item.label}</span>
                             </Link>
                         ))}
 
                         {/* Language Toggle */}
                         <button
                             onClick={() => setLanguage(resolvedLanguage === 'id' ? 'en' : 'id')}
-                            className="p-2 rounded-2xl transition-colors relative text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white flex items-center justify-center font-bold text-sm w-10 h-10"
+                            className="p-2 rounded-lg transition-colors relative text-muted-foreground hover:bg-muted hover:text-foreground flex items-center justify-center font-bold text-sm w-10 h-10"
                             title={resolvedLanguage === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
                         >
                             {resolvedLanguage === 'id' ? 'ID' : 'EN'}
@@ -288,7 +293,7 @@ export default function Navbar() {
                         {/* Theme Toggle */}
                         <button
                             onClick={toggleTheme}
-                            className="p-2 rounded-2xl transition-colors relative text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white"
+                            className="p-2 rounded-lg transition-colors relative text-muted-foreground hover:bg-muted hover:text-foreground"
                             title={effectiveMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                         >
                             {effectiveMode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
@@ -297,9 +302,9 @@ export default function Navbar() {
                         {/* Notifications Link */}
                         <Link
                             href="/notifications"
-                            className={`p-2 rounded-2xl transition-colors relative mr-2 ${pathname === '/notifications'
-                                ? 'bg-accent text-white shadow-md'
-                                : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                            className={`p-2 rounded-lg transition-colors relative mr-2 ${pathname === '/notifications'
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             title={t('sidebar.notification')}
                         >
@@ -313,9 +318,9 @@ export default function Navbar() {
                         {userRole !== 'customer' && userRole !== 'superadmin' && (
                             <Link
                                 href="/logs"
-                                className={`p-2 rounded-2xl transition-colors ${pathname === '/logs'
-                                        ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                className={`p-2 rounded-lg transition-colors ${pathname === '/logs'
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                                 title={t('sidebar.logs')}
                             >
@@ -327,9 +332,9 @@ export default function Navbar() {
                         {userRole !== 'customer' && (
                             <Link
                                 href="/app-settings"
-                                className={`p-2 rounded-2xl transition-colors ${pathname === '/app-settings'
-                                        ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
+                                className={`p-2 rounded-lg transition-colors ${pathname === '/app-settings'
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                                 title={t('sidebar.appSettings')}
                             >
@@ -341,10 +346,10 @@ export default function Navbar() {
                         {userRole !== 'customer' && (
                             <button
                                 onClick={handleLogout}
-                                className="flex items-center gap-2 px-4 py-2 rounded-2xl text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20 hover:text-red-700 dark:hover:text-red-300 transition-colors ml-2"
+                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors ml-1"
                             >
                                 <LogOut size={18} />
-                                <span>{t('sidebar.logout')}</span>
+                                <span className="hidden xl:inline">{t('sidebar.logout')}</span>
                             </button>
                         )}
                     </div>
@@ -353,21 +358,21 @@ export default function Navbar() {
                     <div className="flex lg:hidden items-center gap-1">
                         <button
                             onClick={() => setLanguage(resolvedLanguage === 'id' ? 'en' : 'id')}
-                            className="p-2 rounded-2xl text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 font-bold text-sm w-10 h-10 flex items-center justify-center"
+                            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground font-bold text-sm w-10 h-10 flex items-center justify-center"
                             title={resolvedLanguage === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
                         >
                             {resolvedLanguage === 'id' ? 'ID' : 'EN'}
                         </button>
                         <button
                             onClick={toggleTheme}
-                            className="p-2 rounded-2xl text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center w-10 h-10"
+                            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground flex items-center justify-center w-10 h-10"
                             title={effectiveMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                         >
                             {effectiveMode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
                         </button>
                         <button
                             onClick={toggleMobileMenu}
-                            className="p-2 rounded-2xl text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center w-10 h-10"
+                            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground flex items-center justify-center w-10 h-10"
                         >
                             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                         </button>
@@ -383,8 +388,8 @@ export default function Navbar() {
                                 href={item.href}
                                 onClick={closeMobileMenu}
                                 className={`flex items-center gap-2 px-4 py-3 rounded-lg transition-colors ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
@@ -397,7 +402,7 @@ export default function Navbar() {
                             <div>
                                 <button
                                     onClick={() => setIsBillingOpen(!isBillingOpen)}
-                                    className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid transition-colors"
+                                    className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-foreground transition-colors"
                                 >
                                     <div className="flex items-center gap-2">
                                         <CreditCard size={18} />
@@ -414,8 +419,8 @@ export default function Navbar() {
                                                 href={item.href}
                                                 onClick={closeMobileMenu}
                                                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${pathname === item.href
-                                                    ? 'bg-accent text-white shadow-md'
-                                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                                    : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                                     }`}
                                             >
                                                 <item.icon size={16} />
@@ -433,8 +438,8 @@ export default function Navbar() {
                                 href={item.href}
                                 onClick={closeMobileMenu}
                                 className={`flex items-center gap-2 px-4 py-3 rounded-lg transition-colors ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
@@ -447,7 +452,7 @@ export default function Navbar() {
                             <div>
                             <button
                                 onClick={() => setIsPppoeOpen(!isPppoeOpen)}
-                                className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid transition-colors"
+                                className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-foreground transition-colors"
                             >
                                 <div className="flex items-center gap-2">
                                     <Network size={18} />
@@ -464,8 +469,8 @@ export default function Navbar() {
                                             href={item.href}
                                             onClick={closeMobileMenu}
                                             className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${pathname === item.href
-                                                ? 'bg-accent text-white shadow-md'
-                                                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                                : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                                 }`}
                                         >
                                             <item.icon size={16} />
@@ -484,8 +489,8 @@ export default function Navbar() {
                                 href={item.href}
                                 onClick={closeMobileMenu}
                                 className={`flex items-center gap-2 px-4 py-3 rounded-lg transition-colors ${pathname === item.href
-                                    ? 'bg-accent text-white shadow-md'
-                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                     }`}
                             >
                                 <item.icon size={18} />
@@ -500,8 +505,8 @@ export default function Navbar() {
                                     href="/notifications"
                                     onClick={closeMobileMenu}
                                     className={`flex items-center gap-2 px-4 py-3 rounded-lg transition-colors ${pathname === '/notifications'
-                                        ? 'bg-accent text-white shadow-md'
-                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                         }`}
                                 >
                                     <Bell size={18} />
@@ -511,8 +516,8 @@ export default function Navbar() {
                                     href="/app-settings"
                                     onClick={closeMobileMenu}
                                     className={`flex items-center gap-2 px-4 py-3 rounded-lg transition-colors ${pathname === '/app-settings'
-                                        ? 'bg-accent text-white shadow-md'
-                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-accent-solid dark:hover:text-accent-solid'
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'text-foreground/80 hover:bg-muted hover:text-foreground'
                                         }`}
                                 >
                                     <Settings size={18} />

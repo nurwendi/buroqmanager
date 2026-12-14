@@ -6,7 +6,10 @@ const allowedCorsOrigin = process.env.NEXT_PUBLIC_APP_URL || 'https://bbs.buroqn
 const nextConfig = {
     output: isMobileBuild ? 'export' : undefined,
     poweredByHeader: false,
+    compress: true,
     experimental: {
+        // Hanya ikon/komponen yang dipakai yang masuk bundle (lucide, framer-motion, recharts besar)
+        optimizePackageImports: ['lucide-react', 'framer-motion', 'recharts', 'date-fns'],
     },
     images: {
         unoptimized: isMobileBuild,

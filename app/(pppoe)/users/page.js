@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Plus, Edit2, Trash2, Users as UsersIcon, Shield, Globe, User, MapPin, Phone, Building, Search, ArrowUpDown, Server, RefreshCw, CheckCircle, XCircle, Clock, AlertTriangle, Mail, Loader2, Activity, ExternalLink, Power, Wifi, RotateCcw, Smartphone, Database, Info, MoreHorizontal, X, ChevronDown, MessageSquare, KeyRound } from 'lucide-react';
 
@@ -276,11 +277,11 @@ export default function UsersPage() {
     const handleResetCustomerPassword = async (resetToDefault = false) => {
         if (!resetCustomerTarget) return;
         if (!resetToDefault && (!newCustomerPass || newCustomerPass.length < 4)) {
-            alert(t('auth.passwordTooShort') || 'Password baru minimal 4 karakter');
+            notify(t('auth.passwordTooShort') || 'Password baru minimal 4 karakter');
             return;
         }
 
-        if (resetToDefault && !confirm(t('users.confirmResetToBuroq') || 'Buat kode aktivasi baru? Password pelanggan saat ini akan dihapus.')) {
+        if (resetToDefault && !await confirmDialog(t('users.confirmResetToBuroq') || 'Buat kode aktivasi baru? Password pelanggan saat ini akan dihapus.')) {
             return;
         }
 
@@ -299,14 +300,14 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(data.message || t('users.resetPasswordSuccess') || 'Password berhasil diperbarui');
+                notify(data.message || t('users.resetPasswordSuccess') || 'Password berhasil diperbarui');
                 setResetCustomerTarget(null);
                 setNewCustomerPass('');
             } else {
-                alert('Gagal: ' + (data.error || 'Terjadi kesalahan'));
+                notify('Gagal: ' + (data.error || 'Terjadi kesalahan'));
             }
         } catch (err) {
-            alert('Error: ' + err.message);
+            notify('Error: ' + err.message);
         } finally {
             setIsResettingPass(false);
         }
@@ -323,7 +324,7 @@ export default function UsersPage() {
 
     const handleSaveWifi = async (e) => {
         e.preventDefault();
-        if (!confirm(t('messages.confirmWifiUpdate'))) return;
+        if (!await confirmDialog(t('messages.confirmWifiUpdate'))) return;
 
         try {
             const res = await fetch('/api/genieacs/wifi', {
@@ -338,43 +339,43 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert('Success: Wi-Fi update task queued.');
+                notify('Success: Wi-Fi update task queued.');
                 setEditingDevice(null);
                 setTimeout(() => fetchData(), 2000);
             } else {
-                alert('Error: ' + data.error);
+                notify('Error: ' + data.error);
             }
         } catch (err) {
-            alert('Error: ' + err.message);
+            notify('Error: ' + err.message);
         }
     };
 
     const handleDisconnect = async (id, name) => {
-        if (!confirm(t('messages.confirmDisconnect') + ' ' + name + '?')) return;
+        if (!await confirmDialog(t('messages.confirmDisconnect') + ' ' + name + '?')) return;
         try {
             const res = await fetch(`/api/pppoe/active/${encodeURIComponent(id)}`, { method: 'DELETE' });
             if (res.ok) fetchData();
             else {
                 const data = await res.json();
-                alert(`Failed to disconnect: ${data.error}`);
+                notify(`Failed to disconnect: ${data.error}`);
             }
         } catch (error) {
-            alert('Failed to disconnect user');
+            notify('Failed to disconnect user');
         }
     };
 
     const handleReboot = async (deviceId, serial) => {
-        if (!confirm(t('messages.confirmReboot') + ' ' + serial + '?')) return;
+        if (!await confirmDialog(t('messages.confirmReboot') + ' ' + serial + '?')) return;
         try {
             const res = await fetch('/api/genieacs/reboot', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ deviceId })
             });
-            if (res.ok) alert('Reboot task queued successfully.');
-            else alert('Failed to queue reboot.');
+            if (res.ok) notify('Reboot task queued successfully.');
+            else notify('Failed to queue reboot.');
         } catch (e) {
-            alert('Error: ' + e.message);
+            notify('Error: ' + e.message);
         }
     };
 
@@ -442,20 +443,20 @@ export default function UsersPage() {
     }, []);
 
     const handleImportVirtual = async () => {
-        if (!confirm('Apakah Anda yakin ingin mengimport semua pelanggan virtual dari Mikrotik ke Database? ID Pelanggan akan digenerate secara otomatis.')) return;
+        if (!await confirmDialog('Apakah Anda yakin ingin mengimport semua pelanggan virtual dari Mikrotik ke Database? ID Pelanggan akan digenerate secara otomatis.')) return;
         setImportingVirtual(true);
         try {
             const res = await fetch('/api/customers/import-virtual', { method: 'POST' });
             const data = await res.json();
             if (res.ok) {
-                alert(data.message);
+                notify(data.message);
                 fetchCustomersData();
             } else {
-                alert('Gagal: ' + (data.error || 'Unknown error'));
+                notify('Gagal: ' + (data.error || 'Unknown error'));
             }
         } catch (err) {
             console.error(err);
-            alert('Terjadi kesalahan saat import.');
+            notify('Terjadi kesalahan saat import.');
         } finally {
             setImportingVirtual(false);
         }
@@ -572,11 +573,11 @@ export default function UsersPage() {
         if (action === 'approve' && selectedRegistration?.type === 'activation') {
             const unifiedStaffId = reviewFormData.technicianId || reviewFormData.agentId;
             if (!unifiedStaffId) {
-                alert('Peringatan: Petugas (Sales / Teknisi) wajib dipilih sebelum menyetujui aktivasi pelanggan!');
+                notify('Peringatan: Petugas (Sales / Teknisi) wajib dipilih sebelum menyetujui aktivasi pelanggan!');
                 return;
             }
         }
-        if (!confirm(`Are you sure you want to ${action} this registration?`)) return;
+        if (!await confirmDialog(`Are you sure you want to ${action} this registration?`)) return;
 
         try {
             const body = { username, action };
@@ -592,7 +593,7 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(data.message);
+                notify(data.message);
                 setShowReviewModal(false); // Close modal if open
                 fetchPendingRegistrations();
                 if (action === 'approve') {
@@ -758,7 +759,7 @@ export default function UsersPage() {
         }
 
         if (missingFields.length > 0) {
-            alert(t('messages.validationError', { fields: missingFields.join('\n- ') }));
+            notify(t('messages.validationError', { fields: missingFields.join('\n- ') }));
             return;
         }
 
@@ -797,16 +798,16 @@ export default function UsersPage() {
                     });
 
                     if (custRes.ok) {
-                        alert(t('messages.userSavedSuccess') || 'Updated successfully without needing admin approval.');
+                        notify(t('messages.userSavedSuccess') || 'Updated successfully without needing admin approval.');
                         handleCloseModal();
                         fetchCustomersData();
                     } else {
                         const custData = await custRes.json();
-                        alert((t('messages.failedToSaveUser') || 'Failed to update') + ': ' + (custData.error || t('messages.unknownError')));
+                        notify((t('messages.failedToSaveUser') || 'Failed to update') + ': ' + (custData.error || t('messages.unknownError')));
                     }
                 } catch (error) {
                     console.error('Failed to update customer directly', error);
-                    alert(t('messages.errorSavingUser') || 'Error updating customer data');
+                    notify(t('messages.errorSavingUser') || 'Error updating customer data');
                 }
                 return;
             }
@@ -846,16 +847,16 @@ export default function UsersPage() {
                 });
 
                 if (res.ok) {
-                    alert(t('messages.editRequestSubmitted'));
+                    notify(t('messages.editRequestSubmitted'));
                     handleCloseModal();
                     fetchPendingRegistrations();
                 } else {
                     const data = await res.json();
-                    alert(t('messages.failedToSubmitEditRequest') + ': ' + data.error);
+                    notify(t('messages.failedToSubmitEditRequest') + ': ' + data.error);
                 }
             } catch (error) {
                 console.error('Failed to submit edit request', error);
-                alert(t('messages.errorSubmittingRequest'));
+                notify(t('messages.errorSubmittingRequest'));
             }
             return;
         }
@@ -895,7 +896,7 @@ export default function UsersPage() {
 
                 if (!custRes.ok) {
                     const custData = await custRes.json().catch(() => ({}));
-                    alert(t('messages.failedToSaveUser') + ': ' + (custData.error || t('messages.unknownError')));
+                    notify(t('messages.failedToSaveUser') + ': ' + (custData.error || t('messages.unknownError')));
                     return;
                 }
 
@@ -934,7 +935,7 @@ export default function UsersPage() {
                 const data = await res.json();
 
                 if (data.message && data.message.includes('approval')) {
-                    alert(data.message);
+                    notify(data.message);
                     handleCloseModal();
                     return; // Stop here for pending registrations
                 }
@@ -966,7 +967,7 @@ export default function UsersPage() {
                 if (!custRes.ok) {
                     const custData = await custRes.json();
                     console.error('Failed to save customer data:', custData);
-                    alert(t('messages.userSavedRouterFailedDB') + ': ' + (custData.error || t('messages.unknownError')));
+                    notify(t('messages.userSavedRouterFailedDB') + ': ' + (custData.error || t('messages.unknownError')));
                 }
 
                 handleCloseModal();
@@ -974,11 +975,11 @@ export default function UsersPage() {
                 fetchCustomersData();
             } else {
                 const data = await res.json();
-                alert(t('messages.failedToSaveUser') + ': ' + (data.error || t('messages.unknownError')));
+                notify(t('messages.failedToSaveUser') + ': ' + (data.error || t('messages.unknownError')));
             }
         } catch (error) {
             console.error('Failed to save user', error);
-            alert(t('messages.errorSavingUser'));
+            notify(t('messages.errorSavingUser'));
         }
     };
 
@@ -1050,7 +1051,7 @@ export default function UsersPage() {
     };
 
     const handleDelete = async (user) => {
-        if (!confirm(t('messages.confirmDeleteUser', { name: user.name }))) return;
+        if (!await confirmDialog(t('messages.confirmDeleteUser', { name: user.name }))) return;
 
         // Staff/Editor/Agent/Technician Delete Request
         if (['staff', 'editor', 'agent', 'technician'].includes(userRole)) {
@@ -1066,15 +1067,15 @@ export default function UsersPage() {
                 });
 
                 if (res.ok) {
-                    alert('Delete request submitted for approval.');
+                    notify('Delete request submitted for approval.');
                     fetchPendingRegistrations();
                 } else {
                     const data = await res.json();
-                    alert('Failed to submit delete request: ' + data.error);
+                    notify('Failed to submit delete request: ' + data.error);
                 }
             } catch (error) {
                 console.error('Failed to submit delete request', error);
-                alert('Error submitting request.');
+                notify('Error submitting request.');
             }
             return;
         }
@@ -1101,11 +1102,11 @@ export default function UsersPage() {
                 fetchCustomersData();
             } else {
                 const data = await res.json();
-                alert(`Failed to delete user: ${data.error || 'Unknown error'}`);
+                notify(`Failed to delete user: ${data.error || 'Unknown error'}`);
             }
         } catch (error) {
             console.error('Failed to delete user', error);
-            alert('Failed to delete user. See console for details.');
+            notify('Failed to delete user. See console for details.');
         }
     };
 
@@ -1195,7 +1196,7 @@ export default function UsersPage() {
 
     const handleBulkEditSubmit = async (e) => {
         e.preventDefault();
-        if (!confirm(t('messages.confirmBulkUpdate', { count: selectedUsers.size }))) return;
+        if (!await confirmDialog(t('messages.confirmBulkUpdate', { count: selectedUsers.size }))) return;
 
         setLoading(true);
         try {
@@ -1211,7 +1212,7 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(data.message);
+                notify(data.message);
                 setShowBulkEditModal(false);
                 setBulkEditData({ agentId: '', technicianId: '' });
                 setSelectedUsers(new Set());
@@ -1557,9 +1558,9 @@ export default function UsersPage() {
                                                 <div className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-green-500 animate-pulse' : 'bg-gray-300 dark:bg-gray-600'}`} />
                                                 <div>
                                                     <h4 className="font-bold text-gray-900 dark:text-white text-[15px] leading-tight">{user.name}</h4>
-                                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">{getCustomerName(user.name) || '-'}</p>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{getCustomerName(user.name) || '-'}</p>
                                                     {user.comment && (
-                                                        <p className="text-[10px] text-amber-650 dark:text-amber-400 font-medium italic mt-1 leading-normal">
+                                                        <p className="text-xs text-amber-650 dark:text-amber-400 font-medium italic mt-1 leading-normal">
                                                             <span className="inline-flex items-center gap-1"><MessageSquare size={10} className="text-amber-500 shrink-0" /> {user.comment}</span>
                                                         </p>
                                                     )}
@@ -1574,7 +1575,7 @@ export default function UsersPage() {
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                                            <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded text-[10px] font-medium border border-blue-100 dark:border-blue-800/30">
+                                            <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded text-xs font-medium border border-blue-100 dark:border-blue-800/30">
                                                 {user.profile || 'Default'}
                                             </span>
                                             {(() => {
@@ -1583,20 +1584,20 @@ export default function UsersPage() {
 
                                                 if (!cid) return null;
                                                 return (
-                                                    <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 rounded text-[10px] font-medium border border-purple-100 dark:border-purple-800/30">
+                                                    <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 rounded text-xs font-medium border border-purple-100 dark:border-purple-800/30">
                                                         ID: {cid}
                                                     </span>
                                                 );
                                             })()}
                                             {getPartnerName(user.name) && getPartnerName(user.name) !== '-' && (
-                                                <span className="px-1.5 py-0.5 bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 rounded text-[10px] font-medium flex items-center gap-1 border border-orange-100 dark:border-orange-800/30">
+                                                <span className="px-1.5 py-0.5 bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 rounded text-xs font-medium flex items-center gap-1 border border-orange-100 dark:border-orange-800/30">
                                                     <User size={10} /> {getPartnerName(user.name)}
                                                 </span>
                                             )}
                                         </div>
 
                                         {isOnline && (
-                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-gray-600 dark:text-gray-300 mb-2 bg-white/40 dark:bg-black/20 px-2 py-1.5 rounded-lg">
+                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-600 dark:text-gray-300 mb-2 bg-white/40 dark:bg-black/20 px-2 py-1.5 rounded-lg">
                                                 <div className="flex items-center gap-1 font-medium text-green-600 dark:text-green-400 w-full sm:w-auto">
                                                     <Clock size={12} />
                                                     <span>{formatUptime(active.uptime)}</span>
@@ -1616,20 +1617,20 @@ export default function UsersPage() {
 
                                         <div className="flex space-x-3 border-t border-gray-100 dark:border-gray-700/50 pt-2.5">
                                             <div className="flex-1">
-                                                <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">{t('pppoe.usage')}</div>
+                                                <div className="text-xs text-gray-400 uppercase tracking-wider mb-0.5">{t('pppoe.usage')}</div>
                                                 <div className="flex gap-2.5">
-                                                    <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400 text-[11px] font-medium">
+                                                    <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400 text-xs font-medium">
                                                         <ArrowUpDown size={10} className="rotate-180" /> {formatBytes(user.usage?.tx || 0)}
                                                     </span>
-                                                    <span className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 text-[11px] font-medium">
+                                                    <span className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 text-xs font-medium">
                                                         <ArrowUpDown size={10} /> {formatBytes(user.usage?.rx || 0)}
                                                     </span>
                                                 </div>
                                             </div>
                                             {acs && (
                                                 <div className="flex-1 border-l border-gray-100 dark:border-gray-700/50 pl-3">
-                                                    <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">{t('device.signal')}</div>
-                                                    <div className={`flex items-center gap-1 text-[11px] font-bold ${parseFloat(acs.rx_power) < -25 ? 'text-red-500' : 'text-green-500'}`}>
+                                                    <div className="text-xs text-gray-400 uppercase tracking-wider mb-0.5">{t('device.signal')}</div>
+                                                    <div className={`flex items-center gap-1 text-xs font-bold ${parseFloat(acs.rx_power) < -25 ? 'text-red-500' : 'text-green-500'}`}>
                                                         <Wifi size={10} /> {acs.rx_power || '-'} dBm
                                                     </div>
                                                 </div>
@@ -1792,7 +1793,7 @@ export default function UsersPage() {
 
                                                             {openActionId === user.name && (
                                                                 <div className="absolute left-0 top-full mt-1 w-52 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-40 text-xs">
-                                                                    <div className="px-3 py-1 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                                                                    <div className="px-3 py-1 text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
                                                                         {t('users.customerActions') || 'Akun & PPPoE'}
                                                                     </div>
 
@@ -1860,7 +1861,7 @@ export default function UsersPage() {
                                                         <div className="relative">
                                                             <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-100 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                                                                 {customersDataLowerCase[user.name.toLowerCase()]?.avatar ? (
-                                                                    <img src={customersDataLowerCase[user.name.toLowerCase()].avatar} alt={user.name} className="w-full h-full object-cover" />
+                                                                    <img loading="lazy" decoding="async" src={customersDataLowerCase[user.name.toLowerCase()].avatar} alt={user.name} className="w-full h-full object-cover" />
                                                                 ) : (
                                                                     <User size={14} className="text-gray-400" />
                                                                 )}
@@ -1873,7 +1874,7 @@ export default function UsersPage() {
                                                             </span>
                                                             <span className="text-xs text-gray-500 dark:text-gray-400 break-words">{getCustomerName(user.name)}</span>
                                                             {user.comment && (
-                                                                <span className="text-[10px] text-amber-650 dark:text-amber-400 font-medium italic mt-0.5 max-w-[280px] break-words" title={user.comment}>
+                                                                <span className="text-xs text-amber-650 dark:text-amber-400 font-medium italic mt-0.5 max-w-[280px] break-words" title={user.comment}>
                                                                     <span className="inline-flex items-center gap-1"><MessageSquare size={10} className="text-amber-500 shrink-0" /> {user.comment}</span>
                                                                 </span>
                                                             )}
@@ -1889,7 +1890,7 @@ export default function UsersPage() {
  
                                                              if (cid) {
                                                                  return (
-                                                                     <span className="text-[10px] bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded-md font-medium border border-blue-200 dark:border-blue-800/50 w-fit">
+                                                                     <span className="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded-md font-medium border border-blue-200 dark:border-blue-800/50 w-fit">
                                                                          {cid}
                                                                      </span>
                                                                  );
@@ -1911,15 +1912,15 @@ export default function UsersPage() {
                                                                     <Smartphone size={12} className="text-teal-500" /> {acs.ssid || '-'}
                                                                 </span>
                                                                 <div className="flex items-center gap-2 mt-0.5">
-                                                                    <span className={`text-[10px] px-1 rounded ${(acs.rx_power >= -20) ? 'bg-green-100 text-green-800' :
+                                                                    <span className={`text-xs px-1 rounded ${(acs.rx_power >= -20) ? 'bg-green-100 text-green-800' :
                                                                         (acs.rx_power >= -25) ? 'bg-blue-100 text-blue-800' :
                                                                             'bg-red-100 text-red-800'
                                                                         }`}>
                                                                         {acs.rx_power ? `${acs.rx_power}dBm` : '-'}
                                                                     </span>
-                                                                    {acs.temp && <span className="text-[10px] text-gray-500">{acs.temp}°C</span>}
+                                                                    {acs.temp && <span className="text-xs text-gray-500">{acs.temp}°C</span>}
                                                                 </div>
-                                                                <span className="text-[10px] text-gray-400 font-mono mt-0.5" title="Serial Number">SN: {acs.serial}</span>
+                                                                <span className="text-xs text-gray-400 font-mono mt-0.5" title="Serial Number">SN: {acs.serial}</span>
                                                             </div>
 
                                                             {/* Dedicated ACS Actions Menu */}
@@ -1944,7 +1945,7 @@ export default function UsersPage() {
 
                                                                 {openAcsActionId === user.name && (
                                                                     <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-40 text-xs">
-                                                                        <div className="px-3 py-1 text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
+                                                                        <div className="px-3 py-1 text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
                                                                             {t('users.acsActions') || 'Aksi Modem (ACS)'}
                                                                         </div>
 
@@ -2014,10 +2015,10 @@ export default function UsersPage() {
                                                             {user.profile || '-'}
                                                         </span>
                                                         {user.service && user.service !== 'pppoe' && (
-                                                            <span className="text-[10px] text-gray-400 mt-1 uppercase tracking-wider pl-1">{user.service}</span>
+                                                            <span className="text-xs text-gray-400 mt-1 uppercase tracking-wider pl-1">{user.service}</span>
                                                         )}
                                                         {isOnline && (
-                                                            <span className="text-[10px] font-mono text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-1.5 py-0.5 rounded mt-1 w-fit border border-green-100 dark:border-green-800/30">
+                                                            <span className="text-xs font-mono text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-1.5 py-0.5 rounded mt-1 w-fit border border-green-100 dark:border-green-800/30">
                                                                 {active.address}
                                                             </span>
                                                         )}
@@ -2044,7 +2045,7 @@ export default function UsersPage() {
                                                             <span className="text-xs font-medium text-green-600 dark:text-green-400 flex items-center gap-1">
                                                                 <Clock size={12} /> {formatUptime(active.uptime)}
                                                             </span>
-                                                            <span className="text-[10px] text-gray-400 font-mono mt-0.5">{active['caller-id']}</span>
+                                                            <span className="text-xs text-gray-400 font-mono mt-0.5">{active['caller-id']}</span>
                                                         </div>
                                                     ) : (
                                                         <span className="text-xs text-gray-400">-</span>
@@ -2149,7 +2150,7 @@ export default function UsersPage() {
             {/* Note: Modals are effectively outside the Tabs.Root logical restriction now, but we kept structure consistent */}
             <AnimatePresence>
                 {showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -2458,7 +2459,7 @@ export default function UsersPage() {
             {/* Review Modal */}
             <AnimatePresence>
                 {showReviewModal && selectedRegistration && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -2529,7 +2530,7 @@ export default function UsersPage() {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <p className="text-[11px] text-purple-600 dark:text-purple-300 mt-2 italic">
+                                            <p className="text-xs text-purple-600 dark:text-purple-300 mt-2 italic">
                                                 * Username PPPoE pada router MikroTik tidak akan diubah saat menyetujui aktivasi mandiri ini.
                                             </p>
                                         </div>
@@ -2591,7 +2592,7 @@ export default function UsersPage() {
                                                                                 className={`w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex justify-between items-center ${reviewFormData.profile === p.name ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}
                                                                             >
                                                                                 <span className="truncate mr-2">{p.name}</span>
-                                                                                {price > 0 && <span className="text-[10px] opacity-70 whitespace-nowrap">{formatCurrency(price)}</span>}
+                                                                                {price > 0 && <span className="text-xs opacity-70 whitespace-nowrap">{formatCurrency(price)}</span>}
                                                                             </button>
                                                                         );
                                                                     })}
@@ -2630,7 +2631,7 @@ export default function UsersPage() {
                                                                 />
                                                                 <div>
                                                                     <div className="text-xs font-bold text-gray-700 dark:text-gray-300">{conn.name}</div>
-                                                                    <div className="text-[10px] text-gray-500">{conn.host}</div>
+                                                                    <div className="text-xs text-gray-500">{conn.host}</div>
                                                                 </div>
                                                             </label>
                                                         ))}
@@ -2815,7 +2816,7 @@ export default function UsersPage() {
             {/* Bulk Edit Modal */}
             <AnimatePresence>
                 {showBulkEditModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm modal-overlay">
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
@@ -2883,7 +2884,7 @@ export default function UsersPage() {
             {/* Reset Customer Password Modal */}
             <AnimatePresence>
                 {resetCustomerTarget && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -2944,7 +2945,7 @@ export default function UsersPage() {
 
                                 <div className="relative flex items-center justify-center my-2">
                                     <div className="border-t border-gray-200 dark:border-gray-700 w-full" />
-                                    <span className="bg-white dark:bg-gray-800 px-2 text-[11px] text-gray-400 uppercase tracking-wider font-semibold">
+                                    <span className="bg-white dark:bg-gray-800 px-2 text-xs text-gray-400 uppercase tracking-wider font-semibold">
                                         atau
                                     </span>
                                 </div>
@@ -2967,7 +2968,7 @@ export default function UsersPage() {
             {/* Edit Wi-Fi Modal */}
             <AnimatePresence>
                 {editingDevice && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -3023,7 +3024,7 @@ export default function UsersPage() {
             {/* Device Details Modal */}
             <AnimatePresence>
                 {showDeviceModal && selectedDevice && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}

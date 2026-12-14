@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { DollarSign, CreditCard, Calendar, Plus, Search, FileText, Settings, Printer, ArrowUpDown, UserX, MessageCircle, X, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -164,7 +165,7 @@ export default function BillingPage() {
 
     const handleGenerateForMonth = async (month, year) => {
         const monthName = new Date(year, month, 1).toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' });
-        if (!confirm(t('billing.confirmGenerate', { month: monthName }))) return;
+        if (!await confirmDialog(t('billing.confirmGenerate', { month: monthName }))) return;
 
         setLoading(true);
         try {
@@ -175,15 +176,15 @@ export default function BillingPage() {
             });
             const data = await res.json();
             if (res.ok) {
-                alert(data.message);
+                notify(data.message);
                 fetchData();
                 setShowMonthModal(false);
             } else {
-                alert(t('billing.saveError') + ': ' + data.error);
+                notify(t('billing.saveError') + ': ' + data.error);
             }
         } catch (error) {
             console.error('Error generating invoices:', error);
-            alert('Error generating invoices');
+            notify('Error generating invoices');
         } finally {
             setLoading(false);
         }
@@ -245,11 +246,11 @@ export default function BillingPage() {
 
                 fetchData();
             } else {
-                alert(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
+                notify(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
             }
         } catch (error) {
             console.error('Failed to record payment', error);
-            alert('Error recording payment: ' + error.message);
+            notify('Error recording payment: ' + error.message);
         }
     };
 
@@ -448,7 +449,7 @@ export default function BillingPage() {
     };
 
     const handleBulkDelete = async () => {
-        if (!confirm(t('billing.confirmDeleteInvoices', { count: selectedIds.size }))) return;
+        if (!await confirmDialog(t('billing.confirmDeleteInvoices', { count: selectedIds.size }))) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -462,7 +463,7 @@ export default function BillingPage() {
                 setSelectedIds(new Set());
                 fetchData();
             } else {
-                alert(t('billing.saveError'));
+                notify(t('billing.saveError'));
             }
         } catch (error) {
             console.error('Bulk delete failed', error);
@@ -470,7 +471,7 @@ export default function BillingPage() {
     };
 
     const handleBulkMarkPaid = async () => {
-        if (!confirm(t('billing.confirmMarkPaid', { count: selectedIds.size }))) return;
+        if (!await confirmDialog(t('billing.confirmMarkPaid', { count: selectedIds.size }))) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -486,7 +487,7 @@ export default function BillingPage() {
                 fetchData();
                 setSelectedIds(new Set());
             } else {
-                alert(t('billing.saveError'));
+                notify(t('billing.saveError'));
             }
         } catch (error) {
             console.error('Bulk update failed', error);
@@ -494,7 +495,7 @@ export default function BillingPage() {
     };
 
     const handleDeletePayment = async (id) => {
-        if (!confirm(t('messages.confirmDelete'))) return;
+        if (!await confirmDialog(t('messages.confirmDelete'))) return;
 
 
         try {
@@ -511,11 +512,11 @@ export default function BillingPage() {
                 fetchData();
             } else {
                 const data = await res.json();
-                alert(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
+                notify(t('billing.saveError') + ': ' + (data.error || 'Unknown error'));
             }
         } catch (error) {
             console.error('Delete failed', error);
-            alert('Error deleting invoice');
+            notify('Error deleting invoice');
         }
     };
 
@@ -560,7 +561,7 @@ Terima Kasih
     const handleSendWhatsApp = (payment) => {
         const result = getWhatsAppFormattedUrl(payment);
         if (result.error) {
-            alert(result.error);
+            notify(result.error);
             return;
         }
         window.open(result.url, '_blank');
@@ -574,12 +575,12 @@ Terima Kasih
             console.log('Customer lookup:', { username: payment.username, found: !!customer, data: customer });
      
             if (!customer) {
-                alert(`Data pelanggan tidak ditemukan untuk username: ${payment.username}. Hubungi admin.`);
+                notify(`Data pelanggan tidak ditemukan untuk username: ${payment.username}. Hubungi admin.`);
                 return;
             }
      
             if (!customer.phone) {
-                alert(`Nomor HP pelanggan belum diisi untuk ${customer.name || payment.username}. Silakan lengkapi data pelanggan terlebih dahulu.`);
+                notify(`Nomor HP pelanggan belum diisi untuk ${customer.name || payment.username}. Silakan lengkapi data pelanggan terlebih dahulu.`);
                 return;
             }
      
@@ -668,7 +669,7 @@ Terima Kasih
 
             {/* Mobile Controls Section (Visible only on mobile) */}
             <div className="flex flex-wrap items-center gap-2 p-4 bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-xl border border-white/20 dark:border-white/5 md:hidden mb-6 print:hidden">
-                <div className="w-full text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
+                <div className="w-full text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-0.5">
                     {t('common.actions') || 'Aksi Cepat'}
                 </div>
                 <div className="flex gap-2 w-full">
@@ -1085,7 +1086,7 @@ Terima Kasih
             {/* Add Payment Modal */}
             {
                 showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1294,7 +1295,7 @@ Terima Kasih
             {/* Month Selection Modal for Invoice Generation */}
             {
                 showMonthModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1357,7 +1358,7 @@ Terima Kasih
                             >
                                 {/* Print Controls */}
                                 <div className="flex justify-between items-center mb-6 print:hidden p-6 pb-0">
-                                    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-150">{t('billing.invoicePreview')}</h2>
+                                    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200">{t('billing.invoicePreview')}</h2>
                                     <div className="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                                         <button
                                             onClick={() => setPrintFormat('a4')}
@@ -1387,12 +1388,12 @@ Terima Kasih
                                         <div className={`${printFormat === 'thermal' ? 'mt-4 text-center' : 'text-right'}`}>
                                             {invoiceSettings.logoUrl && (
                                                 <div className={`flex ${printFormat === 'thermal' ? 'justify-center' : 'justify-end'} mb-3`}>
-                                                    <img src={invoiceSettings.logoUrl} alt="Company Logo" className="h-16 object-contain" />
+                                                    <img loading="lazy" decoding="async" src={invoiceSettings.logoUrl} alt="Company Logo" className="h-16 object-contain" />
                                                 </div>
                                             )}
                                             <h3 className="font-bold text-xl text-gray-800 dark:text-gray-200">{invoiceSettings.companyName}</h3>
-                                            <p className="text-sm text-gray-500 dark:text-gray-450 whitespace-pre-line">{invoiceSettings.companyAddress}</p>
-                                            {invoiceSettings.companyContact && <p className="text-sm text-gray-500 dark:text-gray-450">{invoiceSettings.companyContact}</p>}
+                                            <p className="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line">{invoiceSettings.companyAddress}</p>
+                                            {invoiceSettings.companyContact && <p className="text-sm text-gray-500 dark:text-gray-400">{invoiceSettings.companyContact}</p>}
                                         </div>
                                     </div>
 
@@ -1404,10 +1405,10 @@ Terima Kasih
                                                 {customersData[selectedInvoice.username]?.name || selectedInvoice.username}
                                             </p>
                                             {customersData[selectedInvoice.username]?.address && (
-                                                <p className="text-sm text-gray-650 dark:text-gray-300 mt-1 whitespace-pre-line">{customersData[selectedInvoice.username].address}</p>
+                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{customersData[selectedInvoice.username].address}</p>
                                             )}
                                             {customersData[selectedInvoice.username]?.phone && (
-                                                <p className="text-sm text-gray-650 dark:text-gray-300 mt-1">{customersData[selectedInvoice.username].phone}</p>
+                                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{customersData[selectedInvoice.username].phone}</p>
                                             )}
 
                                         </div>
@@ -1489,7 +1490,7 @@ Terima Kasih
                                             </button>
                                             <button
                                                 onClick={async () => {
-                                                    if (!confirm(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
+                                                    if (!await confirmDialog(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
                                                     try {
                                                         const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
                                                             method: 'PUT',
@@ -1498,15 +1499,15 @@ Terima Kasih
                                                         });
                                                         const data = await res.json();
                                                         if (res.ok) {
-                                                            alert(t('billing.postponeSuccess'));
+                                                            notify(t('billing.postponeSuccess'));
                                                             setShowInvoiceModal(false);
                                                             fetchData();
                                                         } else {
-                                                            alert(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
+                                                            notify(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
                                                         }
                                                     } catch (error) {
                                                         console.error('Failed to postpone payment', error);
-                                                        alert('Error: ' + error.message);
+                                                        notify('Error: ' + error.message);
                                                     }
                                                 }}
                                                 className={`px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1524,7 +1525,7 @@ Terima Kasih
                                                 const res = getWhatsAppFormattedUrl(selectedInvoice);
                                                 if (res.error) {
                                                     e.preventDefault();
-                                                    alert(res.error);
+                                                    notify(res.error);
                                                 }
                                             }}
                                             className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
@@ -1547,7 +1548,7 @@ Terima Kasih
 
             {/* Auto Drop Confirmation Modal */}
             {showAutoDropConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -1559,13 +1560,13 @@ Terima Kasih
                             </div>
                             <h2 className="text-xl font-bold">{t('billing.autoDropUnpaid') || 'Jalankan Auto Drop'}</h2>
                         </div>
-                        <p className="text-sm text-gray-650 dark:text-gray-300 mb-6">
+                        <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
                             {t('billing.confirmAutoDrop') || 'Apakah Anda yakin ingin menonaktifkan pengguna dengan tagihan jatuh tempo yang belum dibayar? Tindakan ini akan mengisolasi pengguna tersebut di sistem MikroTik.'}
                         </p>
                         <div className="flex justify-end gap-3">
                             <button
                                 onClick={() => setShowAutoDropConfirm(false)}
-                                className="px-4 py-2 text-gray-600 dark:text-gray-350 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                             >
                                 {t('common.cancel') || 'Batal'}
                             </button>
@@ -1582,7 +1583,7 @@ Terima Kasih
 
             {/* Auto Drop Result Modal */}
             {autoDropResult && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -1596,7 +1597,7 @@ Terima Kasih
                                     </div>
                                     <h2 className="text-xl font-bold">{t('billing.autoDropSuccess') || 'Auto Drop Selesai'}</h2>
                                 </div>
-                                <p className="text-sm text-gray-650 dark:text-gray-300">
+                                <p className="text-sm text-gray-600 dark:text-gray-300">
                                     {autoDropResult.message}
                                 </p>
                                 <div className="border-t border-gray-100 dark:border-gray-700 pt-3">
@@ -1608,7 +1609,7 @@ Terima Kasih
                                             {autoDropResult.droppedUsers.map((user, idx) => (
                                                 <div key={idx} className="flex items-center justify-between text-xs bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-300 px-2.5 py-1.5 rounded border border-red-100 dark:border-red-900/30">
                                                     <span className="font-mono">{user}</span>
-                                                    <span className="text-[10px] bg-red-150 dark:bg-red-900 text-red-800 dark:text-red-200 px-1.5 py-0.5 rounded uppercase font-semibold">Isolir</span>
+                                                    <span className="text-xs bg-red-150 dark:bg-red-900 text-red-800 dark:text-red-200 px-1.5 py-0.5 rounded uppercase font-semibold">Isolir</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -1627,7 +1628,7 @@ Terima Kasih
                                     </div>
                                     <h2 className="text-xl font-bold">{t('common.error') || 'Kesalahan'}</h2>
                                 </div>
-                                <p className="text-sm text-gray-650 dark:text-gray-300">
+                                <p className="text-sm text-gray-600 dark:text-gray-300">
                                     {autoDropResult.error}
                                 </p>
                             </div>

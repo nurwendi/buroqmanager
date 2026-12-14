@@ -384,9 +384,9 @@ export default function CustomerMap({ onStatsChange }) {
                                                     }`}>
                                                         {customer.name}
                                                     </h3>
-                                                    <p className="text-[11px] font-mono text-blue-500">{customer.username}</p>
+                                                    <p className="text-xs font-mono text-blue-500">{customer.username}</p>
                                                 </div>
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                                                <span className={`px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap ${
                                                     customer.statusColor === 'rose'
                                                         ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
                                                         : customer.statusColor === 'orange'
@@ -418,7 +418,7 @@ export default function CustomerMap({ onStatsChange }) {
                                                 )}
                                                 <p><strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{t('maps.phoneLabel') || 'No. HP'}:</strong> {customer.phone || '-'}</p>
                                                 <p><strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{t('maps.addressLabel') || 'Alamat'}:</strong> {customer.address || '-'}</p>
-                                                <div className="pt-1.5 mt-1.5 border-t border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px]">
+                                                <div className="pt-1.5 mt-1.5 border-t border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
                                                     <span className="font-mono text-slate-400">
                                                         {customer.rawCoords[0].toFixed(6)}, {customer.rawCoords[1].toFixed(6)}
                                                     </span>

@@ -1,5 +1,6 @@
 
 'use client';
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Users, Plus, Trash2, Search } from 'lucide-react';
 import HeaderBanner from '@/components/HeaderBanner';
@@ -53,12 +54,12 @@ export default function RadiusUsersPage() {
             setForm({ username: '', password: '', ipAddress: '' });
             fetchUsers();
         } else {
-            alert(t('common.error'));
+            notify(t('common.error'));
         }
     };
 
     const handleDelete = async (username) => {
-        if (!confirm(t('routers.confirmDeleteUser', { name: username }))) return;
+        if (!await confirmDialog(t('routers.confirmDeleteUser', { name: username }))) return;
         await fetch(`/api/radius/users?username=${username}`, { method: 'DELETE' });
         fetchUsers();
     }
@@ -109,6 +110,7 @@ export default function RadiusUsersPage() {
             </div>
 
             <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
@@ -138,13 +140,14 @@ export default function RadiusUsersPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
                 <div className="p-4 bg-gray-50 text-xs text-gray-500 text-center">
                     {t('radius.showingFirst100')}
                 </div>
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
                         <h2 className="text-xl font-bold mb-4">{t('radius.addNewUser')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">

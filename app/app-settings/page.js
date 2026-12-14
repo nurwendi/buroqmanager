@@ -1,5 +1,6 @@
 "use client";
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from "react";
 import {
   Upload,
@@ -542,7 +543,7 @@ export default function AppSettingsPage() {
                     <div className="relative group">
                       <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-700 shadow-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                         {profile.avatar ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={profile.avatar}
                             alt="Profile"
                             className="w-full h-full object-cover"
@@ -906,7 +907,7 @@ export default function AppSettingsPage() {
                         {t("appSettings.logoPreview")}
                       </label>
                       <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-700/50">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={settings.logoUrl}
                           alt="Logo preview"
                           className="h-12 object-contain"
@@ -979,7 +980,7 @@ export default function AppSettingsPage() {
                           {t("appSettings.backgroundPreview")}
                         </label>
                         <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700/50">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={settings.dashboardBgUrl}
                             alt="Dashboard Background preview"
                             className="w-full h-32 object-cover object-center"
@@ -1093,7 +1094,7 @@ export default function AppSettingsPage() {
                             : "Preview"}
                         </label>
                         <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700/50">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={
                               settings.loginBgUseBing
                                 ? "/api/bing-wallpaper"
@@ -1316,7 +1317,7 @@ export default function AppSettingsPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(t("appSettings.manualIsolationConfirm")))
+                      if (!await confirmDialog(t("appSettings.manualIsolationConfirm")))
                         return;
                       setManualRunLoading(true);
                       try {
@@ -1333,13 +1334,13 @@ export default function AppSettingsPage() {
                         // Actually `profile` state has whatever `/api/profile` returns, usually includes `id`.
 
                         const data = await res.json();
-                        alert(
+                        notify(
                           `${t(
                             "appSettings.executionComplete"
                           )}\nResult: ${JSON.stringify(data.report, null, 2)}`
                         );
                       } catch (err) {
-                        alert(t("appSettings.errorManualRun"));
+                        notify(t("appSettings.errorManualRun"));
                       } finally {
                         setManualRunLoading(false);
                       }
@@ -1659,9 +1660,9 @@ export default function AppSettingsPage() {
                             enabled: true,
                           },
                         }));
-                        alert(t("appSettings.logsEnabled"));
+                        notify(t("appSettings.logsEnabled"));
                       } else {
-                        alert(t("appSettings.logDenied"));
+                        notify(t("appSettings.logDenied"));
                       }
                     }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${

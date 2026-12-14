@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/lib/notify';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Receipt, Search, Clock, PauseCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -95,10 +96,10 @@ function BillingSummaryContent() {
             if (res.ok && data.redirect_url) {
                 window.location.href = data.redirect_url;
             } else {
-                alert(data.error || 'Pembayaran online belum tersedia. Silakan hubungi petugas.');
+                notify(data.error || 'Pembayaran online belum tersedia. Silakan hubungi petugas.');
             }
         } catch (e) {
-            alert('Gagal memulai pembayaran.');
+            notify('Gagal memulai pembayaran.');
         } finally {
             setPayingId(null);
         }

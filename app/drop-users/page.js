@@ -1,5 +1,6 @@
 
 'use client';
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { ShieldAlert, ShieldCheck, RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -93,7 +94,7 @@ export default function DropUsersPage() {
             confirmMsg = t('dropUsers.confirmDeleteInactive', { count: selectedUsers.length });
         }
 
-        if (!confirm(confirmMsg)) return;
+        if (!await confirmDialog(confirmMsg)) return;
 
         setProcessing(true);
         try {
@@ -118,16 +119,16 @@ export default function DropUsersPage() {
             const result = await res.json();
 
             if (result.success || (result.deleted && result.deleted.length > 0)) {
-                alert(t('dropUsers.processSuccess'));
+                notify(t('dropUsers.processSuccess'));
                 fetchData();
                 fetchInactiveUsers();
                 setSelectedIds(new Set());
             } else {
-                alert('Terjadi kesalahan: ' + (result.error || 'Unknown error'));
+                notify('Terjadi kesalahan: ' + (result.error || 'Unknown error'));
             }
         } catch (error) {
             console.error('Process failed', error);
-            alert(t('dropUsers.processFailed'));
+            notify(t('dropUsers.processFailed'));
         } finally {
             setProcessing(false);
         }

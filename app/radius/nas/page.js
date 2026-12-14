@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
  * HALAMAN MANAJEMEN ROUTER NAS FREERADIUS (app/radius/nas/page.js)
@@ -43,12 +44,12 @@ export default function NasPage() {
             setForm({ nasname: '', secret: '', shortname: '', description: '' });
             fetchNas();
         } else {
-            alert(t('routers.failedToAddNas'));
+            notify(t('routers.failedToAddNas'));
         }
     };
 
     const handleDeleteNas = async (id) => {
-        if (!confirm(t('radius.confirmDeleteNas'))) return;
+        if (!await confirmDialog(t('radius.confirmDeleteNas'))) return;
         try {
             const res = await fetch(`/api/radius/nas?id=${id}`, {
                 method: 'DELETE'
@@ -57,10 +58,10 @@ export default function NasPage() {
                 fetchNas();
             } else {
                 const err = await res.json().catch(() => ({}));
-                alert('Gagal menghapus NAS: ' + (err.error || 'Unknown error'));
+                notify('Gagal menghapus NAS: ' + (err.error || 'Unknown error'));
             }
         } catch (error) {
-            alert('Gagal menghapus NAS: ' + error.message);
+            notify('Gagal menghapus NAS: ' + error.message);
         }
     };
 
@@ -92,6 +93,7 @@ export default function NasPage() {
             </div>
 
             <div className="bg-white rounded-lg shadow overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-left">
                     <thead className="bg-gray-50 border-b">
                         <tr>
@@ -128,10 +130,11 @@ export default function NasPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
                         <h2 className="text-xl font-bold mb-4">{t('radius.addNewNas')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">

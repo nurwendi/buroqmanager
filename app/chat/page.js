@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/lib/notify';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -301,7 +302,7 @@ export default function ChatPage() {
 
     const handleDeleteMessage = async (msgId) => {
         if (!selectedRoomId) return;
-        const ok = window.confirm(isEn ? 'Delete/retract this message for everyone?' : 'Tarik / hapus pesan ini untuk semua orang?');
+        const ok = await confirmDialog(isEn ? 'Delete/retract this message for everyone?' : 'Tarik / hapus pesan ini untuk semua orang?');
         if (!ok) return;
         try {
             const res = await fetch(`/api/chat/rooms/${selectedRoomId}/messages?messageId=${encodeURIComponent(msgId)}`, {
@@ -530,7 +531,7 @@ export default function ChatPage() {
                                         >
                                             <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-sm">
                                                 {member.avatar ? (
-                                                    <img
+                                                    <img loading="lazy" decoding="async"
                                                         src={member.avatar}
                                                         alt={name}
                                                         className="w-full h-full object-cover"
@@ -545,7 +546,7 @@ export default function ChatPage() {
                                                         {name}
                                                     </p>
                                                     <span
-                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border capitalize shrink-0 ${badge.cls}`}
+                                                        className={`text-xs font-bold px-2 py-0.5 rounded-full border capitalize shrink-0 ${badge.cls}`}
                                                     >
                                                         {badge.label}
                                                     </span>
@@ -593,7 +594,7 @@ export default function ChatPage() {
                                             }`}
                                         >
                                             {room.avatar ? (
-                                                <img
+                                                <img loading="lazy" decoding="async"
                                                     src={room.avatar}
                                                     alt={room.name}
                                                     className="w-full h-full object-cover"
@@ -613,7 +614,7 @@ export default function ChatPage() {
                                                     {room.name}
                                                 </span>
                                                 <span
-                                                    className={`text-[11px] shrink-0 ${
+                                                    className={`text-xs shrink-0 ${
                                                         room.unreadCount > 0
                                                             ? 'text-blue-600 dark:text-blue-400 font-bold'
                                                             : 'text-gray-400 dark:text-slate-500'
@@ -658,7 +659,7 @@ export default function ChatPage() {
                                                         <Pin className="w-3.5 h-3.5 text-blue-500 rotate-45" />
                                                     )}
                                                     {room.unreadCount > 0 && (
-                                                        <span className="bg-red-500 text-white text-[10px] font-extrabold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-sm">
+                                                        <span className="bg-red-500 text-white text-xs font-extrabold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-sm">
                                                             {room.unreadCount > 99 ? '99+' : room.unreadCount}
                                                         </span>
                                                     )}
@@ -686,7 +687,7 @@ export default function ChatPage() {
                             <span>Chat</span>
                             {totalUnreadCount > 0 && (
                                 <span
-                                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                                    className={`text-xs font-extrabold px-1.5 py-0.5 rounded-full ${
                                         dockTab === 'chat'
                                             ? 'bg-white text-blue-600'
                                             : 'bg-red-500 text-white'
@@ -742,7 +743,7 @@ export default function ChatPage() {
                                         }`}
                                     >
                                         {selectedRoom.avatar ? (
-                                            <img
+                                            <img loading="lazy" decoding="async"
                                                 src={selectedRoom.avatar}
                                                 alt={selectedRoom.name}
                                                 className="w-full h-full object-cover"
@@ -823,7 +824,7 @@ export default function ChatPage() {
                                             <div key={msg.id}>
                                                 {showDateChip && (
                                                     <div className="flex justify-center my-3">
-                                                        <span className="px-3 py-1 rounded-full bg-gray-100/90 dark:bg-slate-800/90 border border-gray-200/60 dark:border-white/10 text-[11px] font-semibold text-gray-600 dark:text-slate-300 shadow-xs">
+                                                        <span className="px-3 py-1 rounded-full bg-gray-100/90 dark:bg-slate-800/90 border border-gray-200/60 dark:border-white/10 text-xs font-semibold text-gray-600 dark:text-slate-300 shadow-xs">
                                                             {formatDateDivider(msg.createdAt)}
                                                         </span>
                                                     </div>
@@ -839,7 +840,7 @@ export default function ChatPage() {
                                                     {!isMe && selectedRoom.isGroup && (
                                                         <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold overflow-hidden shrink-0 mb-0.5">
                                                             {msg.sender?.avatar ? (
-                                                                <img
+                                                                <img loading="lazy" decoding="async"
                                                                     src={msg.sender.avatar}
                                                                     alt={msg.sender?.username || ''}
                                                                     className="w-full h-full object-cover"
@@ -895,7 +896,7 @@ export default function ChatPage() {
                                                                 <span>
                                                                     {msg.sender?.fullName || msg.sender?.username}
                                                                 </span>
-                                                                <span className="text-[10px] font-medium opacity-75 capitalize">
+                                                                <span className="text-xs font-medium opacity-75 capitalize">
                                                                     •{' '}
                                                                     {msg.sender?.isTechnician
                                                                         ? 'Teknisi'
@@ -935,7 +936,7 @@ export default function ChatPage() {
                                                                 onClick={() => setPreviewImage(msg.imageUrl)}
                                                                 className="block mb-1.5 overflow-hidden rounded-xl border border-black/10 dark:border-white/10"
                                                             >
-                                                                <img
+                                                                <img loading="lazy" decoding="async"
                                                                     src={msg.imageUrl}
                                                                     alt="Lampiran Chat"
                                                                     className="max-w-full max-h-72 rounded-xl object-cover hover:scale-[1.01] transition-transform"
@@ -951,7 +952,7 @@ export default function ChatPage() {
 
                                                         <div className="flex items-center justify-end gap-1.5 mt-1">
                                                             <span
-                                                                className={`text-[10px] ${
+                                                                className={`text-xs ${
                                                                     isMe
                                                                         ? 'text-blue-100/85'
                                                                         : 'text-gray-400 dark:text-slate-400'
@@ -1124,7 +1125,7 @@ export default function ChatPage() {
                         <div className="p-5 text-center border-b border-gray-200/70 dark:border-white/10">
                             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto mb-2.5 text-xl font-bold overflow-hidden shadow-md">
                                 {selectedRoom.avatar ? (
-                                    <img
+                                    <img loading="lazy" decoding="async"
                                         src={selectedRoom.avatar}
                                         alt={selectedRoom.name}
                                         className="w-full h-full object-cover"
@@ -1166,7 +1167,7 @@ export default function ChatPage() {
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
                                                     {m.avatar ? (
-                                                        <img
+                                                        <img loading="lazy" decoding="async"
                                                             src={m.avatar}
                                                             alt={m.username}
                                                             className="w-full h-full object-cover"
@@ -1182,11 +1183,11 @@ export default function ChatPage() {
                                                         {m.fullName || m.username}{' '}
                                                         {isSelf ? (isEn ? '(You)' : '(Anda)') : ''}
                                                     </p>
-                                                    <p className="text-[11px] text-gray-500">@{m.username}</p>
+                                                    <p className="text-xs text-gray-500">@{m.username}</p>
                                                 </div>
                                             </div>
                                             <span
-                                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border capitalize ${badge.cls}`}
+                                                className={`text-xs font-bold px-2.5 py-0.5 rounded-full border capitalize ${badge.cls}`}
                                             >
                                                 {badge.label}
                                             </span>
@@ -1203,7 +1204,7 @@ export default function ChatPage() {
             {previewImage && (
                 <div
                     onClick={() => setPreviewImage(null)}
-                    className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 modal-overlay"
                 >
                     <button
                         onClick={() => setPreviewImage(null)}
@@ -1211,7 +1212,7 @@ export default function ChatPage() {
                     >
                         <X className="w-6 h-6" />
                     </button>
-                    <img
+                    <img loading="lazy" decoding="async"
                         src={previewImage}
                         alt="Preview"
                         className="max-w-full max-h-[90vh] rounded-2xl object-contain shadow-2xl"

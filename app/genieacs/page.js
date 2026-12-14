@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
  * HALAMAN MANAJEMEN PERANGKAT BUROQ ACS / TR-069 (app/genieacs/page.js)
@@ -103,14 +104,14 @@ export default function GenieAcsPage() {
             const data = await res.json();
             if (res.ok) {
                 setAcsConfig(data.config);
-                alert(data.message || 'Konfigurasi Server ACS berhasil disimpan!');
+                notify(data.message || 'Konfigurasi Server ACS berhasil disimpan!');
                 setShowSettingsModal(false);
                 fetchAcsSettings();
             } else {
-                alert(data.error || 'Gagal menyimpan pengaturan ACS');
+                notify(data.error || 'Gagal menyimpan pengaturan ACS');
             }
         } catch (err) {
-            alert('Error: ' + err.message);
+            notify('Error: ' + err.message);
         } finally {
             setSavingSettings(false);
         }
@@ -155,7 +156,7 @@ export default function GenieAcsPage() {
     };
 
     const handleReboot = async (deviceId, serial) => {
-        if (!confirm(t('genieacs.rebootConfirm', { sn: serial }))) return;
+        if (!await confirmDialog(t('genieacs.rebootConfirm', { sn: serial }))) return;
 
         try {
             const res = await fetch('/api/genieacs/reboot', {
@@ -165,12 +166,12 @@ export default function GenieAcsPage() {
             });
 
             if (res.ok) {
-                alert(t('genieacs.rebootSuccess'));
+                notify(t('genieacs.rebootSuccess'));
             } else {
-                alert(t('genieacs.rebootError'));
+                notify(t('genieacs.rebootError'));
             }
         } catch (e) {
-            alert('Error: ' + e.message);
+            notify('Error: ' + e.message);
         }
     };
 
@@ -184,7 +185,7 @@ export default function GenieAcsPage() {
 
     const handleSaveWifi = async (e) => {
         e.preventDefault();
-        if (!confirm(t('genieacs.wifiConfirm'))) return;
+        if (!await confirmDialog(t('genieacs.wifiConfirm'))) return;
 
         try {
             const res = await fetch('/api/genieacs/wifi', {
@@ -199,14 +200,14 @@ export default function GenieAcsPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(t('genieacs.wifiSuccess'));
+                notify(t('genieacs.wifiSuccess'));
                 setEditingDevice(null);
                 fetchDevices(search);
             } else {
-                alert(data.error || t('genieacs.wifiError'));
+                notify(data.error || t('genieacs.wifiError'));
             }
         } catch (err) {
-            alert('Error: ' + err.message);
+            notify('Error: ' + err.message);
         }
     };
 
@@ -340,7 +341,7 @@ export default function GenieAcsPage() {
                                     return (
                                         <tr key={device.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                             <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wide ${isOnline
+                                                <span className={`px-2.5 py-1 rounded-full border text-xs font-bold uppercase tracking-wide ${isOnline
                                                     ? 'bg-green-100 text-green-700 border-green-200'
                                                     : 'bg-gray-100 text-gray-500 border-gray-200'
                                                 }`}>
@@ -439,10 +440,10 @@ export default function GenieAcsPage() {
                                         </div>
                                         <div>
                                             <h3 className="font-bold text-gray-800 dark:text-white text-sm leading-tight">{device.model || t('genieacs.unknownDevice')}</h3>
-                                            <p className="text-[10px] text-gray-500 uppercase tracking-wide mt-0.5">{device.manufacturer}</p>
+                                            <p className="text-xs text-gray-500 uppercase tracking-wide mt-0.5">{device.manufacturer}</p>
                                         </div>
                                     </div>
-                                    <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wide ${(Date.now() - new Date(device.lastInform).getTime()) < 300000
+                                    <span className={`px-2 py-0.5 rounded-md border text-xs font-bold uppercase tracking-wide ${(Date.now() - new Date(device.lastInform).getTime()) < 300000
                                         ? 'bg-green-100 text-green-700 border-green-200'
                                         : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
                                         }`}>
@@ -471,20 +472,20 @@ export default function GenieAcsPage() {
                                     <div className="flex items-center gap-2 min-w-0 flex-1">
                                         <Wifi size={14} className="text-blue-500 flex-shrink-0" />
                                         <div className="flex flex-col truncate">
-                                            <span className="text-[10px] text-gray-400 leading-none mb-0.5">SSID</span>
+                                            <span className="text-xs text-gray-400 leading-none mb-0.5">SSID</span>
                                             <span className="font-bold text-gray-700 dark:text-gray-200 truncate" title={device.ssid}>{device.ssid || '-'}</span>
                                         </div>
                                     </div>
                                     <div className="w-px h-8 bg-gray-200 dark:bg-gray-700 mx-1"></div>
                                     <div className="flex flex-col items-center min-w-[50px]">
-                                        <span className="text-[10px] text-gray-400 leading-none mb-0.5">Signal</span>
+                                        <span className="text-xs text-gray-400 leading-none mb-0.5">Signal</span>
                                         <span className={`font-bold ${parseFloat(device.rx_power) < -25 ? 'text-red-500' : 'text-green-500'}`}>
                                             {device.rx_power !== '-' ? device.rx_power + ' dBm' : '-'}
                                         </span>
                                     </div>
                                     <div className="w-px h-8 bg-gray-200 dark:bg-gray-700 mx-1"></div>
                                     <div className="flex flex-col items-end min-w-[40px]">
-                                        <span className="text-[10px] text-gray-400 leading-none mb-0.5">Temp</span>
+                                        <span className="text-xs text-gray-400 leading-none mb-0.5">Temp</span>
                                         <span className="font-bold text-gray-700 dark:text-gray-200">
                                             {device.temp !== '-' ? `${device.temp}\u00B0C` : '-'}
                                         </span>
@@ -519,7 +520,7 @@ export default function GenieAcsPage() {
 
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
                         <h2 className="text-xl font-bold mb-4 dark:text-white">{t('genieacs.editWifiTitle')}</h2>
                         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -609,7 +610,7 @@ export default function GenieAcsPage() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-[11px] font-semibold uppercase text-slate-400 mb-1">
+                                    <label className="block text-xs font-semibold uppercase text-slate-400 mb-1">
                                         URL ACS untuk Diisi di Modem ONT / OLT (TR-069):
                                     </label>
                                     <div className="flex items-center gap-2">
@@ -646,7 +647,7 @@ export default function GenieAcsPage() {
                                             value={acsConfig.domain}
                                             onChange={e => setAcsConfig({ ...acsConfig, domain: e.target.value })}
                                         />
-                                        <p className="text-[11px] text-gray-400 mt-1">
+                                        <p className="text-xs text-gray-400 mt-1">
                                             Kosongkan jika ingin tetap menggunakan IP Server.
                                         </p>
                                     </div>
@@ -663,7 +664,7 @@ export default function GenieAcsPage() {
                                             onChange={e => setAcsConfig({ ...acsConfig, port: e.target.value })}
                                             required
                                         />
-                                        <p className="text-[11px] text-gray-400 mt-1">
+                                        <p className="text-xs text-gray-400 mt-1">
                                             Default: 7547 (Bisa diubah misal 9547).
                                         </p>
                                     </div>
@@ -681,7 +682,7 @@ export default function GenieAcsPage() {
                                             value={acsConfig.secretPath}
                                             onChange={e => setAcsConfig({ ...acsConfig, secretPath: e.target.value })}
                                         />
-                                        <p className="text-[11px] text-gray-400 mt-1">
+                                        <p className="text-xs text-gray-400 mt-1">
                                             Jika diisi <code>/cwmp-rahasia</code>, bot yang menembak <code>/</code> langsung diputus.
                                         </p>
                                     </div>
@@ -699,7 +700,7 @@ export default function GenieAcsPage() {
                                                 <span className="font-bold block text-gray-800 dark:text-gray-200">
                                                     Tolak Akses via IP Langsung (Wajib Domain)
                                                 </span>
-                                                <span className="text-gray-400 text-[11px]">
+                                                <span className="text-gray-400 text-xs">
                                                     Memblokir semua scanner/hacker yang menembak IP VPS tanpa nama domain di atas.
                                                 </span>
                                             </div>
@@ -755,7 +756,7 @@ export default function GenieAcsPage() {
                                         value={acsConfig.allowedIps}
                                         onChange={e => setAcsConfig({ ...acsConfig, allowedIps: e.target.value })}
                                     />
-                                    <p className="text-[11px] text-gray-400 mt-1">
+                                    <p className="text-xs text-gray-400 mt-1">
                                         Kosongkan jika mengizinkan semua IP. Jika diisi prefix IP MikroTik Anda, koneksi dari IP asing luar negeri akan langsung diputus.
                                     </p>
                                 </div>

@@ -1,66 +1,72 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useEffect, useState } from 'react';
 
+// Pengaturan latar diambil sekali per sesi browser (bukan setiap pindah halaman)
+let settingsPromise = null;
+function loadHeaderSettings() {
+    if (!settingsPromise) {
+        settingsPromise = fetch('/api/app-settings')
+            .then((res) => (res.ok ? res.json() : {}))
+            .catch(() => ({}));
+    }
+    return settingsPromise;
+}
+
+/**
+ * Header halaman standar.
+ * - Judul + deskripsi + ikon di kiri, aksi (children) di kanan.
+ * - Di HP aksi turun ke bawah judul (tidak disembunyikan).
+ * - Latar: gradasi warna utama, opsional gambar dari Pengaturan (dashboardBgUrl).
+ */
 export default function HeaderBanner({ title, description, icon: Icon, children }) {
-    const { t } = useLanguage();
     const [bgUrl, setBgUrl] = useState(null);
 
     useEffect(() => {
-        fetch('/api/app-settings')
-            .then(res => res.json())
-            .then(data => {
-                if (data.dashboardBgUrl) {
-                    setBgUrl(data.dashboardBgUrl);
-                }
-            })
-            .catch(err => console.error('Failed to fetch app settings in HeaderBanner', err));
+        let alive = true;
+        loadHeaderSettings().then((data) => {
+            if (alive && data?.dashboardBgUrl) setBgUrl(data.dashboardBgUrl);
+        });
+        return () => { alive = false; };
     }, []);
 
     return (
-        <div className="relative mb-8 -mx-2 md:-mx-8 -mt-20 md:-mt-24 print:hidden">
-            <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+        <header className="mb-6 print:hidden">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-sm">
                 {bgUrl && (
                     <>
-                        <img 
-                            src={bgUrl} 
-                            alt="Header Banner" 
-                            className="absolute inset-0 w-full h-full object-cover object-center scale-105"
-                            style={{ imageRendering: "high-quality" }}
-                        />
-                        <div className="absolute inset-0 bg-slate-900/30 mix-blend-multiply"></div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-transparent via-black/10 to-black/50"></div>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img loading="lazy" decoding="async" src={bgUrl} alt="" aria-hidden="true" loading="lazy" decoding="async"
+                            className="absolute inset-0 h-full w-full object-cover opacity-35" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-brand-950/80 via-brand-900/50 to-transparent" />
                     </>
                 )}
-                
-                <div className="absolute top-20 md:top-24 left-6 md:left-8 z-10">
-                    <div className="flex items-center gap-3">
+                {/* Ornamen halus sebagai identitas visual */}
+                <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-24 h-40 w-40 rounded-full bg-accent2-400/20" />
+
+                <div className="relative flex flex-col gap-4 px-5 py-5 sm:px-7 sm:py-6 md:flex-row md:items-center md:justify-between">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                         {Icon && (
-                            <div className="p-2.5 bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl text-white shadow-lg">
-                                <Icon size={24} />
+                            <div className="shrink-0 rounded-xl border border-white/20 bg-white/15 p-2.5 text-white">
+                                <Icon size={22} />
                             </div>
                         )}
-                        <div>
-                            <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">
-                                {title}
-                            </h1>
+                        <div className="min-w-0">
+                            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
                             {description && (
-                                <p className="text-white/85 text-xs md:text-sm font-medium mt-1 max-w-md drop-shadow-sm">
-                                    {description}
-                                </p>
+                                <p className="mt-0.5 line-clamp-2 max-w-2xl text-sm text-white/80">{description}</p>
                             )}
                         </div>
                     </div>
-                </div>
 
-                {/* Optional Action Controls Area (Desktop only, absolutely positioned inside the banner) */}
-                {children && (
-                    <div className="absolute top-20 md:top-24 right-6 md:right-8 z-20 hidden md:flex flex-wrap items-center justify-end gap-2 max-w-[calc(100%-2rem)]">
-                        {children}
-                    </div>
-                )}
+                    {children && (
+                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                            {children}
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
+        </header>
     );
 }

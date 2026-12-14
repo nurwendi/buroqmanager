@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Activity, RefreshCw, ArrowUpDown, Search, ExternalLink, Power, Wifi, RotateCcw, MoreHorizontal, X } from 'lucide-react';
 import { useDashboard } from '@/contexts/DashboardContext';
@@ -137,7 +138,7 @@ export default function ActiveConnectionsPage() {
 
     const handleSaveWifi = async (e) => {
         e.preventDefault();
-        if (!confirm(t('pppoe.wifiUpdateConfirm'))) return;
+        if (!await confirmDialog(t('pppoe.wifiUpdateConfirm'))) return;
 
         try {
             const res = await fetch('/api/genieacs/wifi', {
@@ -152,20 +153,20 @@ export default function ActiveConnectionsPage() {
 
             const data = await res.json();
             if (res.ok) {
-                alert(t('pppoe.wifiUpdateSuccess'));
+                notify(t('pppoe.wifiUpdateSuccess'));
                 setEditingDevice(null);
                 // Refresh ACS data after short delay
                 setTimeout(() => fetchConnections(), 2000);
             } else {
-                alert(t('pppoe.wifiUpdateFailed', { error: data.error }));
+                notify(t('pppoe.wifiUpdateFailed', { error: data.error }));
             }
         } catch (err) {
-            alert(t('pppoe.wifiUpdateFailed', { error: err.message }));
+            notify(t('pppoe.wifiUpdateFailed', { error: err.message }));
         }
     };
 
     const handleDisconnect = async (id, name) => {
-        if (!confirm(t('pppoe.disconnectConfirm', { name }))) return;
+        if (!await confirmDialog(t('pppoe.disconnectConfirm', { name }))) return;
 
         try {
             const res = await fetch(`/api/pppoe/active/${encodeURIComponent(id)}`, {
@@ -177,16 +178,16 @@ export default function ActiveConnectionsPage() {
                 if (!document.hidden) fetchConnections();
             } else {
                 const data = await res.json();
-                alert(t('pppoe.disconnectFailed', { error: data.error }));
+                notify(t('pppoe.disconnectFailed', { error: data.error }));
             }
         } catch (error) {
             console.error('Error disconnecting:', error);
-            alert(t('pppoe.disconnectFailed', { error: error.message }));
+            notify(t('pppoe.disconnectFailed', { error: error.message }));
         }
     };
 
     const handleReboot = async (deviceId, serial) => {
-        if (!confirm(t('pppoe.rebootConfirm', { serial }))) return;
+        if (!await confirmDialog(t('pppoe.rebootConfirm', { serial }))) return;
 
         try {
             const res = await fetch('/api/genieacs/reboot', {
@@ -196,12 +197,12 @@ export default function ActiveConnectionsPage() {
             });
 
             if (res.ok) {
-                alert(t('pppoe.rebootQueued'));
+                notify(t('pppoe.rebootQueued'));
             } else {
-                alert(t('pppoe.rebootFailed'));
+                notify(t('pppoe.rebootFailed'));
             }
         } catch (e) {
-            alert(t('pppoe.rebootFailed'));
+            notify(t('pppoe.rebootFailed'));
         }
     };
 
@@ -591,7 +592,7 @@ export default function ActiveConnectionsPage() {
 
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
                         <h2 className="text-xl font-bold mb-4 text-gray-900">{t('pppoe.editWifiSettings')}</h2>
                         <p className="text-sm text-gray-500 mb-4">

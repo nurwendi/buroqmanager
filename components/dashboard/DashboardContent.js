@@ -311,12 +311,12 @@ export default function DashboardContent() {
       animate="visible"
     >
       {/* Premium Header with Banner & Overlapping Avatar */}
-      <motion.div variants={itemVariants} className="relative mb-8 sm:mb-12 -mx-2 md:-mx-8 -mt-20 md:-mt-24">
+      <motion.div variants={itemVariants} className="relative mb-8 sm:mb-12 -mx-3 sm:-mx-4 md:-mx-8 -mt-20 md:-mt-24">
         {/* Banner Area - Sharp Corners & Seamless Deep Curve */}
-        <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none outline-none bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+        <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none outline-none bg-gradient-to-r from-brand-700 via-brand-800 to-brand-950">
           {bgUrl && (
             <>
-              <img 
+              <img loading="lazy" decoding="async" 
                 src={bgUrl} 
                 alt="Dashboard Background" 
                 className="absolute inset-0 w-full h-full object-cover object-center scale-110"
@@ -344,7 +344,7 @@ export default function DashboardContent() {
           <div className="relative group">
             <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-[6px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-blue-600 to-indigo-800 flex items-center justify-center overflow-hidden transition-all duration-500 group-hover:scale-105">
               {avatar ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={avatar}
                   alt={username}
                   className="w-full h-full object-cover rounded-full"
@@ -358,7 +358,7 @@ export default function DashboardContent() {
           </div>
 
           <div className="mt-4 text-center">
-            <h1 className="text-[10px] sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
+            <h1 className="text-xs sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
               {t("dashboard.title")}
             </h1>
             <h2 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
@@ -369,10 +369,10 @@ export default function DashboardContent() {
               !
             </h2>
             <div className="mt-2 flex items-center justify-center gap-3">
-               <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+               <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
                   {userRole}
                </span>
-               <p className="text-[10px] sm:text-xs text-gray-400 font-medium flex items-center gap-1">
+               <p className="text-xs sm:text-xs text-gray-400 font-medium flex items-center gap-1">
                  <Activity size={12} className="text-green-500" />
                  {lastUpdate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                </p>

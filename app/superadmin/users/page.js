@@ -244,7 +244,7 @@ export default function SuperadminUsersPage() {
                                                     </p>
                                                     <div className="flex flex-col gap-0.5">
                                                         {user._customerId && user._customerId !== '-' && (
-                                                            <span className="text-[10px] bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-1.5 py-0.5 rounded-md inline-block w-fit">
+                                                            <span className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-1.5 py-0.5 rounded-md inline-block w-fit">
                                                                 {user._customerId}
                                                             </span>
                                                         )}
@@ -288,7 +288,7 @@ export default function SuperadminUsersPage() {
                                                         {t('users.online')}
                                                     </span>
                                                     {user._activeData?.address && (
-                                                        <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400 pl-1">
+                                                        <span className="text-xs font-mono text-gray-500 dark:text-gray-400 pl-1">
                                                             {user._activeData.address}
                                                         </span>
                                                     )}

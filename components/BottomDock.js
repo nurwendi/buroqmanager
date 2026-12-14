@@ -162,7 +162,7 @@ export default function BottomDock() {
                                         />
                                     )}
                                 </div>
-                                <span className="text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
+                                <span className="text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
                                     {isLauncherOpen ? t('sidebar.close') : t('sidebar.app')}
                                 </span>
                                 {/* Hover glow effect */}
@@ -208,7 +208,7 @@ export default function BottomDock() {
                                         </div>
 
                                         <span className={`
-                                            text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md
+                                            text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md
                                             transition-all duration-300
                                             ${isActive
                                                 ? 'text-accent dark:text-blue-400'
@@ -237,7 +237,7 @@ export default function BottomDock() {
                                         className="text-gray-600 dark:text-gray-300 group-hover:stroke-[url(#icon-gradient)] transition-colors duration-300"
                                     />
                                 </div>
-                                <span className="text-[10px] font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
+                                <span className="text-xs font-medium mt-2 whitespace-nowrap px-2 rounded-md transition-all duration-300 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200">
                                     {t('sidebar.logout')}
                                 </span>
                                 {/* Hover glow effect */}
@@ -284,7 +284,7 @@ export default function BottomDock() {
                                             />
                                         </div>
                                         <span className={`
-                                            text-[10px] font-medium mt-1
+                                            text-xs font-medium mt-1
                                             ${isActive
                                                 ? 'text-accent'
                                                 : 'text-gray-600 dark:text-gray-400'
@@ -315,7 +315,7 @@ export default function BottomDock() {
                                     )}
                                 </div>
                                 <span className={`
-                                    text-[10px] font-medium mt-1
+                                    text-xs font-medium mt-1
                                     ${isLauncherOpen
                                         ? 'text-red-500'
                                         : 'text-accent'
@@ -359,7 +359,7 @@ export default function BottomDock() {
                                             )}
                                         </div>
                                         <span className={`
-                                            text-[10px] font-medium mt-1
+                                            text-xs font-medium mt-1
                                             ${isActive
                                                 ? 'text-accent'
                                                 : 'text-gray-600 dark:text-gray-400'

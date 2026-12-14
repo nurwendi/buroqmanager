@@ -37,7 +37,7 @@ export default function MapsPage() {
                 <div className="bg-black/40 backdrop-blur-md px-4 py-2 rounded-xl border border-white/30 flex items-center gap-3 text-white">
                     <Users size={20} className="text-white/80" />
                     <div>
-                        <p className="text-[10px] sm:text-xs text-white/70 font-medium uppercase tracking-wider">Titik Lokasi Pelanggan</p>
+                        <p className="text-xs sm:text-xs text-white/70 font-medium uppercase tracking-wider">Titik Lokasi Pelanggan</p>
                         <p className="font-bold text-sm sm:text-base leading-tight">
                             {mapStats.total} Pelanggan ({mapStats.online} Online)
                         </p>

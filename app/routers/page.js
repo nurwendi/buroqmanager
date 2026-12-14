@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { Server, Plus, Trash2, Edit2, CheckCircle, Power, X, Settings, Copy, Check, Save, AlertTriangle, Loader2, WifiOff, Shield, RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -91,7 +92,7 @@ export default function SettingsPage() {
     };
 
     const handleDeleteNas = async (id) => {
-        if (!confirm(t('routers.deleteRadiusClientConfirm'))) return;
+        if (!await confirmDialog(t('routers.deleteRadiusClientConfirm'))) return;
         try {
             await fetch(`/api/radius/nas?id=${id}`, { method: 'DELETE' });
             fetchNasList();
@@ -100,11 +101,11 @@ export default function SettingsPage() {
 
     const handleSyncMikrotikToNas = async () => {
         if (!settings.connections || settings.connections.length === 0) {
-            alert(t('routers.noConnectionsToSync'));
+            notify(t('routers.noConnectionsToSync'));
             return;
         }
 
-        if (!confirm(t('routers.syncNasConfirm'))) return;
+        if (!await confirmDialog(t('routers.syncNasConfirm'))) return;
 
         setSyncingNas(true);
         let successCount = 0;
@@ -131,11 +132,11 @@ export default function SettingsPage() {
                 else failCount++;
             }
 
-            alert(t('routers.syncNasComplete', { success: successCount, fail: failCount }));
+            notify(t('routers.syncNasComplete', { success: successCount, fail: failCount }));
             fetchNasList();
         } catch (error) {
             console.error("Sync NAS failed", error);
-            alert(t('routers.syncNasError'));
+            notify(t('routers.syncNasError'));
         } finally {
             setSyncingNas(false);
         }
@@ -238,7 +239,7 @@ export default function SettingsPage() {
     };
 
     const handleDeleteConnection = async (id) => {
-        if (!confirm(t('routers.deleteConnectionConfirm'))) return;
+        if (!await confirmDialog(t('routers.deleteConnectionConfirm'))) return;
         const newConnections = settings.connections.filter(c => c.id !== id);
 
         // If we deleted the active connection, unset active ID
@@ -389,7 +390,7 @@ export default function SettingsPage() {
     if (loading) return <div className="p-8 text-gray-800">{t('common.loading')}</div>;
 
     const runAutoDrop = async () => {
-        if (!confirm(t('routers.autoIsolirConfirm'))) return;
+        if (!await confirmDialog(t('routers.autoIsolirConfirm'))) return;
 
         setSavingConfig(true);
         try {
@@ -403,13 +404,13 @@ export default function SettingsPage() {
             if (res.ok) {
                 if (data.isEarly) {
                     setMessage({ type: 'warning', text: data.message });
-                    alert(data.message);
+                    notify(data.message);
                 } else {
                     setMessage({ type: 'success', text: data.message });
                     if (data.droppedUsers?.length > 0) {
-                        alert(t('routers.autoIsolirSuccess', { count: data.droppedUsers.length, users: data.droppedUsers.join(', ') }));
+                        notify(t('routers.autoIsolirSuccess', { count: data.droppedUsers.length, users: data.droppedUsers.join(', ') }));
                     } else {
-                        alert(data.message);
+                        notify(data.message);
                     }
                 }
             } else {
@@ -423,7 +424,7 @@ export default function SettingsPage() {
     };
 
     const handleSyncAll = async () => {
-        if (!confirm(t('routers.syncConfirm'))) return;
+        if (!await confirmDialog(t('routers.syncConfirm'))) return;
         setSyncing(true);
         try {
             const res = await fetch('/api/system/sync-ownership');
@@ -431,7 +432,7 @@ export default function SettingsPage() {
             if (res.ok) {
                 setMessage({ type: 'success', text: t('routers.syncSuccess') });
                 // We could show more details from data.results if needed
-                alert(t('routers.syncSuccess'));
+                notify(t('routers.syncSuccess'));
             } else {
                 setMessage({ type: 'error', text: data.error || t('routers.syncError') });
             }
@@ -488,12 +489,12 @@ export default function SettingsPage() {
                                             <h3 className="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
                                                 {conn.name || t('routers.unnamedConnection')}
                                                 {identities[conn.id] && identities[conn.id] !== 'OFFLINE' && (
-                                                    <span className="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono font-bold">
+                                                    <span className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono font-bold">
                                                         {identities[conn.id]}
                                                     </span>
                                                 )}
                                                 {identities[conn.id] === 'OFFLINE' && (
-                                                    <span className="text-[10px] bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-1.5 py-0.5 rounded font-mono font-bold uppercase">
+                                                    <span className="text-xs bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-1.5 py-0.5 rounded font-mono font-bold uppercase">
                                                         Offline
                                                     </span>
                                                 )}
@@ -647,7 +648,7 @@ export default function SettingsPage() {
             {/* Edit/Add Modal */}
             {
                 isEditing && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{currentConnection ? t('routers.editConnection') : t('routers.addConnection')}</h3>
@@ -889,7 +890,7 @@ export default function SettingsPage() {
             {/* Add NAS Modal */}
             {
                 showNasModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
                         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{t('routers.addRadiusClient')}</h3>

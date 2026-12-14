@@ -324,7 +324,7 @@ export default function AdminTicketsPage() {
                                                     <div className="space-y-1.5 flex-1 min-w-0">
                                                         <div className="flex items-center gap-2">
                                                             <span className="text-xs font-bold font-mono text-slate-400">{ticket.ticketId}</span>
-                                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                                                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
                                                                 ticket.category === 'teknis' ? 'bg-red-50 text-red-600 dark:bg-red-950/20' : 'bg-blue-50 text-blue-600 dark:bg-blue-950/20'
                                                             }`}>
                                                                 {ticket.category}
@@ -339,11 +339,11 @@ export default function AdminTicketsPage() {
 
                                                     {/* Status Badge */}
                                                     <div className="flex flex-col items-end gap-2">
-                                                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 ${chatIndicator.badge}`}>
+                                                        <span className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 ${chatIndicator.badge}`}>
                                                             <span className={`w-1.5 h-1.5 rounded-full ${chatIndicator.color}`} />
                                                             {chatIndicator.text}
                                                         </span>
-                                                        <span className="text-[10px] text-slate-400 font-medium">
+                                                        <span className="text-xs text-slate-400 font-medium">
                                                             {new Date(ticket.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                         </span>
                                                     </div>
@@ -422,10 +422,10 @@ export default function AdminTicketsPage() {
                                                             key={msg.id} 
                                                             className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}
                                                         >
-                                                            <div className="flex items-center gap-1.5 mb-1 text-[10px] text-slate-400 font-medium">
+                                                            <div className="flex items-center gap-1.5 mb-1 text-xs text-slate-400 font-medium">
                                                                 <span>{msg.senderName}</span>
                                                                 {isSupervisor && (
-                                                                    <span className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 text-[8px] px-1 rounded font-bold">
+                                                                    <span className="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 text-xs px-1 rounded font-bold">
                                                                         {t('tickets.supervisorBadge')}
                                                                     </span>
                                                                 )}

@@ -270,7 +270,7 @@ export default function BackupSettings() {
 
             {/* Confirmation Dialogs */}
             {confirmRestore && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl border border-white/20 dark:border-white/10">
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('backup.confirmRestore') || 'Confirm Restore'}</h3>
                         <p className="text-gray-600 dark:text-gray-300 mb-4">
@@ -298,7 +298,7 @@ export default function BackupSettings() {
             )}
 
             {confirmDelete && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl border border-gray-200 dark:border-gray-700">
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('messages.confirmAction') || 'Confirm Delete'}</h3>
                         <p className="text-gray-600 dark:text-gray-300 mb-4">

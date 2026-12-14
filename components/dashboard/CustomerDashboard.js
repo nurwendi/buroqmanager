@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 /**
  * ============================================================================
  * DASHBOARD PELANGGAN (components/dashboard/CustomerDashboard.js)
@@ -145,10 +146,10 @@ export default function CustomerDashboard() {
                 fetchTickets();
             } else {
                 const data = await res.json();
-                alert('Gagal membuat tiket: ' + data.error);
+                notify('Gagal membuat tiket: ' + data.error);
             }
         } catch {
-            alert('Kesalahan jaringan.');
+            notify('Kesalahan jaringan.');
         }
     };
 
@@ -239,12 +240,12 @@ export default function CustomerDashboard() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to update Wi-Fi');
 
-            alert(t('customerDashboard.wifiSuccess'));
+            notify(t('customerDashboard.wifiSuccess'));
             setWifiModal(false);
             setWifiForm(prev => ({ ...prev, password: '' })); // Clear password
             fetchStats(); // Refresh to see changes eventually
         } catch (error) {
-            alert('Error: ' + error.message);
+            notify('Error: ' + error.message);
         } finally {
             setWifiLoading(false);
         }
@@ -293,10 +294,10 @@ export default function CustomerDashboard() {
             {/* Premium Header with Banner & Overlapping Avatar */}
             <motion.div variants={itemVariants} className="relative mb-12 sm:mb-14 w-screen left-1/2 -translate-x-1/2 -mt-20 md:-mt-24">
                 {/* Banner Area - Sharp Corners & Seamless Deep Curve */}
-                <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+                <div className="relative h-44 sm:h-48 w-full overflow-hidden border-0 shadow-none bg-gradient-to-r from-brand-700 via-brand-800 to-brand-950">
                     {bgUrl && (
                         <>
-                            <img 
+                            <img loading="lazy" decoding="async" 
                                 src={bgUrl} 
                                 alt="Banner" 
                                 className="w-full h-full object-cover scale-110"
@@ -330,7 +331,7 @@ export default function CustomerDashboard() {
                     <div className="relative group">
                         <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full border-[5px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center overflow-hidden transition-transform duration-500">
                             {stats.avatar ? (
-                                <img src={stats.avatar} alt={cleanName} className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={stats.avatar} alt={cleanName} className="w-full h-full object-cover" />
                             ) : (
                                 <span className="text-4xl sm:text-6xl font-black text-white uppercase drop-shadow-md">
                                     {cleanName.charAt(0)}
@@ -348,10 +349,10 @@ export default function CustomerDashboard() {
                             {cleanName}
                         </h1>
                         <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
-                            <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                            <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
                                 {t('customerDashboard.customerRole') || 'PELANGGAN'}
                             </span>
-                            <span className="text-[10px] sm:text-xs text-gray-500 font-medium">
+                            <span className="text-xs sm:text-xs text-gray-500 font-medium">
                                 IP: {stats.session.ipAddress || '-'} • {stats.profileName || 'Paket'} ({new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(stats.profilePrice || 0)})
                             </span>
                         </div>
@@ -464,7 +465,7 @@ export default function CustomerDashboard() {
                                                 stats.billing?.invoice;
 
                                             if (!targetInvoiceNumber || targetInvoiceNumber === '-') {
-                                                alert('Nomor tagihan tidak valid untuk diproses.');
+                                                notify('Nomor tagihan tidak valid untuk diproses.');
                                                 return;
                                             }
 
@@ -482,15 +483,15 @@ export default function CustomerDashboard() {
                                                 if (data.redirect_url) {
                                                     window.location.href = data.redirect_url; // Redirect to Midtrans
                                                 } else {
-                                                    alert('Gagal mendapatkan link pembayaran.');
+                                                    notify('Gagal mendapatkan link pembayaran.');
                                                 }
                                             } else {
                                                 const err = await res.json().catch(() => ({}));
-                                                alert('Gagal memproses pembayaran: ' + (err.error || 'Unknown error'));
+                                                notify('Gagal memproses pembayaran: ' + (err.error || 'Unknown error'));
                                             }
                                         } catch (e) {
                                             console.error('Midtrans payment error:', e);
-                                            alert('Terjadi kesalahan koneksi saat memproses pembayaran.');
+                                            notify('Terjadi kesalahan koneksi saat memproses pembayaran.');
                                         } finally {
                                             const btn = document.getElementById('pay-btn');
                                             if (btn) { btn.disabled = false; btn.innerText = t('customerDashboard.payNow') || 'Bayar Sekarang'; }
@@ -532,7 +533,7 @@ export default function CustomerDashboard() {
                                     <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-indigo-100 dark:border-gray-600 min-w-[170px]">
                                         <div className="flex items-center gap-2 mb-1">
                                             <Wifi size={14} className="text-indigo-500" />
-                                            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('customerDashboard.ssidLabel')}</span>
+                                            <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerDashboard.ssidLabel')}</span>
                                         </div>
                                         <p className="font-bold text-indigo-900 dark:text-indigo-100 text-base truncate">
                                             {acsDevice.ssid || '-'}
@@ -543,7 +544,7 @@ export default function CustomerDashboard() {
                                         <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-emerald-100 dark:border-gray-600 min-w-[130px]">
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <Signal size={14} className="text-emerald-500" />
-                                                <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.opticalSignal')}</span>
+                                                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.opticalSignal')}</span>
                                             </div>
                                             <p className="font-bold text-emerald-700 dark:text-emerald-300 text-base">
                                                 {acsDevice.rx_power} dBm
@@ -555,7 +556,7 @@ export default function CustomerDashboard() {
                                         <div className="bg-white/80 dark:bg-gray-800/80 p-3 rounded-xl border border-amber-100 dark:border-gray-600 min-w-[100px]">
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <Activity size={14} className="text-amber-500" />
-                                                <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.modemTemp')}</span>
+                                                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">{t('customerTickets.modemTemp')}</span>
                                             </div>
                                             <p className="font-bold text-amber-700 dark:text-amber-300 text-base">
                                                 {acsDevice.temp}°C
@@ -592,7 +593,7 @@ export default function CustomerDashboard() {
                                 <Smartphone size={32} />
                             </div>
                             <div>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold tracking-wider uppercase mb-1">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold tracking-wider uppercase mb-1">
                                     {t('apk.badge')}
                                 </div>
                                 <h3 className="text-xl font-bold tracking-tight">{t('apk.customerBannerTitle')}</h3>
@@ -651,7 +652,7 @@ export default function CustomerDashboard() {
                                     <div className="text-left space-y-1 pr-4">
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-mono font-bold text-gray-400">{ticket.ticketId}</span>
-                                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                                                 ticket.category === 'teknis' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
                                             }`}>
                                                 {ticket.category}
@@ -679,7 +680,7 @@ export default function CustomerDashboard() {
 
             {/* Wi-Fi Edit Modal */}
             {wifiModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
                         <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-white">{t('customerDashboard.editWifiTitle')}</h3>
@@ -743,7 +744,7 @@ export default function CustomerDashboard() {
 
             {/* Create Ticket Modal */}
             {createModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
                         <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                             <h3 className="text-lg font-bold text-gray-900 dark:text-white">{t('customerTickets.modalCreateTitle')}</h3>
@@ -812,14 +813,14 @@ export default function CustomerDashboard() {
 
             {/* Chat Modal */}
             {chatModal && selectedTicket && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col h-[550px]">
                         {/* Header */}
                         <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
                             <div>
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-mono font-bold text-gray-400">{selectedTicket.ticketId}</span>
-                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded capitalize ${
+                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded capitalize ${
                                         selectedTicket.status === 'open' ? 'bg-blue-100 text-blue-700' :
                                         selectedTicket.status === 'in_progress' ? 'bg-amber-100 text-amber-700' :
                                         'bg-emerald-100 text-emerald-700'
@@ -833,7 +834,7 @@ export default function CustomerDashboard() {
                                 {selectedTicket.status !== 'closed' && selectedTicket.status !== 'resolved' && (
                                     <button
                                         onClick={async () => {
-                                            if (confirm(t('customerTickets.closeConfirm'))) {
+                                            if (await confirmDialog(t('customerTickets.closeConfirm'))) {
                                                 try {
                                                     const res = await fetch(`/api/tickets/${selectedTicket.id}`, {
                                                         method: 'PATCH',
@@ -850,7 +851,7 @@ export default function CustomerDashboard() {
                                                 }
                                             }
                                         }}
-                                        className="text-[10px] px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:hover:bg-red-950/40 dark:text-red-300 font-bold rounded-lg transition-colors border border-red-100 dark:border-red-900/50"
+                                        className="text-xs px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:hover:bg-red-950/40 dark:text-red-300 font-bold rounded-lg transition-colors border border-red-100 dark:border-red-900/50"
                                     >
                                         {t('customerTickets.closeTicketBtn')}
                                     </button>
@@ -862,7 +863,7 @@ export default function CustomerDashboard() {
                         </div>
 
                         {/* Description banner */}
-                        <div className="bg-amber-50/50 dark:bg-amber-950/10 border-b border-amber-100/50 dark:border-amber-950/20 px-4 py-2 text-[10px] text-amber-800 dark:text-amber-300">
+                        <div className="bg-amber-50/50 dark:bg-amber-950/10 border-b border-amber-100/50 dark:border-amber-950/20 px-4 py-2 text-xs text-amber-800 dark:text-amber-300">
                             <span className="font-bold">{t('customerTickets.descPrefix')}</span> {selectedTicket.description}
                         </div>
 
@@ -878,7 +879,7 @@ export default function CustomerDashboard() {
                                     const isSupervisor = msg.senderType === 'admin';
                                     return (
                                         <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                            <span className="text-[8px] text-gray-400 mb-0.5">
+                                            <span className="text-xs text-gray-400 mb-0.5">
                                                 {msg.senderName} {isSupervisor && '(Supervisor)'}
                                             </span>
                                             <div className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-xs shadow-sm ${

@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, confirmDialog } from '@/lib/notify';
 import { useState, useEffect } from 'react';
 import { ArrowUpDown, Edit, Plus, Layers } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -125,18 +126,18 @@ export default function ProfilesPage() {
                 setSelectedProfile(null);
                 setUsePoolForRemote(false);
                 fetchProfiles();
-                alert(isEditing ? 'Profile updated successfully' : 'Profile created successfully');
+                notify(isEditing ? 'Profile updated successfully' : 'Profile created successfully');
             } else {
-                alert(`Failed to save profile: ${data.error || 'Unknown error'}`);
+                notify(`Failed to save profile: ${data.error || 'Unknown error'}`);
             }
         } catch (error) {
             console.error('Failed to save profile', error);
-            alert(`Error: ${error.message}`);
+            notify(`Error: ${error.message}`);
         }
     };
 
     const handleDelete = async () => {
-        if (!selectedProfile || !confirm(`Are you sure you want to delete profile "${selectedProfile.name}"?`)) {
+        if (!selectedProfile || !await confirmDialog(`Are you sure you want to delete profile "${selectedProfile.name}"?`)) {
             return;
         }
 
@@ -152,13 +153,13 @@ export default function ProfilesPage() {
                 setEditMode(false);
                 setSelectedProfile(null);
                 fetchProfiles();
-                alert('Profile deleted successfully');
+                notify('Profile deleted successfully');
             } else {
-                alert(`Failed to delete profile: ${data.error || 'Unknown error'}`);
+                notify(`Failed to delete profile: ${data.error || 'Unknown error'}`);
             }
         } catch (error) {
             console.error('Failed to delete profile', error);
-            alert(`Error: ${error.message}`);
+            notify(`Error: ${error.message}`);
         }
     };
 
@@ -284,7 +285,7 @@ export default function ProfilesPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50"
+                        className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay"
                     >
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0 }}

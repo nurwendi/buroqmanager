@@ -1,11 +1,23 @@
 import './globals.css'
 export const dynamic = 'force-dynamic';
 
-import { Outfit } from 'next/font/google'
+// Viewport standar Next.js (hindari duplikasi meta manual)
+export const viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#f6f8fb' },
+        { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
+    ],
+};
+
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import ClientLayout from './ClientLayout';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-const outfit = Outfit({ subsets: ['latin'] });
+// Font utama: Plus Jakarta Sans (terbaca baik di layar kecil, karakter khas & profesional)
+const appFont = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-app', display: 'swap' });
 
 
 import db from '@/lib/db';
@@ -61,7 +73,7 @@ import { Toaster } from "@/components/ui/sonner";
 export default function RootLayout({ children }) {
     return (
         <html lang="id" suppressHydrationWarning>
-            <body className={outfit.className}>
+            <body className={`${appFont.variable} ${appFont.className}`}>
 
                 <ThemeProvider>
                     <ClientLayout>

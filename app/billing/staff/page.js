@@ -157,7 +157,7 @@ export default function StaffBillingPage() {
                     <div className="relative group">
                         <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-[6px] border-white dark:border-gray-900 shadow-xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center overflow-hidden transition-all duration-500">
                             {user.avatar ? (
-                                <img src={user.avatar} alt={user.name} className="w-full h-full object-cover rounded-full" />
+                                <img loading="lazy" decoding="async" src={user.avatar} alt={user.name} className="w-full h-full object-cover rounded-full" />
                             ) : (
                                 <span className="text-5xl sm:text-7xl font-bold text-white uppercase drop-shadow-lg">
                                     {user.name ? user.name.charAt(0) : 'S'}
@@ -167,7 +167,7 @@ export default function StaffBillingPage() {
                     </div>
 
                     <div className="mt-4 text-center">
-                        <h1 className="text-[10px] sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
+                        <h1 className="text-xs sm:text-xs tracking-[0.4em] uppercase text-indigo-600 dark:text-indigo-400 font-bold mb-1 opacity-70">
                             {t('billing.staffDashboardTitle')}
                         </h1>
                         <h2 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
@@ -178,7 +178,7 @@ export default function StaffBillingPage() {
                             !
                         </h2>
                         <div className="mt-2 flex items-center justify-center gap-2">
-                           <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px] font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
+                           <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
                               {user.role}
                            </span>
                         </div>
