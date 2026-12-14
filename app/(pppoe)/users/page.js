@@ -1266,6 +1266,15 @@ export default function UsersPage() {
                 description="Manajemen pelanggan PPPoE, monitoring status koneksi, alokasi profile, agen/teknisi, dan sinkronisasi router."
                 icon={UsersIcon}
             >
+                {['admin', 'manager', 'superadmin'].includes(userRole) && (
+                    <a
+                        href="/reconcile"
+                        title="Bandingkan akun di router dengan pelanggan di billing"
+                        className="bg-white/15 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/25 transition-colors text-xs sm:text-sm font-semibold border border-white/20"
+                    >
+                        Cek selisih data
+                    </a>
+                )}
                 {selectedUsers.size > 0 && !['staff', 'editor', 'agent', 'technician'].includes(userRole) && (
                     <button
                         onClick={() => setShowBulkEditModal(true)}
