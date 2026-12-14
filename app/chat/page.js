@@ -553,7 +553,7 @@ export default function ChatPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-gray-500 dark:text-slate-400 truncate mt-0.5">
-                                                    @{member.username}
+                                                    {member.username}
                                                 </p>
                                             </div>
                                         </motion.button>
@@ -1184,7 +1184,7 @@ export default function ChatPage() {
                                                         {m.fullName || m.username}{' '}
                                                         {isSelf ? (isEn ? '(You)' : '(Anda)') : ''}
                                                     </p>
-                                                    <p className="text-xs text-gray-500">@{m.username}</p>
+                                                    <p className="text-xs text-gray-500">{m.username}</p>
                                                 </div>
                                             </div>
                                             <span

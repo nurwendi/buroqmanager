@@ -247,16 +247,20 @@ export async function POST(request) {
 
         let invoiceNumber = !isFieldStaff ? body.invoiceNumber : null;
         if (!invoiceNumber) {
-            const now = new Date();
-            const yy = String(now.getFullYear()).slice(-2);
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const currentYear = new Date().getFullYear();
-            const count = await db.payment.count({
-                where: { year: currentYear }
-            });
-            const seq = String(count + 1).padStart(6, '0');
-            const custId = (customer?.customerId || 'CUST').replace(/\s+/g, '-');
-            invoiceNumber = `INV/${yy}/${mm}/${custId}/${seq}-${Date.now().toString().slice(-4)}`;
+            if (existingPayment?.invoiceNumber) {
+                invoiceNumber = existingPayment.invoiceNumber;
+            } else {
+                const now = new Date();
+                const yy = String(now.getFullYear()).slice(-2);
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const currentYear = now.getFullYear();
+                const count = await db.payment.count({
+                    where: { year: currentYear, ...(ownerId ? { ownerId } : {}) }
+                });
+                const seq = String(count + 1).padStart(6, '0');
+                const custId = (customer?.customerId || 'CUST').replace(/\s+/g, '-');
+                invoiceNumber = `INV/${yy}/${mm}/${custId}/${seq}`;
+            }
         }
 
         let paymentResult;

@@ -23,21 +23,21 @@ export async function GET(request) {
         customer: {
             appId: 'com.buroq.customer',
             appName: 'Buroq Pelanggan',
-            version: '1.2.3',
-            versionCode: 18,
+            version: '1.2.4',
+            versionCode: 19,
             downloadUrl: 'https://bbs.buroqnet.id/portal-app.apk',
             fileName: 'portal-app.apk',
-            releaseNotes: 'Translasi penuh Bahasa Indonesia & Inggris di seluruh halaman, menu, tiket bantuan, dan notifikasi, serta optimalisasi Buroq ACS.',
+            releaseNotes: 'Dukungan mode gelap otomatis mengikuti pengaturan HP, penyimpanan token login terenkripsi, format Rupiah id-ID, pelaporan error otomatis, perbaikan tampilan dashboard & kartu tagihan, serta kompresi ikon aplikasi.',
             forceUpdate: false
         },
         admin: {
             appId: 'com.buroq.manager',
             appName: 'Buroq Manager',
-            version: '1.2.3',
-            versionCode: 26,
+            version: '1.2.4',
+            versionCode: 27,
             downloadUrl: 'https://bbs.buroqnet.id/billing-app.apk',
             fileName: 'billing-app.apk',
-            releaseNotes: 'Translasi penuh Bahasa Indonesia & Inggris di seluruh layar, menu, tab navigasi, monitor PPPoE, tiket gangguan, dan pengaturan.',
+            releaseNotes: 'Dukungan mode gelap otomatis mengikuti pengaturan HP, format Rupiah & tanggal id-ID, tampilan pop-up seragam (GlassAlert) di seluruh layar, serta pelaporan error otomatis ke server.',
             forceUpdate: false
         }
     };

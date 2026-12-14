@@ -786,7 +786,7 @@ export default function AppSettingsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex items-center justify-between gap-4">
                       <div>
-                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.portalTitle")} <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">v1.2.3</span></p>
+                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.portalTitle")} <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">v1.2.4</span></p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{t("apk.portalShortDesc")}</p>
                       </div>
                       <a
@@ -800,7 +800,7 @@ export default function AppSettingsPage() {
                     </div>
                     <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex items-center justify-between gap-4">
                       <div>
-                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.managerTitle")} <span className="text-xs font-mono text-blue-600 dark:text-blue-400">v1.2.3</span></p>
+                        <p className="font-semibold text-sm text-gray-900 dark:text-white">{t("apk.managerTitle")} <span className="text-xs font-mono text-blue-600 dark:text-blue-400">v1.2.4</span></p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{t("apk.managerShortDesc")}</p>
                       </div>
                       <a
