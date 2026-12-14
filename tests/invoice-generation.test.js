@@ -26,6 +26,8 @@ describe('pembuatan tagihan bulanan', () => {
         expect(data.find(d => d.username === 'budi').amount).toBe(150000);
         expect(data.every(d => d.status === 'pending' && d.month === 11 && d.year === 2026)).toBe(true);
         expect(data.every(d => d.invoiceNumber.startsWith('INV/26/12/'))).toBe(true);
+        // nomor rapi & berurutan, tanpa akhiran acak
+        expect(data.map(d => d.invoiceNumber)).toEqual(['INV/26/12/C001/000001', 'INV/26/12/C002/000002']);
         // tidak ada tagihan lama yang diubah menjadi "merged"
         expect(h.db.payment.updateMany).not.toHaveBeenCalled();
     });

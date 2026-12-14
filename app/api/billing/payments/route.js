@@ -3,6 +3,7 @@ import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { sendPaymentReceiptEmail } from '@/lib/email';
 import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
+import { nextInvoiceNumber } from '@/lib/invoice-number';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
 const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
@@ -245,23 +246,16 @@ export async function POST(request) {
 
         const commissionsData = await calculateCommissions(amount, body.username, customer?.ownerId || ownerId);
 
-        let invoiceNumber = !isFieldStaff ? body.invoiceNumber : null;
-        if (!invoiceNumber) {
-            if (existingPayment?.invoiceNumber) {
-                invoiceNumber = existingPayment.invoiceNumber;
-            } else {
-                const now = new Date();
-                const yy = String(now.getFullYear()).slice(-2);
-                const mm = String(now.getMonth() + 1).padStart(2, '0');
-                const currentYear = now.getFullYear();
-                const count = await db.payment.count({
-                    where: { year: currentYear, ...(ownerId ? { ownerId } : {}) }
-                });
-                const seq = String(count + 1).padStart(6, '0');
-                const custId = (customer?.customerId || 'CUST').replace(/\s+/g, '-');
-                invoiceNumber = `INV/${yy}/${mm}/${custId}/${seq}`;
-            }
-        }
+        // Nomor invoice: pakai nomor tagihan yang dilunasi; jika belum ada tagihan, buat nomor baru
+        // untuk PERIODE yang dibayar (tidak bisa diisi manual).
+        const periodMonth = targetMonth !== null ? targetMonth : new Date().getMonth();
+        const periodYear = targetYear !== null ? targetYear : new Date().getFullYear();
+        const invoiceNumber = existingPayment?.invoiceNumber || await nextInvoiceNumber({
+            ownerId: customer?.ownerId || ownerId,
+            year: periodYear,
+            month: periodMonth,
+            customerId: customer?.customerId,
+        });
 
         let paymentResult;
 
@@ -298,8 +292,8 @@ export async function POST(request) {
                     method: body.method || 'cash',
                     status: 'completed',
                     date: new Date(),
-                    month: targetMonth !== null ? targetMonth : new Date().getMonth(),
-                    year: targetYear !== null ? targetYear : new Date().getFullYear(),
+                    month: periodMonth,
+                    year: periodYear,
                     notes: body.notes || '',
                     ownerId: customer?.ownerId || ownerId,
                     commissions: {

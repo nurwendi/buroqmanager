@@ -509,3 +509,13 @@ model LoginAttempt {
   @@index([resetAt])
   @@map("LoginAttempt")
 }
+
+/// Penghitung nomor urut invoice per owner per tahun (lihat lib/invoice-number.js)
+model InvoiceCounter {
+  ownerKey String
+  year     Int
+  last     Int    @default(0)
+
+  @@id([ownerKey, year], name: "ownerKey_year")
+  @@map("InvoiceCounter")
+}

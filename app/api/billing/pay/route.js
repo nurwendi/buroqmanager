@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { decryptSecret } from '@/lib/security';
 import midtransClient from 'midtrans-client';
@@ -120,15 +121,16 @@ export async function POST(request) {
                 }
             });
         } else {
+            const now = new Date();
             paymentRecord = await db.payment.create({
                 data: {
-                    invoiceNumber: `${invoiceNumber}-${Date.now()}`,
+                    invoiceNumber: await nextInvoiceNumber({ ownerId, year: now.getFullYear(), month: now.getMonth(), customerId: customer?.customerId }),
                     username: payerUsername || 'guest',
                     amount: finalAmount,
                     method: provider,
                     status: 'pending',
-                    month: new Date().getMonth(),
-                    year: new Date().getFullYear(),
+                    month: now.getMonth(),
+                    year: now.getFullYear(),
                     date: new Date(),
                     ownerId: ownerId,
                     gatewayStatus: 'pending',
