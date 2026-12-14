@@ -5,7 +5,13 @@ import { useState, useEffect } from 'react';
 import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { motion } from 'framer-motion';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import dynamic from 'next/dynamic';
+
+// Grafik dimuat terpisah (recharts besar) agar halaman & dashboard staf tampil lebih cepat
+const StaffPerformanceChart = dynamic(() => import('@/components/billing/StaffPerformanceChart'), {
+    ssr: false,
+    loading: () => <div className="h-full w-full rounded-xl bg-muted animate-pulse" />,
+});
 
 import HeaderBanner from '@/components/HeaderBanner';
 
@@ -292,46 +298,11 @@ export default function StaffBillingPage() {
                 </div>
 
                 <div className="h-80 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                            data={yearlyStats}
-                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                        >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                            <XAxis
-                                dataKey="name"
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: '#6B7280', fontSize: 12 }}
-                                dy={10}
-                            />
-                            <YAxis
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: '#6B7280', fontSize: 12 }}
-                                tickFormatter={(value) => `Rp${(value / 1000).toFixed(0)}k`}
-                            />
-                            <Tooltip
-                                formatter={(value) => formatCurrency(value)}
-                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                            />
-                            <Legend />
-                            <Bar
-                                dataKey="revenue"
-                                name={t('common.revenue')}
-                                fill="#3B82F6"
-                                radius={[4, 4, 0, 0]}
-                                barSize={20}
-                            />
-                            <Bar
-                                dataKey="commission"
-                                name={t('billing.commission')}
-                                fill="#10B981"
-                                radius={[4, 4, 0, 0]}
-                                barSize={20}
-                            />
-                        </BarChart>
-                    </ResponsiveContainer>
+                    <StaffPerformanceChart
+                        data={yearlyStats}
+                        formatCurrency={formatCurrency}
+                        labels={{ revenue: t('common.revenue'), commission: t('billing.commission') }}
+                    />
                 </div>
             </motion.div>
 

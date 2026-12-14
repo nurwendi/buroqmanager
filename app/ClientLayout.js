@@ -1,7 +1,6 @@
 'use client';
 
 import { cachedFetch } from '@/lib/cached-fetch';
-import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Navbar from "@/components/Navbar";
@@ -30,13 +29,6 @@ export default function ClientLayout({ children }) {
             .catch(err => console.error('Failed to load app settings', err));
     }, []);
 
-    // Transisi halaman ringan: fade singkat (tanpa geser) agar terasa cepat
-    const variants = {
-        hidden: { opacity: 0 },
-        enter: { opacity: 1 },
-        exit: { opacity: 0 },
-    };
-
     return (
         <LanguageProvider>
             <DashboardProvider>
@@ -50,19 +42,13 @@ export default function ClientLayout({ children }) {
                         </>
                     )}
 
-                    <AnimatePresence mode="wait">
-                        <motion.div
-                            key={pathname}
-                            variants={variants}
-                            initial="hidden"
-                            animate="enter"
-                            exit="exit"
-                            transition={{ type: "tween", ease: "easeOut", duration: 0.15 }}
-                            className={`relative z-10 min-h-screen ${!isPublicPage ? 'mx-auto w-full max-w-[1440px] pt-20 px-3 sm:px-4 md:pt-24 md:px-8 pb-10 md:pb-12' : ''}`}
-                        >
-                            {children}
-                        </motion.div>
-                    </AnimatePresence>
+                    {/* Transisi halaman: fade CSS singkat (tanpa pustaka animasi di setiap halaman) */}
+                    <div
+                        key={pathname}
+                        className={`page-enter relative z-10 min-h-screen ${!isPublicPage ? 'mx-auto w-full max-w-[1440px] pt-20 px-3 sm:px-4 md:pt-24 md:px-8 pb-10 md:pb-12' : ''}`}
+                    >
+                        {children}
+                    </div>
                 </div>
             </DashboardProvider>
         </LanguageProvider>

@@ -20,7 +20,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDashboard } from "@/contexts/DashboardContext";
 import { sendLog } from "@/components/LogManager";
-import StaffBillingPage from "@/app/billing/staff/page";
 
 // Widgets
 import FinancialStats from "./FinancialStats";
@@ -32,6 +31,9 @@ import UnifiedFinancialStats from "./UnifiedFinancialStats";
 const WidgetSkeleton = () => (
   <div className="h-48 rounded-2xl bg-gray-200/60 dark:bg-white/5 animate-pulse" />
 );
+// Tampilan per role dimuat hanya untuk role yang membutuhkannya
+const StaffBillingPage = dynamic(() => import("@/app/billing/staff/page"), { loading: WidgetSkeleton });
+const CustomerDashboard = dynamic(() => import("./CustomerDashboard"), { loading: WidgetSkeleton });
 const PppoePieChart = dynamic(() => import("./PppoePieChart"), { loading: WidgetSkeleton });
 const RevenueChart = dynamic(() => import("./RevenueChart"), { loading: WidgetSkeleton });
 const RecentTransactions = dynamic(() => import("./RecentTransactions"), { loading: WidgetSkeleton });
@@ -288,7 +290,6 @@ export default function DashboardContent() {
   }
 
   if (userRole === "customer") {
-    const CustomerDashboard = require("./CustomerDashboard").default;
     return <CustomerDashboard />;
   }
 
