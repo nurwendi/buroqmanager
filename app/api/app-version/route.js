@@ -40,8 +40,8 @@ export async function GET(request) {
         customer: {
             appId: 'com.buroq.customer',
             appName: 'Buroq Portal',
-            version: '1.2.6',
-            versionCode: 21,
+            version: '1.2.7',
+            versionCode: 22,
             downloadUrl: 'https://bbs.buroqnet.id/portal-app.apk',
             fileName: 'portal-app.apk',
             notes: customerNotes,
@@ -51,8 +51,8 @@ export async function GET(request) {
         admin: {
             appId: 'com.buroq.manager',
             appName: 'Buroq Manager',
-            version: '1.2.6',
-            versionCode: 29,
+            version: '1.2.7',
+            versionCode: 30,
             downloadUrl: 'https://bbs.buroqnet.id/billing-app.apk',
             fileName: 'billing-app.apk',
             notes: adminNotes,
