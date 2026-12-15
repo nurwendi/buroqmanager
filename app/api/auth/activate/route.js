@@ -207,9 +207,10 @@ export async function POST(request) {
             try {
                 await sendNotification({
                     title: 'Konfirmasi Aktivasi Pelanggan',
-                    message: `Pelanggan ${name.trim()} (${customer.customerId}) telah melengkapi identitas dengan ID Petugas [${staffUser.agentNumber || staffUser.username}] dan menunggu konfirmasi.`,
+                    message: `Pelanggan ${name.trim()} (${customer.customerId}) telah melengkapi identitas dengan ID Teknisi [${staffUser.agentNumber || staffUser.username}] dan menunggu konfirmasi.`,
                     type: 'alert',
                     ownerId: customer.ownerId,
+                    extraData: { screen: 'PendingRegistrations', registration: String(customer.username) }, // ketuk -> langsung ke formulir persetujuan
                     recipients: Array.from(recipientIds).map(uid => ({ userId: uid }))
                 });
             } catch (notifErr) {

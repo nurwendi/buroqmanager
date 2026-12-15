@@ -141,6 +141,7 @@ export async function DELETE(request, { params }) {
                     message: `Permintaan penghapusan untuk pelanggan ${username} telah diajukan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
                     type: 'alert',
                     ownerId: ownerId,
+                    extraData: { screen: 'PendingRegistrations', registration: String(username) }, // ketuk -> langsung ke formulir persetujuan
                     recipients: [{ userId: ownerId }]
                 });
             } catch (notifErr) {

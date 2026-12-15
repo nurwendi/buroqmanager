@@ -62,7 +62,7 @@ export default function ResetCustomerPasswordModal({ getCustomerName, handleRese
                                 type="button"
                                 onClick={() => handleResetCustomerPassword(false)}
                                 disabled={isResettingPass || !newCustomerPass}
-                                className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-medium rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+                                className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-gray-900 font-medium rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
                             >
                                 <KeyRound size={16} />
                                 {isResettingPass ? (t('common.saving') || 'Menyimpan...') : (t('users.setCustomPassword') || 'Simpan Password Baru')}

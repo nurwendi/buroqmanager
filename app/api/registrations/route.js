@@ -114,6 +114,7 @@ export async function POST(request) {
                         message: `Pelanggan ${body.name || username} telah didaftarkan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
                         type: 'alert',
                         ownerId: ownerId,
+                        extraData: { screen: 'PendingRegistrations', registration: String(username) }, // ketuk -> langsung ke formulir persetujuan
                         recipients: [{ userId: ownerId }] // Notify the Admin
                     });
                 } catch (notifError) {
@@ -157,6 +158,7 @@ export async function POST(request) {
                         message: `Permintaan ${type === 'edit' ? 'perubahan data' : 'penghapusan'} untuk pelanggan ${body.name || targetUsername} telah diajukan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
                         type: 'alert',
                         ownerId: ownerId,
+                        extraData: { screen: 'PendingRegistrations', registration: String(targetUsername) }, // ketuk -> langsung ke formulir persetujuan
                         recipients: [{ userId: ownerId }] // Notify the Admin
                     });
                 } catch (notifError) {

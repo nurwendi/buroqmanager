@@ -272,7 +272,7 @@ export default function SystemAdminPage() {
                                         <div className="text-xs text-gray-500 dark:text-gray-400">{admin.fullName}</div>
                                     </div>
                                 </div>
-                                <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-500 text-white shadow-sm">
+                                <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-600 text-white shadow-sm">
                                     {admin.agentNumber || 'N/A'}
                                 </span>
                             </div>

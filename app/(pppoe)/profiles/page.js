@@ -190,7 +190,7 @@ export default function ProfilesPage() {
                     <button
                         onClick={handleApplyNotify}
                         disabled={applyingNotify}
-                        className="bg-amber-500 text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-amber-600 transition-colors shadow-md text-xs sm:text-sm font-semibold disabled:opacity-50"
+                        className="bg-amber-400 text-gray-900 px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-amber-300 transition-colors shadow-md text-xs sm:text-sm font-semibold disabled:opacity-50"
                     >
                         <Bell size={16} /> {applyingNotify ? 'Menerapkan...' : 'Terapkan Notifikasi'}
                     </button>

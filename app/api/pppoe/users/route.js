@@ -361,6 +361,7 @@ export async function POST(request) {
                         message: `Pelanggan ${body.customerName || finalUsername} telah didaftarkan oleh ${user.fullName || user.username} dan memerlukan verifikasi.`,
                         type: 'alert',
                         ownerId: ownerId,
+                        extraData: { screen: 'PendingRegistrations', registration: String(finalUsername) }, // ketuk -> langsung ke formulir persetujuan
                         recipients: [{ userId: ownerId }]
                     });
                 }

@@ -92,7 +92,7 @@ export default function SuperadminStats({ stats }) {
                         {systemInfo ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex items-start gap-4 hover:border-blue-400/50 transition-colors group">
-                                    <div className="p-3 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                                    <div className="p-3 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                         <Server size={24} />
                                     </div>
                                     <div className="flex-1 min-w-0">
@@ -118,7 +118,7 @@ export default function SuperadminStats({ stats }) {
                                 </div>
 
                                 <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex items-start gap-4 hover:border-orange-400/50 transition-colors group">
-                                    <div className="p-3 rounded-lg bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400 group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                                    <div className="p-3 rounded-lg bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400 group-hover:bg-orange-600 group-hover:text-white transition-colors">
                                         <HardDrive size={24} />
                                     </div>
                                     <div className="w-full flex-1 min-w-0">
@@ -153,7 +153,7 @@ export default function SuperadminStats({ stats }) {
                                 </div>
 
                                 <div className="sm:col-span-2 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex items-start gap-4 hover:border-purple-400/50 transition-colors group">
-                                    <div className="p-3 rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                    <div className="p-3 rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white transition-colors">
                                         <Activity size={24} />
                                     </div>
                                     <div className="flex-1 min-w-0">

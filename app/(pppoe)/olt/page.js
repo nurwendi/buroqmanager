@@ -460,7 +460,7 @@ write`;
                         </div>
                         <button 
                             onClick={handleCopy}
-                            className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-md font-medium transition-colors"
+                            className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md font-medium transition-colors"
                         >
                             <Copy size={14} /> {t('olt.copy')}
                         </button>

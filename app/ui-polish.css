@@ -151,3 +151,20 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cur
 /* --- Input angka tanpa panah bawaan yang kaku, range & warna aksen --- */
 input[type="number"]::-webkit-inner-spin-button { opacity: .4; }
 :root { accent-color: var(--brand-600); }
+
+/* --- Ketukan & tekan: tanpa kotak sorotan, dengan animasi halus --- */
+* { -webkit-tap-highlight-color: transparent; }
+/* Garis fokus hanya untuk pengguna keyboard (Tab), tidak muncul saat diklik/diketuk */
+:where(button, a, [role="button"], input[type="checkbox"], input[type="radio"]):focus:not(:focus-visible) { outline: none; }
+:where(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+:where(button, [role="button"], a[class*="rounded"]) {
+  transition: transform .14s cubic-bezier(.2,.9,.3,1.3), background-color .15s, color .15s, box-shadow .15s, opacity .15s;
+}
+:where(button, [role="button"], a[class*="rounded"]):not(:disabled):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], a[class*="rounded"]) { transition: none; }
+  :where(button, [role="button"], a[class*="rounded"]):active { transform: none; }
+}
