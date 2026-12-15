@@ -123,35 +123,32 @@
    SISTEM DESAIN BUROQ
    ---------------------------------------------------------------------
    Ganti palet cukup ubah angka HUE di bawah (0-360, OKLCH):
-     Warna utama = OREN LOGO (skala --brand-* di bawah ditulis langsung agar tidak bergeser ke merah).
-     --brand-h   dipakai hanya untuk efek turunan; ganti skala --brand-* bila ingin warna lain
+     --brand-h   warna utama   (258 = biru, 200 = cyan, 160 = hijau, 290 = ungu)
      --accent-h  warna aksen   (dipakai untuk elemen sekunder/badge)
    Warna status (sukses/peringatan/bahaya) dan netral ikut otomatis.
    Semua kelas Tailwind lama (blue-, indigo-, gray-, slate-, green-, dll.)
    dipetakan ke palet ini, jadi seluruh halaman otomatis seragam.
    ===================================================================== */
 :root {
-  --brand-h: 55;
-  --accent-h: 230;
+  --brand-h: 258;
+  --accent-h: 200;
   --success-h: 155;
-  --warning-h: 88; /* kuning, agar beda jelas dengan oren brand */
+  --warning-h: 70;
   --danger-h: 25;
-  --neutral-h: 260; /* abu-abu tetap netral, tidak ikut oren */
+  --neutral-h: var(--brand-h);
   --brand-chroma: 1;      /* 0.8 = lebih kalem, 1.2 = lebih mencolok */
 
-  /* Oren logo Buroq: 400 = warna logo, 600 = tombol (teks putih 4,7:1, lolos WCAG AA), 700 = ditekan.
-     Skala yang sama dipakai aplikasi Android (src/theme/palette.ts). */
-  --brand-50: oklch(0.98 0.016 75);
-  --brand-100: oklch(0.955 0.038 74);
-  --brand-200: oklch(0.905 0.078 70);
-  --brand-300: oklch(0.84 0.13 66);
-  --brand-400: oklch(0.775 0.17 62);
-  --brand-500: oklch(0.665 0.188 57);
-  --brand-600: oklch(0.572 0.165 50);
-  --brand-700: oklch(0.52 0.148 47);
-  --brand-800: oklch(0.455 0.128 45);
-  --brand-900: oklch(0.4 0.105 44);
-  --brand-950: oklch(0.27 0.068 43);
+  --brand-50: oklch(0.97 calc(0.014 * var(--brand-chroma)) var(--brand-h));
+  --brand-100: oklch(0.932 calc(0.032 * var(--brand-chroma)) var(--brand-h));
+  --brand-200: oklch(0.882 calc(0.059 * var(--brand-chroma)) var(--brand-h));
+  --brand-300: oklch(0.809 calc(0.096 * var(--brand-chroma)) var(--brand-h));
+  --brand-400: oklch(0.707 calc(0.143 * var(--brand-chroma)) var(--brand-h));
+  --brand-500: oklch(0.623 calc(0.188 * var(--brand-chroma)) var(--brand-h));
+  --brand-600: oklch(0.546 calc(0.215 * var(--brand-chroma)) var(--brand-h));
+  --brand-700: oklch(0.488 calc(0.217 * var(--brand-chroma)) var(--brand-h));
+  --brand-800: oklch(0.424 calc(0.18 * var(--brand-chroma)) var(--brand-h));
+  --brand-900: oklch(0.379 calc(0.138 * var(--brand-chroma)) var(--brand-h));
+  --brand-950: oklch(0.282 calc(0.091 * var(--brand-chroma)) var(--brand-h));
 
   --accent2-50: oklch(0.97 calc(0.014 * 1) var(--accent-h));
   --accent2-100: oklch(0.932 calc(0.032 * 1) var(--accent-h));
