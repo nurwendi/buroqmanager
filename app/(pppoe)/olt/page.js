@@ -249,7 +249,7 @@ write`;
     };
 
     return (
-        <div className="p-6 w-full min-h-screen">
+        <div className="p-2 md:p-4 w-full min-h-screen">
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}

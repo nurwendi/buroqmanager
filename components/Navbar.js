@@ -133,7 +133,7 @@ export default function Navbar() {
 
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-md border-b border-border shadow-sm print:hidden" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-            <div className="w-full px-3 sm:px-4 md:px-8">
+            <div className="w-full px-2 sm:px-3 md:px-4">
                 <div className="flex items-center justify-between h-16">
                     {/* Logo */}
                     <Link href="/" className="flex shrink-0 items-center gap-3 mr-2">
