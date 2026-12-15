@@ -33,8 +33,10 @@ export async function POST(request) {
         if (!name || !name.trim()) {
             return NextResponse.json({ error: 'Nama lengkap wajib diisi.' }, { status: 400 });
         }
-        if (!email || !email.trim() || !email.includes('@')) {
-            return NextResponse.json({ error: 'Alamat email yang valid wajib diisi.' }, { status: 400 });
+        // Email opsional (banyak pelanggan tidak punya); bila diisi, formatnya harus benar
+        const cleanEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+        if (cleanEmail && !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+            return NextResponse.json({ error: 'Format alamat email tidak valid. Kosongkan bila tidak punya email.' }, { status: 400 });
         }
         if (!phone || !phone.trim()) {
             return NextResponse.json({ error: 'Nomor HP / WhatsApp wajib diisi.' }, { status: 400 });
@@ -94,9 +96,8 @@ export async function POST(request) {
             }, { status: 400 });
         }
 
-        // Check if email is already used by another customer in the same tenant
-        const cleanEmail = email.trim().toLowerCase();
-        const emailExists = await db.customer.findFirst({
+        // Email yang diisi tidak boleh sama dengan pelanggan lain
+        const emailExists = cleanEmail && await db.customer.findFirst({
             where: {
                 email: { equals: cleanEmail, mode: 'insensitive' },
                 id: { not: customer.id }
@@ -128,7 +129,7 @@ export async function POST(request) {
                 where: { id: customer.id },
                 data: {
                     name: name.trim(),
-                    email: cleanEmail,
+                    email: cleanEmail || customer.email || null,
                     phone: phone.trim(),
                     identityNumber: identityNumber ? identityNumber.trim() : customer.identityNumber,
                     address: address.trim(),
@@ -166,7 +167,7 @@ export async function POST(request) {
         const activationValues = {
             customerId: customer.customerId,
             name: name.trim(),
-            email: cleanEmail,
+            email: cleanEmail || customer.email || '', // kosong = pertahankan email lama
             phone: phone.trim(),
             identityNumber: identityNumber ? identityNumber.trim() : '',
             address: address.trim(),
