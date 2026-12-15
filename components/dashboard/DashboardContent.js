@@ -410,7 +410,7 @@ export default function DashboardContent() {
 
             {userRole === "admin" && <GettingStarted stats={stats} />}
 
-            {(userRole === "admin" || userRole === "manager") && (
+            {userRole === "superadmin" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <a href="/health" className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-400 dark:border-gray-700 dark:bg-gray-800">
                   <Activity size={20} className="text-brand-600 dark:text-brand-300" />

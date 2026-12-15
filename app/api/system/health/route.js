@@ -10,7 +10,7 @@ import { listBackups } from '@/lib/backup';
 import { isWhatsAppConfigured } from '@/lib/whatsapp';
 import { isDriveConfigured } from '@/lib/gdrive';
 import { serverError } from '@/lib/http-errors';
-import { isManagement, ownerScopeId } from '@/lib/permissions';
+import { ownerScopeId } from '@/lib/permissions';
 import db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ const ROUTER_STALE_MS = 90000; // > 4x jadwal pengambilan (20 dtk) = dianggap be
 export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) return unauthorizedResponse();
-    if (!isManagement(user)) {
+    if (user?.role !== 'superadmin') {
         return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     }
 

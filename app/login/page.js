@@ -188,7 +188,7 @@ export default function LoginPage() {
 
     return (
         <div
-            className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-slate-950 transition-colors"
+            className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-stone-950 transition-colors"
             style={loginBgUrl
                 ? { backgroundImage: `url(${loginBgUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
                 : {}
@@ -197,8 +197,8 @@ export default function LoginPage() {
             {/* Animated Background Orbs for Premium Mesh Gradient Effect (only if no custom background image) */}
             {!loginBgUrl && (
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-blue-600/20 blur-[120px] animate-pulse duration-[6000ms]" />
-                    <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-indigo-600/20 blur-[120px] animate-pulse duration-[8000ms]" />
+                    <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-orange-600/20 blur-[120px] animate-pulse duration-[6000ms]" />
+                    <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-amber-600/20 blur-[120px] animate-pulse duration-[8000ms]" />
                     <div className="absolute top-[30%] right-[20%] w-[30%] h-[30%] rounded-full bg-violet-600/15 blur-[100px] animate-pulse duration-[7000ms]" />
                 </div>
             )}
@@ -279,7 +279,7 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all duration-200 disabled:opacity-50 shadow-lg shadow-blue-500/10 mt-6 tracking-wide text-sm active:scale-[0.99]"
+                            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 to-amber-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all duration-200 disabled:opacity-50 shadow-lg shadow-blue-500/10 mt-6 tracking-wide text-sm active:scale-[0.99]"
                         >
                             {loading ? (
                                 <>
@@ -417,7 +417,7 @@ export default function LoginPage() {
                                         type="button"
                                         onClick={handleGetCoordinates}
                                         disabled={gettingLocation}
-                                        className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
+                                        className="px-3 py-2 bg-orange-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
                                     >
                                         <Navigation size={14} className={gettingLocation ? 'animate-spin' : ''} />
                                         <span>{gettingLocation ? 'Mencari...' : 'Ambil GPS'}</span>
@@ -524,7 +524,7 @@ export default function LoginPage() {
                             <button
                                 type="submit"
                                 disabled={loading || !activationForm.staffCode.trim() || (staffList.length > 0 && !matchedStaff)}
-                                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg text-sm"
+                                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 to-amber-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg text-sm"
                             >
                                 {loading ? (
                                     <>

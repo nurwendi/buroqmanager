@@ -39,16 +39,17 @@ describe('token push: satu HP = satu akun', () => {
 
 describe('cek selisih router vs billing', () => {
     it('menampilkan akun yang hanya ada di salah satu sisi', async () => {
-        h.user = { id: 'own', role: 'admin' };
-        h.config = { connections: [{ id: 'r1', name: 'R1', ownerId: 'own' }, { id: 'r2', name: 'Lain', ownerId: 'other' }] };
-        h.cache = { r1: { secrets: [{ name: 'Budi' }, { name: 'liar' }] }, r2: { secrets: [{ name: 'rahasia-pemilik-lain' }] } };
+        h.user = { id: 'sa', role: 'superadmin' };
+        h.config = { connections: [{ id: 'r1', name: 'R1', ownerId: 'own' }] };
+        h.cache = { r1: { secrets: [{ name: 'Budi' }, { name: 'liar' }] } };
         h.db.customer.findMany.mockResolvedValue([{ username: 'budi', name: 'Budi' }, { username: 'siti', name: 'Siti' }]);
         const j = await (await reconcile.GET(new Request('http://x'))).json();
         expect(j.routerOnly.map((a) => a.name)).toEqual(['liar']);
         expect(j.billingOnly.map((c) => c.username)).toEqual(['siti']);
-        expect(JSON.stringify(j)).not.toContain('rahasia-pemilik-lain');
     });
-    it('teknisi tidak boleh', async () => {
+    it('admin dan teknisi tidak boleh (khusus superadmin)', async () => {
+        h.user = { id: 'own', role: 'admin' };
+        expect((await reconcile.GET(new Request('http://x'))).status).toBe(403);
         h.user = { id: 't', role: 'technician', ownerId: 'own' };
         expect((await reconcile.GET(new Request('http://x'))).status).toBe(403);
     });
@@ -56,7 +57,7 @@ describe('cek selisih router vs billing', () => {
 
 describe('kesehatan sistem', () => {
     it('router dianggap bermasalah bila data tidak segar', async () => {
-        h.user = { id: 'own', role: 'admin' };
+        h.user = { id: 'own', role: 'superadmin' };
         h.config = { connections: [{ id: 'r1', name: 'Segar', ownerId: 'own' }, { id: 'r2', name: 'Mati', ownerId: 'own' }] };
         h.cache = { r1: { lastOkAt: Date.now(), active: [1, 2] }, r2: { lastOkAt: Date.now() - 10 * 60000, lastError: 'Timeout' } };
         const j = await (await health.GET(new Request('http://x'))).json();

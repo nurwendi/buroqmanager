@@ -3,7 +3,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { getSharedRouterCache } from '@/lib/mikrotik';
 import { getConfig } from '@/lib/config';
 import { serverError } from '@/lib/http-errors';
-import { isManagement, ownerScopeId } from '@/lib/permissions';
+import { ownerScopeId } from '@/lib/permissions';
 import db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
     const user = await getUserFromRequest(request);
     if (!user) return unauthorizedResponse();
-    if (!isManagement(user)) {
+    if (user?.role !== 'superadmin') {
         return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
     }
 

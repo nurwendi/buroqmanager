@@ -9,7 +9,10 @@ describe('hak akses terpusat', () => {
     });
     it('manager melihat laporan & kesehatan, tidak mengelola user', () => {
         expect(canAccessPage('manager', '/reports/financial')).toBe(true);
-        expect(canAccessPage('manager', '/health')).toBe(true);
+        expect(canAccessPage('manager', '/health')).toBe(false);
+        expect(canAccessPage('admin', '/health')).toBe(false);
+        expect(canAccessPage('admin', '/reconcile')).toBe(false);
+        expect(canAccessPage('superadmin', '/health')).toBe(true);
         expect(canAccessPage('manager', '/system-users')).toBe(false);
     });
     it('teknisi (termasuk nama lama agent/staff) tidak bisa ke pengaturan', () => {

@@ -1274,7 +1274,7 @@ export default function UsersPage() {
                 description="Manajemen pelanggan PPPoE, monitoring status koneksi, alokasi profile, agen/teknisi, dan sinkronisasi router."
                 icon={UsersIcon}
             >
-                {['admin', 'manager', 'superadmin'].includes(userRole) && (
+                {userRole === 'superadmin' && (
                     <a
                         href="/reconcile"
                         title="Bandingkan akun di router dengan pelanggan di billing"

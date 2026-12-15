@@ -27,7 +27,7 @@ import { useLiveEvent } from '@/lib/live-events';
 import RoomInfoModal from '@/components/chat/RoomInfoModal';
 
 const SENDER_COLORS = [
-    'text-blue-600 dark:text-blue-400',
+    'text-orange-600 dark:text-orange-400',
     'text-indigo-600 dark:text-indigo-400',
     'text-violet-600 dark:text-violet-400',
     'text-cyan-600 dark:text-cyan-400',
@@ -489,7 +489,7 @@ export default function ChatPage() {
                                         onClick={() => setRoomFilter(tab.id)}
                                         className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                                             roomFilter === tab.id
-                                                ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
+                                                ? 'bg-orange-600 text-white shadow-sm shadow-blue-500/30'
                                                 : 'bg-gray-100/80 dark:bg-slate-800/70 text-gray-600 dark:text-slate-400 hover:bg-gray-200/70 dark:hover:bg-slate-700/70'
                                         }`}
                                     >
@@ -504,7 +504,7 @@ export default function ChatPage() {
                     <div className="flex-1 overflow-y-auto p-2 space-y-1">
                         {loadingRooms ? (
                             <div className="flex items-center justify-center py-12 text-gray-400 text-sm">
-                                <Loader2 className="w-5 h-5 animate-spin mr-2 text-blue-500" />
+                                <Loader2 className="w-5 h-5 animate-spin mr-2 text-orange-500" />
                                 {isEn ? 'Loading...' : 'Memuat...'}
                             </div>
                         ) : dockTab === 'contacts' ? (
@@ -523,7 +523,7 @@ export default function ChatPage() {
                                             onClick={() => handleStartDM(member.id)}
                                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-blue-50/70 dark:hover:bg-slate-800/70 transition-all flex items-center gap-3 group"
                                         >
-                                            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-sm">
+                                            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-600 to-amber-700 text-white flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-sm">
                                                 {member.avatar ? (
                                                     <img loading="lazy" decoding="async"
                                                         src={member.avatar}
@@ -571,14 +571,14 @@ export default function ChatPage() {
                                         }}
                                         className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-center gap-3 border ${
                                             isActive
-                                                ? 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-500/40 shadow-sm'
+                                                ? 'bg-orange-50/90 dark:bg-orange-950/40 border-orange-500/40 shadow-sm'
                                                 : 'border-transparent hover:bg-white/70 dark:hover:bg-slate-800/60'
                                         }`}
                                     >
                                         <div
                                             className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm ${
                                                 room.isGroup
-                                                    ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white'
+                                                    ? 'bg-gradient-to-br from-amber-700 to-orange-600 text-white'
                                                     : 'bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-200'
                                             }`}
                                         >
@@ -605,7 +605,7 @@ export default function ChatPage() {
                                                 <span
                                                     className={`text-xs shrink-0 ${
                                                         room.unreadCount > 0
-                                                            ? 'text-blue-600 dark:text-blue-400 font-bold'
+                                                            ? 'text-orange-600 dark:text-orange-400 font-bold'
                                                             : 'text-gray-400 dark:text-slate-500'
                                                     }`}
                                                 >
@@ -645,7 +645,7 @@ export default function ChatPage() {
                                                 </p>
                                                 <div className="flex items-center gap-1.5 shrink-0">
                                                     {room.isPinned && (
-                                                        <Pin className="w-3.5 h-3.5 text-blue-500 rotate-45" />
+                                                        <Pin className="w-3.5 h-3.5 text-orange-500 rotate-45" />
                                                     )}
                                                     {room.unreadCount > 0 && (
                                                         <span className="bg-red-500 text-white text-xs font-extrabold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-sm">
@@ -668,7 +668,7 @@ export default function ChatPage() {
                             onClick={() => setDockTab('chat')}
                             className={`py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${
                                 dockTab === 'chat'
-                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25'
+                                    ? 'bg-orange-600 text-white shadow-md shadow-blue-500/25'
                                     : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100/80 dark:hover:bg-slate-800/70'
                             }`}
                         >
@@ -691,7 +691,7 @@ export default function ChatPage() {
                             onClick={() => setDockTab('contacts')}
                             className={`py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${
                                 dockTab === 'contacts'
-                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25'
+                                    ? 'bg-orange-600 text-white shadow-md shadow-blue-500/25'
                                     : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100/80 dark:hover:bg-slate-800/70'
                             }`}
                         >
@@ -727,7 +727,7 @@ export default function ChatPage() {
                                     <div
                                         className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm ${
                                             selectedRoom.isGroup
-                                                ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white'
+                                                ? 'bg-gradient-to-br from-amber-700 to-orange-600 text-white'
                                                 : 'bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-200'
                                         }`}
                                     >
@@ -751,7 +751,7 @@ export default function ChatPage() {
                                                 {selectedRoom.name}
                                             </h2>
                                             {selectedRoom.isPinned && (
-                                                <Pin className="w-3.5 h-3.5 text-blue-500 shrink-0 rotate-45" />
+                                                <Pin className="w-3.5 h-3.5 text-orange-500 shrink-0 rotate-45" />
                                             )}
                                         </div>
                                         <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
@@ -777,7 +777,7 @@ export default function ChatPage() {
                             <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-2">
                                 {loadingMessages ? (
                                     <div className="flex items-center justify-center h-full text-gray-500 text-sm">
-                                        <Loader2 className="w-5 h-5 animate-spin mr-2 text-blue-500" />
+                                        <Loader2 className="w-5 h-5 animate-spin mr-2 text-orange-500" />
                                         {isEn ? 'Loading messages...' : 'Memuat pesan...'}
                                     </div>
                                 ) : messages.length === 0 ? (
@@ -870,7 +870,7 @@ export default function ChatPage() {
                                                     <div
                                                         className={`max-w-[78%] md:max-w-[65%] rounded-2xl px-3.5 py-2 text-sm shadow-sm relative ${
                                                             isMe
-                                                                ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-br-sm shadow-blue-500/15'
+                                                                ? 'bg-gradient-to-br from-orange-600 to-amber-700 text-white rounded-br-sm shadow-blue-500/15'
                                                                 : 'bg-white/90 dark:bg-slate-800/90 border border-gray-200/70 dark:border-white/10 text-gray-900 dark:text-slate-100 rounded-bl-sm'
                                                         }`}
                                                     >
@@ -898,7 +898,7 @@ export default function ChatPage() {
                                                                     className={`font-bold truncate ${
                                                                         isMe
                                                                             ? 'text-blue-100'
-                                                                            : 'text-blue-600 dark:text-blue-400'
+                                                                            : 'text-orange-600 dark:text-orange-400'
                                                                     }`}
                                                                 >
                                                                     {msg.replyTo.sender?.fullName ||
@@ -1001,7 +1001,7 @@ export default function ChatPage() {
                                         className="px-4 py-2.5 bg-blue-50/70 dark:bg-slate-800/80 border-t border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2"
                                     >
                                         <div className="flex-1 min-w-0 pl-3 border-l-4 border-blue-600">
-                                            <p className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                                            <p className="text-xs font-bold text-orange-600 dark:text-orange-400">
                                                 {replyingTo.sender?.fullName || replyingTo.sender?.username}
                                             </p>
                                             <p className="text-xs text-gray-600 dark:text-slate-300 truncate">
@@ -1054,7 +1054,7 @@ export default function ChatPage() {
                                 <button
                                     type="submit"
                                     disabled={!inputText.trim() || sending}
-                                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center gap-1.5 font-semibold text-sm transition shrink-0 shadow-md shadow-blue-500/25"
+                                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-700 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center gap-1.5 font-semibold text-sm transition shrink-0 shadow-md shadow-blue-500/25"
                                 >
                                     {sending ? (
                                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1067,7 +1067,7 @@ export default function ChatPage() {
                     ) : (
                         <div className="flex-1 flex flex-col items-center justify-center text-gray-400 text-sm p-6 text-center">
                             <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-3">
-                                <MessageCircle className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+                                <MessageCircle className="w-8 h-8 text-orange-600 dark:text-orange-400" />
                             </div>
                             <p className="font-bold text-gray-800 dark:text-slate-100 text-base">
                                 {isEn ? 'Internal Team Chat' : 'Komunikasi Tim Internal'}
