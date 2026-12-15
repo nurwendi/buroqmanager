@@ -303,6 +303,8 @@ export async function GET(request) {
             billing,
             session,
             address,
+            phone: asCustomer?.phone || null,
+            coordinates: asCustomer?.coordinates || null,
             profileName,
             profilePrice,
             latestNotification,

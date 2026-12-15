@@ -38,7 +38,7 @@ export async function PUT(request) {
         body = await request.json();
 
         // Allowed fields for update
-        const allowedFields = ['username', 'password', 'fullName', 'phone', 'address', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate', 'isolationType'];
+        const allowedFields = ['username', 'password', 'fullName', 'phone', 'address', 'coordinates', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate', 'isolationType'];
         const updates = {};
 
         for (const field of allowedFields) {
@@ -93,6 +93,13 @@ export async function PUT(request) {
             if (updates.fullName !== undefined) customerUpdates.name = updates.fullName;
             if (updates.phone !== undefined) customerUpdates.phone = updates.phone;
             if (updates.address !== undefined) customerUpdates.address = updates.address;
+            if (updates.coordinates !== undefined) {
+                const c = String(updates.coordinates || '').trim();
+                if (c && !/^-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?$/.test(c)) {
+                    return NextResponse.json({ error: 'Format koordinat tidak valid (contoh: -6.2, 106.8).' }, { status: 400 });
+                }
+                customerUpdates.coordinates = c || null;
+            }
             if (updates.avatar !== undefined) customerUpdates.avatar = updates.avatar;
             if (updates.language !== undefined) customerUpdates.language = updates.language;
             if (updates.password) {
