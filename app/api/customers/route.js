@@ -127,6 +127,19 @@ export async function GET(request) {
             }
         }
 
+        // Pemakaian data bulan ini (sumber sama dengan halaman PPPoE di web)
+        let usageLower = new Map();
+        try {
+            const { getAllMonthlyUsage } = await import('@/lib/usage-tracker');
+            const all = await getAllMonthlyUsage();
+            const month = new Date().toISOString().slice(0, 7);
+            for (const [k, v] of Object.entries(all || {})) {
+                if (v && v.month === month) usageLower.set(k.toLowerCase(), v);
+            }
+        } catch (e) {
+            console.warn('[GET /api/customers] usage error:', e.message);
+        }
+
         const customers = customersList.reduce((acc, curr) => {
             const { password: _pw, expoPushToken: _pt, ...safeCurr } = curr;
             const uInfo = unpaidByKey.get(`${curr.ownerId || ''}:${curr.username}`) || { unpaidCount: 0, unpaidAmount: 0 };
@@ -139,6 +152,13 @@ export async function GET(request) {
                     const dev = signalByUser.get(String(curr.username || '').split('@')[0].trim().toLowerCase());
                     const rx = dev && dev.rxPower && dev.rxPower !== '-' ? parseFloat(String(dev.rxPower).replace(',', '.')) : null;
                     return { rxPower: Number.isFinite(rx) ? rx : null, acsLastInform: dev?.lastInform || null };
+                })(),
+                ...(() => {
+                    const u = usageLower.get(String(curr.username || '').toLowerCase());
+                    // Sudut pandang router: tx = unduhan pelanggan, rx = unggahan pelanggan
+                    return u
+                        ? { download_bytes: (u.accumulated_tx || 0) + (u.last_session_tx || 0), upload_bytes: (u.accumulated_rx || 0) + (u.last_session_rx || 0) }
+                        : { download_bytes: 0, upload_bytes: 0 };
                 })()
             };
             return acc;
