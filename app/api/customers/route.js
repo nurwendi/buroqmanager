@@ -112,6 +112,21 @@ export async function GET(request) {
             }
         }
 
+        // Sinyal ONT dari ACS (dicocokkan lewat username PPPoE, tanpa memperhatikan huruf besar/kecil & @domain)
+        const signalByUser = new Map();
+        if (usernames.length > 0) {
+            const devices = await db.acsDevice.findMany({
+                where: { pppoeUsername: { not: '-' } },
+                select: { pppoeUsername: true, rxPower: true, lastInform: true },
+            }).catch(() => []);
+            for (const d of devices) {
+                const key = String(d.pppoeUsername || '').split('@')[0].trim().toLowerCase();
+                if (!key) continue;
+                const prev = signalByUser.get(key);
+                if (!prev || new Date(d.lastInform) > new Date(prev.lastInform)) signalByUser.set(key, d);
+            }
+        }
+
         const customers = customersList.reduce((acc, curr) => {
             const { password: _pw, expoPushToken: _pt, ...safeCurr } = curr;
             const uInfo = unpaidByKey.get(`${curr.ownerId || ''}:${curr.username}`) || { unpaidCount: 0, unpaidAmount: 0 };
@@ -119,7 +134,12 @@ export async function GET(request) {
                 ...safeCurr,
                 isIsolir: curr.profile?.name?.toLowerCase().includes('isolir') || false,
                 unpaidCount: uInfo.unpaidCount,
-                unpaidAmount: uInfo.unpaidAmount
+                unpaidAmount: uInfo.unpaidAmount,
+                ...(() => {
+                    const dev = signalByUser.get(String(curr.username || '').split('@')[0].trim().toLowerCase());
+                    const rx = dev && dev.rxPower && dev.rxPower !== '-' ? parseFloat(String(dev.rxPower).replace(',', '.')) : null;
+                    return { rxPower: Number.isFinite(rx) ? rx : null, acsLastInform: dev?.lastInform || null };
+                })()
             };
             return acc;
         }, {});

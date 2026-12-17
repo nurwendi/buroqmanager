@@ -110,6 +110,7 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
                                                                 const selectedUser = user;
                                                                 let amount = formData.amount;
                                                                 let period = {};
+                                                                let outstanding = [];
 
                                                                 if (selectedUser && selectedUser.profile) {
                                                                     const userProfile = profiles.find(p => p.name === selectedUser.profile);
@@ -129,7 +130,8 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
                                                                     const sRes = await fetch(`/api/billing/summary?username=${encodeURIComponent(selectedUser.name)}`);
                                                                     if (sRes.ok) {
                                                                         const sData = await sRes.json();
-                                                                        const oldest = sData.outstandingInvoices?.[0];
+                                                                        outstanding = sData.outstandingInvoices || [];
+                                                                        const oldest = outstanding[0];
                                                                         if (oldest) {
                                                                             amount = oldest.amount;
                                                                             period = { month: oldest.month, year: oldest.year };
@@ -142,6 +144,8 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
                                                                     month: undefined,
                                                                     year: undefined,
                                                                     ...period,
+                                                                    outstanding,
+                                                                    periods: outstanding[0] ? [{ month: outstanding[0].month, year: outstanding[0].year }] : undefined,
                                                                     username: selectedUser.name,
                                                                     amount: amount,
                                                                     notes: ''
@@ -169,6 +173,36 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
 
                                 {/* Advance Payment Checkbox */}
 
+
+                                {Array.isArray(formData.outstanding) && formData.outstanding.length > 0 && (() => {
+                                    const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                                    const picked = formData.periods || [];
+                                    const isOn = (i) => picked.some((p) => p.month === i.month && p.year === i.year);
+                                    const total = formData.outstanding.filter(isOn).reduce((t, i) => t + (Number(i.amount) || 0), 0);
+                                    const toggle = (i) => {
+                                        const next = isOn(i) ? picked.filter((p) => !(p.month === i.month && p.year === i.year)) : [...picked, { month: i.month, year: i.year }];
+                                        const nextTotal = formData.outstanding.filter((x) => next.some((p) => p.month === x.month && p.year === x.year)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+                                        setFormData({ ...formData, periods: next.length ? next : undefined, amount: nextTotal || formData.amount });
+                                    };
+                                    return (
+                                        <fieldset>
+                                            <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tagihan belum lunas — pilih bulan yang dibayar</legend>
+                                            <div className="max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+                                                {formData.outstanding.map((i) => (
+                                                    <label key={`${i.year}-${i.month}`} className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800">
+                                                        <input type="checkbox" checked={isOn(i)} onChange={() => toggle(i)} className="h-4 w-4" />
+                                                        <span className="flex-1">
+                                                            <span className="block text-sm font-medium text-gray-900 dark:text-white">{MONTHS[i.month]} {i.year}</span>
+                                                            <span className="block text-xs text-gray-500 dark:text-gray-400">{i.invoiceNumber}{i.status === 'postponed' ? ' · ditunda' : ''}</span>
+                                                        </span>
+                                                        <span className="text-sm font-semibold text-gray-900 dark:text-white">Rp {Number(i.amount || 0).toLocaleString('id-ID')}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{picked.length} dari {formData.outstanding.length} bulan dipilih · Total Rp {total.toLocaleString('id-ID')}</p>
+                                        </fieldset>
+                                    );
+                                })()}
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('billing.amountIdr')}</label>

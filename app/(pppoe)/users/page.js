@@ -1592,6 +1592,11 @@ export default function UsersPage() {
                                                 <div>
                                                     <h4 className="font-bold text-gray-900 dark:text-white text-[15px] leading-tight">{user.name}</h4>
                                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{getCustomerName(user.name) || '-'}</p>
+                                                    {typeof user.unpaidCount === 'number' && (
+                                                        <span className={`inline-flex w-fit items-center mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${user.unpaidCount > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200'}`}>
+                                                            {user.unpaidCount > 0 ? `${user.unpaidCount} bln belum bayar · Rp ${Number(user.unpaidAmount || 0).toLocaleString('id-ID')}` : 'Lunas'}
+                                                        </span>
+                                                    )}
                                                     {user.comment && (
                                                         <p className="text-xs text-amber-650 dark:text-amber-400 font-medium italic mt-1 leading-normal">
                                                             <span className="inline-flex items-center gap-1"><MessageSquare size={10} className="text-amber-500 shrink-0" /> {user.comment}</span>
@@ -1873,6 +1878,11 @@ export default function UsersPage() {
                                                                 {user.name}
                                                             </span>
                                                             <span className="text-xs text-gray-500 dark:text-gray-400 break-words">{getCustomerName(user.name)}</span>
+                                                            {typeof user.unpaidCount === 'number' && (
+                                                                <span className={`inline-flex w-fit items-center mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${user.unpaidCount > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200'}`}>
+                                                                    {user.unpaidCount > 0 ? `${user.unpaidCount} bln belum bayar · Rp ${Number(user.unpaidAmount || 0).toLocaleString('id-ID')}` : 'Lunas'}
+                                                                </span>
+                                                            )}
                                                             {user.comment && (
                                                                 <span className="text-xs text-amber-650 dark:text-amber-400 font-medium italic mt-0.5 max-w-[280px] break-words" title={user.comment}>
                                                                     <span className="inline-flex items-center gap-1"><MessageSquare size={10} className="text-amber-500 shrink-0" /> {user.comment}</span>

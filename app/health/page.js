@@ -113,6 +113,17 @@ export default function HealthPage() {
                         <p>Laporan error (Sentry): {h.errorReporting.configured ? 'aktif' : 'belum diatur'}</p>
                     </Card>
 
+                    {h.usage && (
+                        <Card icon={Activity} title="Pencatatan pemakaian data" state={!h.usage.lastOkAt && !h.usage.lastErrorAt ? 'off' : (h.usage.lastErrorAt || 0) > (h.usage.lastOkAt || 0) ? 'bad' : 'ok'}>
+                            {!h.usage.lastOkAt && !h.usage.lastErrorAt ? <p>Belum pernah berjalan. Pencatatan berjalan tiap 5 menit di proses utama server.</p> : (
+                                <>
+                                    <p>Berhasil terakhir: {fmtTime(h.usage.lastOkAt)}{h.usage.lastDetail ? ` — ${h.usage.lastDetail}` : ''}</p>
+                                    {h.usage.lastError && <p className="text-red-600 dark:text-red-400">Masalah terakhir: {fmtTime(h.usage.lastErrorAt)} — {h.usage.lastError}</p>}
+                                </>
+                            )}
+                        </Card>
+                    )}
+
                     {h.server && (
                         <Card icon={Server} title="Server" state={h.server.memoryUsedPct > 92 ? 'bad' : 'ok'}>
                             <p>Berjalan: {Math.floor(h.server.uptimeSec / 3600)} jam {Math.floor((h.server.uptimeSec % 3600) / 60)} menit</p>

@@ -77,6 +77,12 @@ export async function GET(request) {
                 lastError: state.whatsapp?.lastError || null,
             },
             pushNotifications: { configured: firebase, lastErrorAt: state.push?.lastErrorAt || null, lastError: state.push?.lastError || null },
+            usage: {
+                lastOkAt: state.usage?.lastOkAt || null,
+                lastDetail: state.usage?.lastDetail || null,
+                lastErrorAt: state.usage?.lastErrorAt || null,
+                lastError: state.usage?.lastError || null,
+            },
             errorReporting: { configured: Boolean(process.env.SENTRY_DSN) },
             server: user.role === 'superadmin' || user.role === 'admin'
                 ? { uptimeSec: Math.round(process.uptime()), memoryUsedPct: Math.round((1 - os.freemem() / os.totalmem()) * 100), loadAvg: os.loadavg()[0] }

@@ -21,25 +21,25 @@ export async function GET(request) {
 
     // notes: daftar poin (ditampilkan di halaman Tentang); releaseNotes: teks gabungan untuk aplikasi versi lama
     const customerNotes = [
-        'Halaman Tentang baru: versi terbaca otomatis dan catatan pembaruan',
-        'Panduan singkat untuk pelanggan baru di beranda',
-        'Notifikasi tidak lagi muncul ulang setelah login ulang, dan dilepas saat logout',
-        'Mode gelap mengikuti pengaturan HP',
+        'Tema baru Hitam AMOLED + Emas Elegan dengan sudut kartu lebih tegas',
+        'Geser layar (swipe kiri/kanan) untuk berpindah antar tab dengan mulus',
+        'Ringkasan tagihan & status tunda bayar lebih lengkap',
+        'Halaman Tentang baru & mode gelap mengikuti pengaturan HP',
     ];
     const adminNotes = [
-        'Fitur Tunda Bayar & Batalkan Tunda tersedia di menu Tagihan, Tagihan Belum Bayar, Detail Pelanggan, dan Form Bayar',
-        'Perbaikan tampilan status Tagihan Lunas & Riwayat Transaksi sesuai status sebenarnya',
-        'Grup chat Buroq Group (pin atas) dan Grup Admin dengan ikon baru',
-        'Pendaftaran & manajemen Teknisi disatukan penuh tanpa sisa opsi Agen/Sales',
-        'Balas chat langsung dari notifikasi & widget tema transparan/terang/gelap/sistem',
+        'Tema baru Hitam AMOLED + Emas Elegan dengan sudut kartu lebih tegas',
+        'Geser layar (swipe kiri/kanan) untuk berpindah antar tab dengan mulus',
+        'Fitur Tunda Bayar & Batalkan Tunda serta perbaikan status Tagihan Lunas',
+        'Grup chat Buroq Group & Grup Admin ter-pin di atas dengan ikon baru',
+        'Manajemen Teknisi terpadu & reboot Buroq ACS dengan pesan status jelas',
     ];
 
     const apps = {
         customer: {
             appId: 'com.buroq.customer',
             appName: 'Buroq Portal',
-            version: '1.2.7',
-            versionCode: 22,
+            version: '1.2.8',
+            versionCode: 23,
             downloadUrl: 'https://bbs.buroqnet.id/portal-app.apk',
             fileName: 'portal-app.apk',
             notes: customerNotes,
@@ -49,8 +49,8 @@ export async function GET(request) {
         admin: {
             appId: 'com.buroq.manager',
             appName: 'Buroq Manager',
-            version: '1.2.8',
-            versionCode: 31,
+            version: '1.2.9',
+            versionCode: 32,
             downloadUrl: 'https://bbs.buroqnet.id/billing-app.apk',
             fileName: 'billing-app.apk',
             notes: adminNotes,

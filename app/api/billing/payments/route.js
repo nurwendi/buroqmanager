@@ -195,128 +195,169 @@ export async function POST(request) {
             }
         }
 
-        const targetMonth = body.month !== undefined ? parseInt(body.month) : null;
-        const targetYear = body.year !== undefined ? parseInt(body.year) : null;
+        // Satu atau beberapa periode sekaligus (cicil bulan apa saja, mis. September & Oktober dari tunggakan Sep–Des)
+        const payPeriod = async (targetMonth, targetYear) => {
 
-        let existingPayment = null;
-        const paymentWhere = { username: body.username };
-        if (ownerId) paymentWhere.ownerId = ownerId;
+            let existingPayment = null;
+            const paymentWhere = { username: body.username };
+            if (ownerId) paymentWhere.ownerId = ownerId;
 
-        if (targetMonth !== null && targetYear !== null) {
-            existingPayment = await db.payment.findFirst({
-                where: {
-                    ...paymentWhere,
-                    month: targetMonth,
-                    year: targetYear
-                }
-            });
-        }
-
-        if (!existingPayment && targetMonth === null) {
-            // Tanpa periode spesifik: lunasi tagihan PALING LAMA yang belum dibayar
-            existingPayment = await db.payment.findFirst({
-                where: {
-                    ...paymentWhere,
-                    status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] }
-                },
-                orderBy: [{ year: 'asc' }, { month: 'asc' }, { date: 'asc' }]
-            });
-        }
-
-        // Pembayaran yang sudah lunas TIDAK BISA dicatat/diubah ulang (semua role)
-        if (existingPayment && ['completed', 'paid'].includes(existingPayment.status)) {
-            return NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 });
-        }
-        if (existingPayment && ['merged', 'cancelled'].includes(existingPayment.status)) {
-            return NextResponse.json({ error: 'Tagihan ini sudah ditutup (gabungan/dibatalkan) dan tidak bisa dibayar.' }, { status: 400 });
-        }
-
-        // Nominal TIDAK bisa diinput manual: selalu dari tagihan resmi, atau harga paket pelanggan.
-        // Hanya admin/superadmin yang boleh mengisi nominal jika pelanggan tidak punya tagihan maupun harga paket.
-        let amount = 0;
-        if (existingPayment && existingPayment.amount > 0) {
-            amount = Number(existingPayment.amount);
-        } else if (customer?.profile?.price && customer.profile.price > 0) {
-            amount = Number(customer.profile.price);
-        } else if (isOwner(user)) {
-            amount = Number(body.amount);
-        } else {
-            return NextResponse.json({ error: 'Tagihan atau harga paket pelanggan tidak ditemukan. Hubungi Admin.' }, { status: 400 });
-        }
-
-        if (isNaN(amount) || amount <= 0 || amount > 100000000) {
-            return NextResponse.json({ error: 'Nominal pembayaran tidak valid' }, { status: 400 });
-        }
-
-        const commissionsData = await calculateCommissions(amount, body.username, customer?.ownerId || ownerId);
-
-        // Nomor invoice: pakai nomor tagihan yang dilunasi; jika belum ada tagihan, buat nomor baru
-        // untuk PERIODE yang dibayar (tidak bisa diisi manual).
-        const periodMonth = targetMonth !== null ? targetMonth : new Date().getMonth();
-        const periodYear = targetYear !== null ? targetYear : new Date().getFullYear();
-        const invoiceNumber = existingPayment?.invoiceNumber || await nextInvoiceNumber({
-            ownerId: customer?.ownerId || ownerId,
-            year: periodYear,
-            month: periodMonth,
-            customerId: customer?.customerId,
-        });
-
-        let paymentResult;
-
-        if (existingPayment) {
-            // Atomik: hanya berhasil jika tagihan masih belum lunas (cegah pencatatan ganda bersamaan)
-            const claimed = await db.payment.updateMany({
-                where: { id: existingPayment.id, status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] } },
-                data: { status: 'completed', date: new Date() }
-            });
-            if (claimed.count === 0) {
-                return NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 });
+            if (targetMonth !== null && targetYear !== null) {
+                existingPayment = await db.payment.findFirst({
+                    where: {
+                        ...paymentWhere,
+                        month: targetMonth,
+                        year: targetYear
+                    }
+                });
             }
-            paymentResult = await db.payment.update({
-                where: { id: existingPayment.id },
-                data: {
-                    date: new Date(),
-                    status: 'completed',
-                    amount: amount,
-                    method: body.method || existingPayment.method || 'cash',
-                    notes: body.notes || existingPayment.notes,
-                    commissions: {
-                        deleteMany: {},
-                        create: commissionsData
-                    }
-                },
-                include: { commissions: true }
+
+            if (!existingPayment && targetMonth === null) {
+                // Tanpa periode spesifik: lunasi tagihan PALING LAMA yang belum dibayar
+                existingPayment = await db.payment.findFirst({
+                    where: {
+                        ...paymentWhere,
+                        status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] }
+                    },
+                    orderBy: [{ year: 'asc' }, { month: 'asc' }, { date: 'asc' }]
+                });
+            }
+
+            // Pembayaran yang sudah lunas TIDAK BISA dicatat/diubah ulang (semua role)
+            if (existingPayment && ['completed', 'paid'].includes(existingPayment.status)) {
+                return { response: NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 }) };
+            }
+            if (existingPayment && ['merged', 'cancelled'].includes(existingPayment.status)) {
+                return { response: NextResponse.json({ error: 'Tagihan ini sudah ditutup (gabungan/dibatalkan) dan tidak bisa dibayar.' }, { status: 400 }) };
+            }
+
+            // Nominal TIDAK bisa diinput manual: selalu dari tagihan resmi, atau harga paket pelanggan.
+            // Hanya admin/superadmin yang boleh mengisi nominal jika pelanggan tidak punya tagihan maupun harga paket.
+            let amount = 0;
+            if (existingPayment && existingPayment.amount > 0) {
+                amount = Number(existingPayment.amount);
+            } else if (customer?.profile?.price && customer.profile.price > 0) {
+                amount = Number(customer.profile.price);
+            } else if (isOwner(user)) {
+                amount = Number(body.amount);
+            } else {
+                return { response: NextResponse.json({ error: 'Tagihan atau harga paket pelanggan tidak ditemukan. Hubungi Admin.' }, { status: 400 }) };
+            }
+
+            if (isNaN(amount) || amount <= 0 || amount > 100000000) {
+                return { response: NextResponse.json({ error: 'Nominal pembayaran tidak valid' }, { status: 400 }) };
+            }
+
+            const commissionsData = await calculateCommissions(amount, body.username, customer?.ownerId || ownerId);
+
+            // Nomor invoice: pakai nomor tagihan yang dilunasi; jika belum ada tagihan, buat nomor baru
+            // untuk PERIODE yang dibayar (tidak bisa diisi manual).
+            const periodMonth = targetMonth !== null ? targetMonth : new Date().getMonth();
+            const periodYear = targetYear !== null ? targetYear : new Date().getFullYear();
+            const invoiceNumber = existingPayment?.invoiceNumber || await nextInvoiceNumber({
+                ownerId: customer?.ownerId || ownerId,
+                year: periodYear,
+                month: periodMonth,
+                customerId: customer?.customerId,
             });
-        } else {
-            paymentResult = await db.payment.create({
-                data: {
-                    invoiceNumber,
-                    username: body.username,
-                    amount: amount,
-                    method: body.method || 'cash',
-                    status: 'completed',
-                    date: new Date(),
-                    month: periodMonth,
-                    year: periodYear,
-                    notes: body.notes || '',
-                    ownerId: customer?.ownerId || ownerId,
-                    commissions: {
-                        create: commissionsData
-                    }
-                },
-                include: { commissions: true }
-            });
+
+            let paymentResult;
+
+            if (existingPayment) {
+                // Atomik: hanya berhasil jika tagihan masih belum lunas (cegah pencatatan ganda bersamaan)
+                const claimed = await db.payment.updateMany({
+                    where: { id: existingPayment.id, status: { notIn: ['completed', 'paid', 'merged', 'cancelled'] } },
+                    data: { status: 'completed', date: new Date() }
+                });
+                if (claimed.count === 0) {
+                    return { response: NextResponse.json({ error: 'Tagihan periode ini sudah lunas dan tidak bisa diubah.' }, { status: 400 }) };
+                }
+                paymentResult = await db.payment.update({
+                    where: { id: existingPayment.id },
+                    data: {
+                        date: new Date(),
+                        status: 'completed',
+                        amount: amount,
+                        method: body.method || existingPayment.method || 'cash',
+                        notes: body.notes || existingPayment.notes,
+                        commissions: {
+                            deleteMany: {},
+                            create: commissionsData
+                        }
+                    },
+                    include: { commissions: true }
+                });
+            } else {
+                paymentResult = await db.payment.create({
+                    data: {
+                        invoiceNumber,
+                        username: body.username,
+                        amount: amount,
+                        method: body.method || 'cash',
+                        status: 'completed',
+                        date: new Date(),
+                        month: periodMonth,
+                        year: periodYear,
+                        notes: body.notes || '',
+                        ownerId: customer?.ownerId || ownerId,
+                        commissions: {
+                            create: commissionsData
+                        }
+                    },
+                    include: { commissions: true }
+                });
+            }
+            return { payment: paymentResult };
+        };
+
+        const rawPeriods = Array.isArray(body.periods) && body.periods.length > 0
+            ? body.periods
+            : [{ month: body.month, year: body.year }];
+        if (rawPeriods.length > 24) {
+            return NextResponse.json({ error: 'Maksimal 24 bulan sekali bayar.' }, { status: 400 });
         }
+        const periods = rawPeriods.map((pr) => ({
+            month: pr?.month !== undefined && pr?.month !== null ? parseInt(pr.month) : null,
+            year: pr?.year !== undefined && pr?.year !== null ? parseInt(pr.year) : null,
+        }));
+        if (periods.some((pr) => (pr.month !== null && (isNaN(pr.month) || pr.month < 0 || pr.month > 11)) || (pr.year !== null && isNaN(pr.year)))) {
+            return NextResponse.json({ error: 'Periode tagihan tidak valid.' }, { status: 400 });
+        }
+        // Urutkan dari periode paling lama
+        periods.sort((a, b) => ((a.year ?? 0) - (b.year ?? 0)) || ((a.month ?? 0) - (b.month ?? 0)));
+
+        const paidPayments = [];
+        let failure = null;
+        for (const pr of periods) {
+            const r = await payPeriod(pr.month, pr.year);
+            if (r.response) { failure = { period: pr, response: r.response }; break; }
+            paidPayments.push(r.payment);
+        }
+        if (paidPayments.length === 0) {
+            return failure.response;
+        }
+        const paymentResult = paidPayments[paidPayments.length - 1];
 
         // Buka isolir (bila semua lunas), struk WhatsApp, notifikasi & email — sama untuk semua jalur pembayaran
-        const restoreInfo = await afterPaymentCompleted({
-            username: body.username, ownerId: paymentResult.ownerId, payment: paymentResult,
-            customer: customer ? { id: customer.id, name: customer.name, email: customer.email } : null, source: 'manual',
-        });
+        // Struk & notifikasi per tagihan yang dilunasi; status isolir dari pemanggilan terakhir
+        let restoreInfo = { outstanding: [], restored: false };
+        for (const pay of paidPayments) {
+            restoreInfo = await afterPaymentCompleted({
+                username: body.username, ownerId: pay.ownerId, payment: pay,
+                customer: customer ? { id: customer.id, name: customer.name, email: customer.email } : null, source: 'manual',
+            });
+        }
 
+        let partialError = null;
+        if (failure) {
+            try { partialError = (await failure.response.json())?.error || 'Sebagian periode gagal dibayar.'; } catch { partialError = 'Sebagian periode gagal dibayar.'; }
+        }
         return NextResponse.json({
             success: true,
             payment: paymentResult,
+            payments: paidPayments,
+            totalPaid: paidPayments.reduce((t, p) => t + (Number(p.amount) || 0), 0),
+            partialError,
             outstandingInvoices: restoreInfo.outstanding,
             connectionRestored: restoreInfo.restored
         });

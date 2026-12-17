@@ -271,6 +271,28 @@ export async function GET(request) {
             return usageMapLowerCase[lowerName];
         };
 
+        // Tagihan belum lunas per akun (status tagihan di daftar pelanggan)
+        const unpaidByName = new Map();
+        try {
+            const names = paginatedUsers.map(u => u.name).filter(Boolean);
+            if (names.length > 0) {
+                const scopeOwner = user.role === 'superadmin' ? null : tenantOwnerId(user);
+                const grouped = await db.payment.groupBy({
+                    by: ['username'],
+                    where: {
+                        username: { in: names },
+                        status: { in: ['pending', 'unpaid', 'failed', 'challenge', 'postponed'] },
+                        ...(scopeOwner ? { ownerId: scopeOwner } : {}),
+                    },
+                    _count: { _all: true },
+                    _sum: { amount: true },
+                });
+                for (const g of grouped) unpaidByName.set(g.username, { unpaidCount: g._count._all, unpaidAmount: Number(g._sum.amount || 0) });
+            }
+        } catch (e) {
+            console.warn('[pppoe/users] unpaid summary failed:', e.message);
+        }
+
         const usersWithUsage = paginatedUsers.map(u => {
             const userData = allUsageData[u.name] || (u.name ? getLowerCaseUsage(u.name.toLowerCase()) : null);
             let usage = { rx: 0, tx: 0 };
@@ -281,7 +303,8 @@ export async function GET(request) {
                     tx: userData.accumulated_tx + userData.last_session_tx
                 };
             }
-            return { ...u, usage };
+            const unpaid = unpaidByName.get(u.name) || { unpaidCount: 0, unpaidAmount: 0 };
+            return { ...u, usage, ...unpaid };
         });
 
         return NextResponse.json({

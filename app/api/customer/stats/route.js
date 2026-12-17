@@ -292,6 +292,20 @@ export async function GET(request) {
         try {
             const { getCustomerBillingSummary } = await import('@/lib/billing-summary');
             billing.summary = await getCustomerBillingSummary(username, targetOwnerId || null);
+            // Status diambil dari SELURUH tagihan, bukan hanya 24 catatan terbaru
+            // (tunggakan lama bisa terlewat sehingga pelanggan terlihat "Lunas").
+            const out = billing.summary?.outstandingInvoices || [];
+            if (out.length > 0) {
+                billing.status = 'unpaid';
+                billing.amount = billing.summary.totalOutstanding;
+                billing.invoice = out.length === 1 ? out[0].invoiceNumber : `${out.length} tagihan belum lunas`;
+                billing.firstPendingInvoiceNumber = out[0].invoiceNumber;
+                billing.month = out[out.length - 1].month;
+                billing.year = out[out.length - 1].year;
+            } else {
+                billing.status = 'paid';
+                billing.amount = 0;
+            }
         } catch (sumErr) {
             console.warn('[Customer Stats] Billing summary error:', sumErr.message);
         }
