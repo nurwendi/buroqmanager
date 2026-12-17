@@ -31,12 +31,12 @@ export default function AppLauncher({ isOpen, onClose, navItems, currentPath }) 
                         className="fixed inset-0 z-[45] bg-white/60 dark:bg-gray-900/60 backdrop-blur-xl overflow-y-auto"
                     >
                         {/* App Grid */}
-                        <div className="container mx-auto px-6 py-20 pb-32">
+                        <div className="w-full px-6 py-20 pb-32">
                             <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-8 text-center">
                                 {t('sidebar.applications')}
                             </h2>
 
-                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6 max-w-5xl mx-auto">
+                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-6 w-full">
                                 {navItems.map((item) => {
                                     const Icon = item.icon;
                                     const isActive = currentPath === item.href;

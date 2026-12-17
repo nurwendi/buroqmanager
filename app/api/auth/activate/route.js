@@ -45,7 +45,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Alamat lengkap wajib diisi.' }, { status: 400 });
         }
         if (!staffCode || !staffCode.trim()) {
-            return NextResponse.json({ error: 'ID Petugas (Sales / Teknisi) wajib diisi dan tidak boleh kosong.' }, { status: 400 });
+            return NextResponse.json({ error: 'ID Teknisi wajib diisi dan tidak boleh kosong.' }, { status: 400 });
         }
         if (!newPassword || newPassword.length < 6) {
             return NextResponse.json({ error: 'Password baru minimal 6 karakter.' }, { status: 400 });
@@ -92,7 +92,7 @@ export async function POST(request) {
 
         if (!staffUser) {
             return NextResponse.json({
-                error: `ID Petugas (Sales / Teknisi) "${cleanStaffCode}" tidak ditemukan atau tidak valid. Pastikan ID petugas benar.`
+                error: `ID Teknisi "${cleanStaffCode}" tidak ditemukan atau tidak valid. Pastikan ID teknisi benar.`
             }, { status: 400 });
         }
 

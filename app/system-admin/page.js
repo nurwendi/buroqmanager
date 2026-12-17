@@ -320,8 +320,8 @@ export default function SystemAdminPage() {
             {/* Modal */}
             {
                 showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm modal-overlay">
-                        <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl p-6 rounded-lg w-full max-w-md shadow-2xl border border-white/20 dark:border-white/10">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                        <div className="popup-panel p-6 w-full max-w-md">
                             <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">
                                 {editMode ? t('common.edit') + ' ' + t('sidebar.owners') : t('common.add') + ' ' + t('sidebar.owners')}
                             </h2>
@@ -411,7 +411,7 @@ export default function SystemAdminPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowModal(false)}
-                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+                                        className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded"
                                     >
                                         {t('common.cancel')}
                                     </button>
@@ -429,14 +429,14 @@ export default function SystemAdminPage() {
 
             {/* Delete Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white dark:bg-gray-900 p-6 rounded-lg w-full max-w-sm shadow-xl">
-                        <h2 className="text-xl font-bold text-red-600 mb-2">{t('common.confirm')} {t('common.delete')}</h2>
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 w-full max-w-sm">
+                        <h2 className="text-xl font-bold text-red-600 dark:text-red-400 mb-2">{t('common.confirm')} {t('common.delete')}</h2>
                         <p className="text-gray-600 dark:text-gray-300 mb-6">
                             {t('billing.confirmDelete')} <strong>{userToDelete?.username}</strong>?
                         </p>
                         <div className="flex justify-end gap-2">
-                            <button onClick={() => setShowDeleteModal(false)} className="px-4 py-2 text-gray-600">{t('common.cancel')}</button>
+                            <button onClick={() => setShowDeleteModal(false)} className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded">{t('common.cancel')}</button>
                             <button onClick={confirmDelete} className="px-4 py-2 bg-red-600 text-white rounded">{t('common.delete')}</button>
                         </div>
                     </div>

@@ -448,7 +448,7 @@ export default function ChatPage() {
             </HeaderBanner>
 
             {/* Standard Glassmorphic Split Grid matching Buroq Billing Pages */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch min-h-[68vh] lg:h-[calc(100vh-17.5rem)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch min-h-[68vh] lg:h-[calc(100vh-14.5rem)]">
                 {/* Left Panel: Chat & Contacts Card */}
                 <div
                     className={`lg:col-span-4 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl rounded-2xl shadow-xl border border-gray-200/70 dark:border-white/10 flex flex-col overflow-hidden ${
@@ -578,18 +578,16 @@ export default function ChatPage() {
                                         <div
                                             className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm ${
                                                 room.isGroup
-                                                    ? 'bg-gradient-to-br from-amber-700 to-orange-600 text-white'
+                                                    ? 'bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-white/15'
                                                     : 'bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-200'
                                             }`}
                                         >
-                                            {room.avatar ? (
+                                            {room.isGroup || room.avatar ? (
                                                 <img loading="lazy" decoding="async"
-                                                    src={room.avatar}
+                                                    src={room.avatar || '/uploads/buroq-group-icon.png'}
                                                     alt={room.name}
                                                     className="w-full h-full object-cover"
                                                 />
-                                            ) : room.isGroup ? (
-                                                <Users className="w-5 h-5" />
                                             ) : (
                                                 <span className="font-bold text-sm">
                                                     {room.name.charAt(0).toUpperCase()}
@@ -727,18 +725,16 @@ export default function ChatPage() {
                                     <div
                                         className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 overflow-hidden shadow-sm ${
                                             selectedRoom.isGroup
-                                                ? 'bg-gradient-to-br from-amber-700 to-orange-600 text-white'
+                                                ? 'bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-white/15'
                                                 : 'bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 text-slate-700 dark:text-slate-200'
                                         }`}
                                     >
-                                        {selectedRoom.avatar ? (
+                                        {selectedRoom.isGroup || selectedRoom.avatar ? (
                                             <img loading="lazy" decoding="async"
-                                                src={selectedRoom.avatar}
+                                                src={selectedRoom.avatar || '/uploads/buroq-group-icon.png'}
                                                 alt={selectedRoom.name}
                                                 className="w-full h-full object-cover"
                                             />
-                                        ) : selectedRoom.isGroup ? (
-                                            <Users className="w-5 h-5" />
                                         ) : (
                                             <span className="font-bold text-sm">
                                                 {selectedRoom.name.charAt(0).toUpperCase()}

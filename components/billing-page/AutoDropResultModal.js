@@ -9,11 +9,11 @@ export default function AutoDropResultModal({ autoDropResult, setAutoDropResult,
         <>
         {/* Auto Drop Result Modal */}
         {autoDropResult && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+            <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100 border border-gray-100 dark:border-gray-700"
+                    className="popup-panel p-6 w-full max-w-md"
                 >
                     {autoDropResult.success ? (
                         <div className="space-y-4">

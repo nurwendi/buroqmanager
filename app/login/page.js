@@ -134,11 +134,11 @@ export default function LoginPage() {
         setError('');
 
         if (!activationForm.staffCode || !activationForm.staffCode.trim()) {
-            setError('ID Petugas (Sales / Teknisi) wajib diisi dan tidak boleh kosong.');
+            setError('ID Teknisi wajib diisi dan tidak boleh kosong.');
             return;
         }
         if (staffList.length > 0 && !matchedStaff) {
-            setError(`ID Petugas "${activationForm.staffCode.trim()}" tidak ditemukan! Pastikan 5 digit ID Petugas (Sales / Teknisi) sudah benar.`);
+            setError(`ID Teknisi "${activationForm.staffCode.trim()}" tidak ditemukan! Pastikan 5 digit ID Teknisi sudah benar.`);
             return;
         }
         if (activationForm.newPassword.trim().toLowerCase() === 'buroq') {
@@ -427,14 +427,14 @@ export default function LoginPage() {
 
                             <div className="md:col-span-2">
                                 <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                                    ID Petugas (Sales / Teknisi) <span className="text-red-400">*</span>
+                                    ID Teknisi <span className="text-red-400">*</span>
                                 </label>
                                 <div className="relative">
                                     <ShieldCheck size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                                     <input
                                         type="text"
                                         required
-                                        placeholder="Masukkan 5 digit ID Petugas (contoh: 01001)"
+                                        placeholder="Masukkan 5 digit ID Teknisi (contoh: 01001)"
                                         value={activationForm.staffCode}
                                         onChange={(e) => setActivationForm({ ...activationForm, staffCode: e.target.value })}
                                         className={`w-full bg-white/5 border rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-slate-500 text-sm font-mono focus:outline-none ${
@@ -449,17 +449,17 @@ export default function LoginPage() {
                                 {!activationForm.staffCode.trim() ? (
                                     <p className="text-xs text-amber-300/90 mt-1.5 flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                                        <span>Wajib diisi. Silakan masukkan ID Petugas (Sales / Teknisi) yang menangani pemasangan Anda.</span>
+                                        <span>Wajib diisi. Silakan masukkan ID Teknisi yang menangani pemasangan Anda.</span>
                                     </p>
                                 ) : matchedStaff ? (
                                     <p className="text-xs text-emerald-400 font-medium mt-1.5 flex items-center gap-1.5">
                                         <CheckCircle size={13} className="shrink-0" />
-                                        <span>Petugas Terverifikasi: <strong>{matchedStaff.fullName || matchedStaff.username}</strong> ({matchedStaff.agentNumber || matchedStaff.username})</span>
+                                        <span>Teknisi Terverifikasi: <strong>{matchedStaff.fullName || matchedStaff.username}</strong> ({matchedStaff.agentNumber || matchedStaff.username})</span>
                                     </p>
                                 ) : (
                                     <p className="text-xs text-red-400 font-medium mt-1.5 flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
-                                        <span>Peringatan: ID Petugas <strong>&quot;{activationForm.staffCode.trim()}&quot;</strong> tidak ditemukan! Periksa kembali ID Petugas Anda.</span>
+                                        <span>Peringatan: ID Teknisi <strong>&quot;{activationForm.staffCode.trim()}&quot;</strong> tidak ditemukan! Periksa kembali ID Teknisi Anda.</span>
                                     </p>
                                 )}
                             </div>

@@ -40,9 +40,8 @@ export default function ConfirmHost() {
     const Icon = current.danger ? AlertTriangle : HelpCircle;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4 print:hidden" role="dialog" aria-modal="true">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => close(false)} />
-            <div className="relative w-full max-w-md rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl p-5 sm:p-6">
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4 print:hidden popup-overlay" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) close(false); }}>
+            <div className="popup-panel relative w-full max-w-md p-5 sm:p-6">
                 <div className="flex gap-4">
                     <div className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center ${current.danger ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
                         <Icon size={22} />

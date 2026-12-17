@@ -109,23 +109,23 @@ export default function RadiusUsersPage() {
                 </button>
             </div>
 
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-border">
                         <tr>
-                            <th className="p-4 font-semibold text-gray-700">{t('common.username')}</th>
-                            <th className="p-4 font-semibold text-gray-700">{t('common.actions')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('common.username')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('common.actions')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
                             <tr><td colSpan="2" className="p-4 text-center">{t('common.loading')}</td></tr>
                         ) : filteredUsers.length === 0 ? (
-                            <tr><td colSpan="2" className="p-4 text-center text-gray-500">{t('common.noUsersFound')}</td></tr>
+                            <tr><td colSpan="2" className="p-4 text-center text-gray-500 dark:text-gray-400">{t('common.noUsersFound')}</td></tr>
                         ) : (
                             filteredUsers.map((u, i) => (
-                                <tr key={i} className="border-b hover:bg-gray-50">
+                                <tr key={i} className="border-b border-border hover:bg-gray-50 dark:hover:bg-white/5">
                                     <td className="p-4 font-medium">{u.username}</td>
                                     <td className="p-4">
                                         <button
@@ -141,39 +141,39 @@ export default function RadiusUsersPage() {
                     </tbody>
                 </table>
                 </div>
-                <div className="p-4 bg-gray-50 text-xs text-gray-500 text-center">
+                <div className="p-4 bg-gray-50 dark:bg-gray-800/50 text-xs text-gray-500 dark:text-gray-400 text-center">
                     {t('radius.showingFirst100')}
                 </div>
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">{t('radius.addNewUser')}</h2>
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 w-full max-w-md">
+                        <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{t('radius.addNewUser')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('common.username')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('common.username')}</label>
                                 <input
                                     required
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     value={form.username}
                                     onChange={e => setForm({ ...form, username: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('common.password')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('common.password')}</label>
                                 <input
                                     required
                                     type="text"
-                                    className="w-full border rounded px-3 py-2 font-mono"
+                                    className="w-full border rounded-lg px-3 py-2 font-mono"
                                     value={form.password}
                                     onChange={e => setForm({ ...form, password: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('radius.framedIpOpt')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('radius.framedIpOpt')}</label>
                                 <input
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     placeholder="10.5.50.2"
                                     value={form.ipAddress}
                                     onChange={e => setForm({ ...form, ipAddress: e.target.value })}
@@ -183,13 +183,13 @@ export default function RadiusUsersPage() {
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                                 >
                                     {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
                                 >
                                     {t('radius.addUser')}
                                 </button>

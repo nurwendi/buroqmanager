@@ -137,8 +137,8 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
             </button>
 
             {isOpen && (
-                <div className={`absolute right-0 w-80 md:w-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden z-[100] ${popoverPositionClass} duration-200`}>
-                    <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
+                <div className={`popup-dropdown absolute right-0 w-80 md:w-96 overflow-hidden z-[100] ${popoverPositionClass} duration-200`}>
+                    <div className="popup-header flex items-center justify-between p-4">
                         <h3 className="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
                             {t("notifications.popoverTitle")}
                             {unreadCount > 0 && <span className="text-xs px-2 py-0.5 bg-primary/20 text-accent rounded-full">{unreadCount} {t("notifications.popoverNew")}</span>}
@@ -203,7 +203,7 @@ export default function NotificationPopover({ isBadgeOnly = false, position = 'b
                     <Link
                         href="/notifications"
                         onClick={() => setIsOpen(false)}
-                        className="block p-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-accent dark:hover:text-accent border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50"
+                        className="popup-footer block p-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-accent dark:hover:text-accent"
                     >
                         {t("notifications.popoverViewAll")}
                     </Link>

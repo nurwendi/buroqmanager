@@ -206,7 +206,7 @@ export default function SystemUsersPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('systemUsers.title')}
-                description="Kelola pengguna sistem, staf lapangan, agen pemasaran, dan teknisi beserta komisi masing-masing."
+                description="Kelola pengguna sistem, manajer, editor, dan teknisi beserta komisi masing-masing."
                 icon={Users}
             >
                 <div className="flex items-center gap-2">
@@ -222,7 +222,7 @@ export default function SystemUsersPage() {
                     <button
                         onClick={() => {
                             setEditMode(false);
-                            const defaultRole = currentUserRole === 'superadmin' ? 'admin' : 'staff';
+                            const defaultRole = currentUserRole === 'superadmin' ? 'admin' : 'technician';
                             setFormData({ 
                                 username: '', 
                                 password: '', 
@@ -251,7 +251,7 @@ export default function SystemUsersPage() {
                 <button
                     onClick={() => {
                         setEditMode(false);
-                        const defaultRole = currentUserRole === 'superadmin' ? 'admin' : 'staff';
+                        const defaultRole = currentUserRole === 'superadmin' ? 'admin' : 'technician';
                         setFormData({ 
                             username: '', 
                             password: '', 
@@ -338,16 +338,6 @@ export default function SystemUsersPage() {
                                                 user.role === 'editor' ? t('systemUsers.editorCanEdit') :
                                                     isTechnicianRole(user) ? 'Teknisi' : user.role}
                                     </span>
-                                    {user.isAgent && (
-                                        <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
-                                            {t('systemUsers.agent')}
-                                        </span>
-                                    )}
-                                    {user.isTechnician && (
-                                        <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-400">
-                                            {t('systemUsers.tech')}
-                                        </span>
-                                    )}
                                 </div>
 
                                  <div className="grid grid-cols-2 gap-2 mb-3">
@@ -356,25 +346,19 @@ export default function SystemUsersPage() {
                                         <p className="text-[12px] font-bold text-gray-700 dark:text-gray-300">{user.ownerName || '-'}</p>
                                     </div>
                                     <div className="p-2 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100 dark:border-blue-800/30">
-                                        <p className="text-xs text-blue-600 dark:text-blue-400 uppercase font-bold mb-0.5">ID Pengguna</p>
+                                        <p className="text-xs text-blue-600 dark:text-blue-400 uppercase font-bold mb-0.5">ID Teknisi / User</p>
                                         <p className="text-[12px] font-mono font-bold text-blue-700 dark:text-blue-300">{user.agentNumber || '-'}</p>
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2 mb-3">
-                                    {user.isAgent && (
-                                        <div className="p-2 bg-green-50/50 dark:bg-green-900/10 rounded-lg border border-green-100/50 dark:border-green-800/20">
-                                            <p className="text-xs text-green-600 dark:text-green-400 uppercase font-bold mb-0.5">{t('systemUsers.agent')} Rate</p>
-                                            <p className="text-[13px] font-mono font-bold text-green-700 dark:text-green-300">{user.agentRate}%</p>
-                                        </div>
-                                    )}
-                                    {user.isTechnician && (
+                                {(user.isTechnician || user.isAgent) && (
+                                    <div className="mb-3">
                                         <div className="p-2 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-lg border border-indigo-100/50 dark:border-indigo-800/20">
-                                            <p className="text-xs text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">{t('systemUsers.tech')} Rate</p>
-                                            <p className="text-[13px] font-mono font-bold text-indigo-700 dark:text-indigo-300">{user.technicianRate}%</p>
+                                            <p className="text-xs text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">Komisi Teknisi</p>
+                                            <p className="text-[13px] font-mono font-bold text-indigo-700 dark:text-indigo-300">{user.technicianRate ?? user.agentRate ?? 0}%</p>
                                         </div>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
 
                                 <div className="flex justify-between items-center pt-2.5 border-t border-white/40 dark:border-gray-700/50">
                                     {user.phone ? (
@@ -453,44 +437,20 @@ export default function SystemUsersPage() {
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                                             <div className="flex gap-2">
-                                                {(user.isAgent && user.isTechnician) ? (
-                                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                                                        Petugas (Sales & Teknisi)
+                                                {(user.isTechnician || user.isAgent) ? (
+                                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300">
+                                                        Teknisi
                                                     </span>
                                                 ) : (
-                                                    <>
-                                                        {user.isAgent && (
-                                                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                                                {t('systemUsers.agent')}
-                                                            </span>
-                                                        )}
-                                                        {user.isTechnician && (
-                                                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">
-                                                                {t('systemUsers.tech')}
-                                                            </span>
-                                                        )}
-                                                    </>
-                                                )}
-                                                {!user.isAgent && !user.isTechnician && (
                                                     <span className="text-gray-400 dark:text-gray-500">-</span>
                                                 )}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 text-sm">
                                             <div className="flex flex-col gap-1">
-                                                {(user.isAgent && user.isTechnician && user.agentRate === user.technicianRate) ? (
-                                                    <span className="text-xs font-medium">Komisi: {user.agentRate}%</span>
+                                                {(user.isTechnician || user.isAgent) ? (
+                                                    <span className="text-xs font-medium">Komisi: {user.technicianRate ?? user.agentRate ?? 0}%</span>
                                                 ) : (
-                                                    <>
-                                                        {user.isAgent && (
-                                                            <span className="text-xs font-medium">{t('systemUsers.agent')}: {user.agentRate}%</span>
-                                                        )}
-                                                        {user.isTechnician && (
-                                                            <span className="text-xs font-medium">{t('systemUsers.tech')}: {user.technicianRate}%</span>
-                                                        )}
-                                                    </>
-                                                )}
-                                                {!user.isAgent && !user.isTechnician && (
                                                     <span className="text-gray-400 dark:text-gray-500">-</span>
                                                 )}
                                             </div>
@@ -529,8 +489,8 @@ export default function SystemUsersPage() {
 
             {/* Modal */}
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-                    <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl p-6 pb-24 rounded-lg w-full max-w-md shadow-2xl border border-white/20 dark:border-white/10 max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 pb-24 w-full max-w-md max-h-[90vh] overflow-y-auto">
                         <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-white">
                             {editMode ? t('systemUsers.editUserTitle') : t('systemUsers.addNewUserTitle')}
                         </h2>
@@ -590,7 +550,7 @@ export default function SystemUsersPage() {
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">ID Staf / Manajer / Editor</label>
+                                        <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">ID Teknisi / Staf</label>
                                         <input
                                             type="text"
                                             value={formData.agentNumber ?? ''}
@@ -654,7 +614,7 @@ export default function SystemUsersPage() {
                                 </div>
 
                                 <div className="mb-6 space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
-                                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">Penugasan & Komisi Petugas</h3>
+                                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">Penugasan & Komisi Teknisi</h3>
 
                                     {/* Unified Petugas (Sales / Teknisi) Checkbox */}
                                     <div className="flex items-start gap-3">
@@ -730,8 +690,8 @@ export default function SystemUsersPage() {
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm modal-overlay">
-                    <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl p-6 rounded-lg w-full max-w-sm shadow-2xl border border-white/20 dark:border-white/10">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 w-full max-w-sm">
                         <div className="flex items-center gap-3 mb-4 text-red-600 dark:text-red-400">
                             <ShieldAlert size={24} />
                             <h2 className="text-xl font-bold">{t('systemUsers.deleteUser')}</h2>

@@ -39,7 +39,7 @@ async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
         const senderName = sender.fullName || sender.username || 'Tim';
         const isGroupRoom = Boolean(room?.isGroup);
         const title = isGroupRoom
-            ? `${room.name || 'Grup Teknisi & Admin'}`
+            ? `${room.name || 'Buroq Group'}`
             : `Pesan dari ${senderName}`;
         const bodyText = content
             ? (isGroupRoom ? `${senderName}: ${content}` : content)

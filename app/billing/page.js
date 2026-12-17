@@ -236,6 +236,7 @@ export default function BillingPage() {
     };
 
     const [lastRecordedPayment, setLastRecordedPayment] = useState(null); // For success modal state
+    const [statusFilter, setStatusFilter] = useState('all');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -263,22 +264,27 @@ export default function BillingPage() {
 
 
 
-    const filteredPayments = payments.filter(p => {
+    const monthMatchedPayments = payments.filter(p => {
         const customerName = p.customerName || customersData[p.username]?.name || '';
         const searchLower = searchTerm.toLowerCase();
         const pMonth = p.month !== undefined ? p.month : new Date(p.date).getMonth();
         const pYear = p.year !== undefined ? p.year : new Date(p.date).getFullYear();
 
-        // Filter by selected month/year
         const matchesMonth = pMonth === selectedMonth && pYear === selectedYear;
-
-        // Filter by search term
         const matchesSearch = (p.username || '').toLowerCase().includes(searchLower) ||
             (customerName || '').toLowerCase().includes(searchLower) ||
             (p.invoiceNumber || '').toLowerCase().includes(searchLower) ||
             (p.notes || '').toLowerCase().includes(searchLower);
 
         return matchesMonth && matchesSearch;
+    });
+
+    const filteredPayments = monthMatchedPayments.filter(p => {
+        if (statusFilter === 'all') return true;
+        if (statusFilter === 'completed') return p.status === 'completed' || p.status === 'paid';
+        if (statusFilter === 'postponed') return p.status === 'postponed';
+        if (statusFilter === 'pending') return !['completed', 'paid', 'postponed', 'merged', 'cancelled'].includes(p.status);
+        return true;
     });
 
     const getAvailableMonths = () => {
@@ -436,13 +442,21 @@ export default function BillingPage() {
 
     const [selectedIds, setSelectedIds] = useState(new Set());
 
+    const getVisiblePagePayments = () => {
+        const sorted = getSortedPayments();
+        if (rowsPerPage === 'All') return sorted;
+        return sorted.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+    };
+
     const handleSelectAll = (e) => {
+        const pageItems = getVisiblePagePayments();
+        const next = new Set(selectedIds);
         if (e.target.checked) {
-            const allIds = getSortedPayments().map(p => p.id);
-            setSelectedIds(new Set(allIds));
+            pageItems.forEach(p => next.add(p.id));
         } else {
-            setSelectedIds(new Set());
+            pageItems.forEach(p => next.delete(p.id));
         }
+        setSelectedIds(next);
     };
 
     const handleSelectOne = (id) => {
@@ -478,7 +492,7 @@ export default function BillingPage() {
     };
 
     const handleBulkMarkPaid = async () => {
-        if (!await confirmDialog(t('billing.confirmMarkPaid', { count: selectedIds.size }))) return;
+        if (!await confirmDialog(`Yakin tandai ${selectedIds.size} tagihan terpilih sebagai LUNAS? Pastikan pelanggan tersebut benar-benar sudah membayar.`)) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -498,6 +512,33 @@ export default function BillingPage() {
             }
         } catch (error) {
             console.error('Bulk update failed', error);
+        }
+    };
+
+    const handleBulkRevertPaid = async () => {
+        if (!await confirmDialog(`Batalkan status LUNAS pada ${selectedIds.size} tagihan terpilih dan kembalikan ke Belum Bayar (pending)? Komisi terkait juga akan dihapus.`)) return;
+
+        try {
+            const res = await fetch('/api/billing/payments', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ids: Array.from(selectedIds),
+                    status: 'pending',
+                    revertPaid: true
+                })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                notify(`Berhasil mengembalikan ${data.updatedCount || 0} tagihan ke Belum Bayar.`);
+                fetchData();
+                setSelectedIds(new Set());
+            } else {
+                notify(t('billing.saveError'));
+            }
+        } catch (error) {
+            console.error('Bulk revert failed', error);
         }
     };
 
@@ -626,7 +667,7 @@ Terima Kasih
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('billing.title')}
-                description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, dan komisi agen secara langsung."
+                description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, tunda bayar, dan komisi teknisi secara langsung."
                 icon={CreditCard}
             >
                 <Select
@@ -831,22 +872,28 @@ Terima Kasih
 
                 {/* Bulk Action Toolbar */}
                 {selectedIds.size > 0 && (userRole === 'admin' || userRole === 'superadmin') && (
-                    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg border border-indigo-200 dark:border-indigo-900 flex justify-between items-center mb-4 animate-in fade-in slide-in-from-top-2">
+                    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg border border-indigo-200 dark:border-indigo-900 flex flex-wrap justify-between items-center gap-3 mb-4 animate-in fade-in slide-in-from-top-2">
                         <span className="font-semibold text-gray-700 dark:text-gray-200">
                             {selectedIds.size} {t('billing.itemsSelected')}
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <button
                                 onClick={handleBulkMarkPaid}
-                                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+                                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition flex items-center gap-2 text-sm font-semibold"
                             >
-                                <DollarSign size={18} /> {t('billing.markPaid')}
+                                <DollarSign size={16} /> {t('billing.markPaid')}
+                            </button>
+                            <button
+                                onClick={handleBulkRevertPaid}
+                                className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition flex items-center gap-2 text-sm font-semibold"
+                            >
+                                Batalkan Lunas
                             </button>
                             <button
                                 onClick={handleBulkDelete}
-                                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition flex items-center gap-2"
+                                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition flex items-center gap-2 text-sm font-semibold"
                             >
-                                <Trash2 size={18} /> {t('common.delete')}
+                                <Trash2 size={16} /> {t('common.delete')}
                             </button>
                         </div>
                     </div>
@@ -854,19 +901,39 @@ Terima Kasih
 
                 {/* Payment List */}
                 <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-lg shadow-xl overflow-hidden border border-white/20 dark:border-white/5">
-                    <div className="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{t('billing.paymentHistory')}</h2>
+                    <div className="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div className="flex flex-col gap-2">
+                            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{t('billing.paymentHistory')}</h2>
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    { key: 'all', label: `Semua (${monthMatchedPayments.length})` },
+                                    { key: 'pending', label: `Belum Bayar (${monthMatchedPayments.filter(p => !['completed', 'paid', 'postponed', 'merged', 'cancelled'].includes(p.status)).length})` },
+                                    { key: 'postponed', label: `Tunda Bayar (${monthMatchedPayments.filter(p => p.status === 'postponed').length})` },
+                                    { key: 'completed', label: `Lunas (${monthMatchedPayments.filter(p => p.status === 'completed' || p.status === 'paid').length})` },
+                                ].map(tab => (
+                                    <button
+                                        key={tab.key}
+                                        onClick={() => { setStatusFilter(tab.key); setCurrentPage(1); setSelectedIds(new Set()); }}
+                                        className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${statusFilter === tab.key
+                                            ? 'bg-accent text-white shadow'
+                                            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                                            }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
 
-                        <div className="relative">
+                        <div className="relative w-full md:w-auto">
                             <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                             <input
                                 type="text"
                                 placeholder={t('billing.searchPlaceholder')}
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                                className="w-full md:w-64 pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
-
                         </div>
                     </div>
 
@@ -879,7 +946,8 @@ Terima Kasih
                                             <input
                                                 type="checkbox"
                                                 onChange={handleSelectAll}
-                                                checked={getSortedPayments().length > 0 && selectedIds.size === getSortedPayments().length}
+                                                checked={getVisiblePagePayments().length > 0 && getVisiblePagePayments().every(p => selectedIds.has(p.id))}
+                                                title="Pilih halaman ini"
                                                 className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                             />
                                         </th>
@@ -916,7 +984,6 @@ Terima Kasih
                                             <ArrowUpDown size={14} />
                                         </div>
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('billing.agent')}</th>
                                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('billing.technician')}</th>
                                     <th
                                         onClick={() => sortData('date')}
@@ -933,18 +1000,14 @@ Terima Kasih
                             <tbody className="bg-transparent divide-y divide-gray-200/50 dark:divide-white/10">
 
                                 {loading ? (
-                                    <tr><td colSpan="8" className="px-6 py-4 text-center text-gray-500">{t('common.loading')}</td></tr>
+                                    <tr><td colSpan="9" className="px-6 py-4 text-center text-gray-500">{t('common.loading')}</td></tr>
                                 ) : getSortedPayments().length === 0 ? (
-                                    <tr><td colSpan="8" className="px-6 py-4 text-center text-gray-500">{t('billing.noPayments')}</td></tr>
+                                    <tr><td colSpan="9" className="px-6 py-4 text-center text-gray-500">{t('billing.noPayments')}</td></tr>
                                 ) : (
-                                    getSortedPayments()
-                                        .slice(
-                                            (currentPage - 1) * (rowsPerPage === 'All' ? getSortedPayments().length : rowsPerPage),
-                                            rowsPerPage === 'All' ? getSortedPayments().length : currentPage * rowsPerPage
-                                        )
+                                    getVisiblePagePayments()
                                         .map((payment) => (
                                             <tr key={payment.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${selectedIds.has(payment.id) ? 'bg-indigo-50 dark:bg-indigo-900/30' : ''}`}>
-                                                {userRole === 'admin' && (
+                                                {(userRole === 'admin' || userRole === 'superadmin') && (
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <input
                                                             type="checkbox"
@@ -996,25 +1059,25 @@ Terima Kasih
 
 
                                                 <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${payment.status === 'completed' ? 'bg-green-100 text-green-800' :
+                                                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${payment.status === 'completed' || payment.status === 'paid' ? 'bg-green-100 text-green-800' :
                                                         payment.status === 'postponed' ? 'bg-orange-100 text-orange-800' :
                                                             payment.status === 'merged' ? 'bg-gray-100 text-gray-500' :
                                                                 'bg-yellow-100 text-yellow-800'
                                                         }`}>
-                                                        {payment.status}
+                                                        {payment.status === 'completed' || payment.status === 'paid' ? t('billing.paid') :
+                                                            payment.status === 'postponed' ? t('billing.postponed') :
+                                                                payment.status === 'merged' ? t('billing.merged') :
+                                                                    t('billing.unpaid')}
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-300">
-                                                    {getAgentName(payment.username, payment)}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-300">
-                                                    {getTechnicianName(payment.username, payment)}
+                                                    {getTechnicianName(payment.username, payment) !== '-' ? getTechnicianName(payment.username, payment) : getAgentName(payment.username, payment)}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-300">
                                                     {formatDate(payment.date)}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-right">
-                                                    {userRole === 'admin' && (
+                                                    {(userRole === 'admin' || userRole === 'superadmin') && payment.status !== 'completed' && payment.status !== 'paid' && (
                                                         <button
                                                             onClick={() => handleDeletePayment(payment.id)}
                                                             className="text-red-600 hover:text-red-900"
@@ -1091,7 +1154,7 @@ Terima Kasih
             {/* Month Selection Modal for Invoice Generation */}
             <InvoiceMonthModal handleGenerateForMonth={handleGenerateForMonth} setShowMonthModal={setShowMonthModal} showMonthModal={showMonthModal} t={t} />
             {/* Invoice Modal */}
-            <InvoiceModal customersData={customersData} fetchData={fetchData} formData={formData} formatCurrency={formatCurrency} formatDate={formatDate} getWhatsAppFormattedUrl={getWhatsAppFormattedUrl} invoiceSettings={invoiceSettings} loading={loading} printFormat={printFormat} selectedInvoice={selectedInvoice} setFormData={setFormData} setPrintFormat={setPrintFormat} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} showInvoiceModal={showInvoiceModal} t={t} />
+            <InvoiceModal customersData={customersData} fetchData={fetchData} formData={formData} formatCurrency={formatCurrency} formatDate={formatDate} getWhatsAppFormattedUrl={getWhatsAppFormattedUrl} invoiceSettings={invoiceSettings} loading={loading} printFormat={printFormat} selectedInvoice={selectedInvoice} setFormData={setFormData} setPrintFormat={setPrintFormat} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} showInvoiceModal={showInvoiceModal} t={t} userRole={userRole} />
             {/* Auto Drop Confirmation Modal */}
             <AutoDropConfirmModal executeAutoDrop={executeAutoDrop} setShowAutoDropConfirm={setShowAutoDropConfirm} showAutoDropConfirm={showAutoDropConfirm} t={t} />
             {/* Auto Drop Result Modal */}

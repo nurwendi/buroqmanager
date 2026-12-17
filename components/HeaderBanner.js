@@ -57,7 +57,7 @@ export default function HeaderBanner({ title, description, icon: Icon, children,
                         <div className="min-w-0">
                             <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
                             {description && (
-                                <p className="mt-0.5 line-clamp-2 max-w-2xl text-sm text-white/80">{description}</p>
+                                <p className="mt-0.5 line-clamp-2 text-sm text-white/80">{description}</p>
                             )}
                         </div>
                     </div>

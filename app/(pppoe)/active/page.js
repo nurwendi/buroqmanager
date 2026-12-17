@@ -197,10 +197,11 @@ export default function ActiveConnectionsPage() {
                 body: JSON.stringify({ deviceId })
             });
 
+            const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                notify(t('pppoe.rebootQueued'));
+                notify(data.message || t('pppoe.rebootQueued'), data.contacted === false ? 'warning' : 'success');
             } else {
-                notify(t('pppoe.rebootFailed'));
+                notify(data.error || t('pppoe.rebootFailed'), 'error');
             }
         } catch (e) {
             notify(t('pppoe.rebootFailed'));
@@ -593,28 +594,28 @@ export default function ActiveConnectionsPage() {
 
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-                        <h2 className="text-xl font-bold mb-4 text-gray-900">{t('pppoe.editWifiSettings')}</h2>
-                        <p className="text-sm text-gray-500 mb-4">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-md p-6">
+                        <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{t('pppoe.editWifiSettings')}</h2>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                             {t('pppoe.deviceSerial', { serial: editingDevice.serial })} <br />
                             {t('pppoe.wifiNote')}
                         </p>
 
                         <form onSubmit={handleSaveWifi} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1 text-gray-700">{t('pppoe.ssidName')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('pppoe.ssidName')}</label>
                                 <input
-                                    className="w-full border rounded-lg px-3 py-2 text-gray-900"
+                                    className="w-full border rounded-lg px-3 py-2 text-gray-900 dark:text-white"
                                     value={wifiForm.ssid}
                                     onChange={e => setWifiForm({ ...wifiForm, ssid: e.target.value })}
                                     required
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1 text-gray-700">{t('pppoe.newPassword')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('pppoe.newPassword')}</label>
                                 <input
-                                    className="w-full border rounded-lg px-3 py-2 text-gray-900"
+                                    className="w-full border rounded-lg px-3 py-2 text-gray-900 dark:text-white"
                                     type="text"
                                     placeholder={t('pppoe.leaveEmpty')}
                                     value={wifiForm.password}
@@ -628,7 +629,7 @@ export default function ActiveConnectionsPage() {
                                 <button
                                     type="button"
                                     onClick={() => setEditingDevice(null)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                                 >
                                     {t('common.cancel')}
                                 </button>
@@ -647,10 +648,10 @@ export default function ActiveConnectionsPage() {
             {/* Mobile Details Modal */}
             {
                 detailsModal && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-                        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                        <div className="popup-panel w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]">
                             {/* Header */}
-                            <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+                            <div className="popup-header p-4 flex justify-between items-center">
                                 <div>
                                     <h3 className="font-bold text-lg text-gray-900 dark:text-white">{detailsModal.name}</h3>
                                     <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">{detailsModal.address}</p>
@@ -723,7 +724,7 @@ export default function ActiveConnectionsPage() {
                             </div>
 
                             {/* Actions Footer */}
-                            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3">
+                            <div className="popup-footer p-4 grid grid-cols-2 gap-3">
                                 <button
                                     onClick={() => handleDisconnect(detailsModal['.id'], detailsModal.name)}
                                     className="flex items-center justify-center gap-2 px-4 py-3 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors"

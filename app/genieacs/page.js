@@ -47,8 +47,12 @@ export default function GenieAcsPage() {
         allowedIps: '',
         connectionReqUser: '',
         connectionReqPass: '',
-        customParameters: ''
+        customParameters: '',
+        autoProvision: true,
+        periodicInformInterval: 300,
+        strictCwmpAuth: false
     });
+    const [provisionStats, setProvisionStats] = useState(null);
 
     useEffect(() => {
         checkPermission();
@@ -87,6 +91,7 @@ export default function GenieAcsPage() {
                 const data = await res.json();
                 if (data.config) setAcsConfig(data.config);
                 if (data.serverStatus) setServerStatus(data.serverStatus);
+                if (data.provisionStats) setProvisionStats(data.provisionStats);
             }
         } catch (e) {
             console.error('Failed to load ACS settings', e);
@@ -166,10 +171,11 @@ export default function GenieAcsPage() {
                 body: JSON.stringify({ deviceId })
             });
 
+            const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                notify(t('genieacs.rebootSuccess'));
+                notify(data.message || t('genieacs.rebootSuccess'), data.contacted === false ? 'warning' : 'success');
             } else {
-                notify(t('genieacs.rebootError'));
+                notify(data.error || t('genieacs.rebootError'), 'error');
             }
         } catch (e) {
             notify('Error: ' + e.message);
@@ -521,8 +527,8 @@ export default function GenieAcsPage() {
 
             {/* Edit Wi-Fi Modal */}
             {editingDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-md p-6">
                         <h2 className="text-xl font-bold mb-4 dark:text-white">{t('genieacs.editWifiTitle')}</h2>
                         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                             {t('genieacs.deviceInfo')}: {editingDevice.serial} <br />
@@ -574,8 +580,8 @@ export default function GenieAcsPage() {
 
             {/* Modal Pengaturan Server ACS Khusus Superadmin (Tanpa Perlu Edit .env) */}
             {showSettingsModal && userRole === 'superadmin' && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-200 dark:border-gray-700 my-8 overflow-hidden">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 overflow-y-auto popup-overlay">
+                    <div className="popup-panel w-full max-w-2xl my-8 overflow-hidden">
                         {/* Header Modal */}
                         <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white">
                             <div className="flex items-center gap-3">
@@ -761,6 +767,86 @@ export default function GenieAcsPage() {
                                         Kosongkan jika mengizinkan semua IP. Jika diisi prefix IP MikroTik Anda, koneksi dari IP asing luar negeri akan langsung diputus.
                                     </p>
                                 </div>
+                            </div>
+
+                            <hr className="border-gray-200 dark:border-gray-700" />
+
+                            {/* Provisioning otomatis */}
+                            <div className="space-y-3">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                    Provisioning Otomatis ONT
+                                </h3>
+                                <label className="flex items-start gap-3 text-sm dark:text-gray-200">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1"
+                                        checked={acsConfig.autoProvision !== false}
+                                        onChange={e => setAcsConfig({ ...acsConfig, autoProvision: e.target.checked })}
+                                    />
+                                    <span>
+                                        <b>Isi otomatis pengaturan ONT</b>
+                                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                            Teknisi cukup mengisi ACS URL di ONT (username/password boleh kosong atau sementara).
+                                            Saat ONT pertama kali melapor, ACS mengirim CWMP Username/Password di atas, Connection Request di bawah, dan jadwal lapor.
+                                            Jika pengaturan diubah, ONT akan menerima versi baru saat melapor berikutnya.
+                                        </span>
+                                    </span>
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">Connection Request Username</label>
+                                        <input
+                                            type="text"
+                                            placeholder="mis. buroqcr"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.connectionReqUser || ''}
+                                            onChange={e => setAcsConfig({ ...acsConfig, connectionReqUser: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">Connection Request Password</label>
+                                        <input
+                                            type="text"
+                                            placeholder="Password rumit"
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.connectionReqPass || ''}
+                                            onChange={e => setAcsConfig({ ...acsConfig, connectionReqPass: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1 dark:text-gray-200">Jadwal lapor ONT (detik)</label>
+                                        <input
+                                            type="number"
+                                            min={60}
+                                            max={86400}
+                                            className="w-full border dark:border-gray-700 dark:bg-gray-900 dark:text-white rounded-lg px-3 py-2 text-sm"
+                                            value={acsConfig.periodicInformInterval ?? 300}
+                                            onChange={e => setAcsConfig({ ...acsConfig, periodicInformInterval: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                                {provisionStats && (
+                                    <p className="text-xs text-gray-600 dark:text-gray-300">
+                                        ONT terprovisioning: <b>{provisionStats.completed - provisionStats.partial}</b> lengkap
+                                        {provisionStats.partial > 0 && <> • <b className="text-amber-700 dark:text-amber-300">{provisionStats.partial}</b> sebagian (firmware menolak sebagian pengaturan)</>}
+                                        {provisionStats.failed > 0 && <> • <b className="text-red-600">{provisionStats.failed}</b> gagal</>}
+                                        {provisionStats.pending > 0 && <> • {provisionStats.pending} menunggu ONT melapor</>}
+                                    </p>
+                                )}
+                                <label className="flex items-start gap-3 text-sm dark:text-gray-200">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1"
+                                        checked={!!acsConfig.strictCwmpAuth}
+                                        onChange={e => setAcsConfig({ ...acsConfig, strictCwmpAuth: e.target.checked })}
+                                    />
+                                    <span>
+                                        <b>Tolak ONT dengan password ACS salah</b>
+                                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                            Aktifkan hanya setelah semua ONT terprovisioning. Jika aktif, ONT baru tidak bisa lagi masuk hanya dengan ACS URL.
+                                        </span>
+                                    </span>
+                                </label>
                             </div>
 
                             <hr className="border-gray-200 dark:border-gray-700" />

@@ -9,9 +9,9 @@ export default function RoomInfoModal({ currentUser, handleStartDM, isEn, select
         <>
         {/* Room / Group Info Modal */}
         {showInfoModal && selectedRoom && (
-            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden shadow-2xl">
-                    <div className="px-5 py-4 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 popup-overlay">
+                <div className="popup-panel w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden">
+                    <div className="popup-header px-5 py-4 flex items-center justify-between">
                         <h3 className="font-bold text-gray-900 dark:text-white">
                             {selectedRoom.isGroup
                                 ? isEn
@@ -29,15 +29,19 @@ export default function RoomInfoModal({ currentUser, handleStartDM, isEn, select
                         </button>
                     </div>
                     <div className="p-5 text-center border-b border-gray-200/70 dark:border-white/10">
-                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto mb-2.5 text-xl font-bold overflow-hidden shadow-md">
-                            {selectedRoom.avatar ? (
+                        <div
+                            className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-2.5 text-xl font-bold overflow-hidden shadow-md ${
+                                selectedRoom.isGroup
+                                    ? 'bg-white dark:bg-slate-800 border border-gray-200/80 dark:border-white/15'
+                                    : 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white'
+                            }`}
+                        >
+                            {selectedRoom.isGroup || selectedRoom.avatar ? (
                                 <img loading="lazy" decoding="async"
-                                    src={selectedRoom.avatar}
+                                    src={selectedRoom.avatar || '/uploads/buroq-group-icon.png'}
                                     alt={selectedRoom.name}
                                     className="w-full h-full object-cover"
                                 />
-                            ) : selectedRoom.isGroup ? (
-                                <Users className="w-8 h-8" />
                             ) : (
                                 selectedRoom.name.charAt(0).toUpperCase()
                             )}

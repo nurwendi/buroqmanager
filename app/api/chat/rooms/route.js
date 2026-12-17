@@ -5,70 +5,173 @@ import db from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 const STAFF_ROLES = ['admin', 'superadmin', 'staff', 'technician', 'manager', 'editor', 'agent', 'partner'];
+const GLOBAL_GROUP_NAME = 'Buroq Group';
+const GROUP_ICON_URL = '/uploads/buroq-group-icon.png';
 
-// Cache group-membership sync for 60s per tenant so polling never writes on every GET
-const groupSyncCache = new Map();
+// Cache group-membership sync for 60s so polling never writes on every GET
+let globalSyncCache = { ts: 0, teamUsers: [] };
+const tenantGroupSyncCache = new Map();
 const GROUP_SYNC_TTL_MS = 60 * 1000;
 
-function getTenantOwnerId(user) {
-    // Gunakan null agar semua staff/teknisi/admin di bawah superadmin bisa saling berkomunikasi lintas divisi
+function formatAdminGroupName(adminUser) {
+    const raw = String(adminUser?.fullName || adminUser?.username || 'Admin').trim();
+    if (!raw) return 'Admin Group';
+    const capitalized = raw.charAt(0).toUpperCase() + raw.slice(1);
+    return capitalized.endsWith(' Group') ? capitalized : `${capitalized} Group`;
+}
+
+function resolveUserAdminOwnerId(user, teamUsersById) {
+    if (user.role === 'admin') return user.id;
+    if (user.role !== 'superadmin' && user.ownerId) {
+        const owner = teamUsersById.get(user.ownerId);
+        if (owner && owner.role === 'admin') {
+            return owner.id;
+        }
+    }
     return null;
 }
 
-async function ensurePinnedGroupChat(tenantOwnerId) {
-    const cacheKey = tenantOwnerId || '__global__';
+async function ensurePinnedGroups(user) {
     const now = Date.now();
-    const cached = groupSyncCache.get(cacheKey);
-    if (cached && now - cached.ts < GROUP_SYNC_TTL_MS) {
-        return cached.teamUsers;
-    }
+    let teamUsers = globalSyncCache.teamUsers;
 
-    const teamWhere = { role: { not: 'customer' } };
+    // 1. Sync Global "Buroq Group" (all non-customer users) + rename existing admin groups once per 60s
+    if (!teamUsers.length || now - globalSyncCache.ts >= GROUP_SYNC_TTL_MS) {
+        teamUsers = await db.user.findMany({
+            where: { role: { not: 'customer' } },
+            select: {
+                id: true,
+                username: true,
+                fullName: true,
+                role: true,
+                isTechnician: true,
+                avatar: true,
+                ownerId: true,
+            },
+            orderBy: [{ role: 'asc' }, { fullName: 'asc' }, { username: 'asc' }],
+        });
 
-    const teamUsers = await db.user.findMany({
-        where: teamWhere,
-        select: {
-            id: true,
-            username: true,
-            fullName: true,
-            role: true,
-            isTechnician: true,
-            avatar: true,
-        },
-        orderBy: [{ role: 'asc' }, { fullName: 'asc' }, { username: 'asc' }],
-    });
-
-    let pinnedGroup = await db.chatRoom.findFirst({
-        where: {
-            isGroup: true,
-            isPinned: true,
-            ownerId: tenantOwnerId,
-        },
-    });
-
-    if (!pinnedGroup) {
-        pinnedGroup = await db.chatRoom.create({
-            data: {
-                name: 'Grup Teknisi & Admin',
+        let globalGroup = await db.chatRoom.findFirst({
+            where: {
                 isGroup: true,
                 isPinned: true,
-                ownerId: tenantOwnerId,
+                ownerId: null,
             },
         });
-    }
 
-    if (teamUsers.length > 0) {
-        await db.chatMember.createMany({
-            data: teamUsers.map((u) => ({
-                roomId: pinnedGroup.id,
-                userId: u.id,
-            })),
-            skipDuplicates: true,
+        if (!globalGroup) {
+            globalGroup = await db.chatRoom.create({
+                data: {
+                    name: GLOBAL_GROUP_NAME,
+                    isGroup: true,
+                    isPinned: true,
+                    ownerId: null,
+                },
+            });
+        } else if (globalGroup.name !== GLOBAL_GROUP_NAME) {
+            globalGroup = await db.chatRoom.update({
+                where: { id: globalGroup.id },
+                data: { name: GLOBAL_GROUP_NAME },
+            });
+        }
+
+        if (teamUsers.length > 0) {
+            await db.chatMember.createMany({
+                data: teamUsers.map((u) => ({
+                    roomId: globalGroup.id,
+                    userId: u.id,
+                })),
+                skipDuplicates: true,
+            });
+        }
+
+        // Keep any existing per-admin pinned groups synced with "<Admin> Group" naming
+        const byId = new Map(teamUsers.map((u) => [u.id, u]));
+        const existingAdminGroups = await db.chatRoom.findMany({
+            where: {
+                isGroup: true,
+                isPinned: true,
+                ownerId: { not: null },
+            },
+            select: { id: true, name: true, ownerId: true },
         });
+
+        for (const ag of existingAdminGroups) {
+            const ownerAdmin = byId.get(ag.ownerId);
+            if (ownerAdmin) {
+                const expectedName = formatAdminGroupName(ownerAdmin);
+                if (ag.name !== expectedName) {
+                    await db.chatRoom.update({
+                        where: { id: ag.id },
+                        data: { name: expectedName },
+                    });
+                }
+            }
+        }
+
+        globalSyncCache = { ts: now, teamUsers };
     }
 
-    groupSyncCache.set(cacheKey, { ts: now, teamUsers });
+    // 2. Sync current user's Per-Admin Group ("<Admin> Group", pinned #2 below Buroq Group)
+    const teamUsersById = new Map(teamUsers.map((u) => [u.id, u]));
+    const adminOwnerId = resolveUserAdminOwnerId(user, teamUsersById);
+
+    if (adminOwnerId) {
+        const lastTenantSync = tenantGroupSyncCache.get(adminOwnerId) || 0;
+        if (now - lastTenantSync >= GROUP_SYNC_TTL_MS) {
+            const adminUser = teamUsersById.get(adminOwnerId);
+            const expectedAdminGroupName = formatAdminGroupName(adminUser);
+
+            let adminGroup = await db.chatRoom.findFirst({
+                where: {
+                    isGroup: true,
+                    isPinned: true,
+                    ownerId: adminOwnerId,
+                },
+            });
+
+            if (!adminGroup) {
+                adminGroup = await db.chatRoom.create({
+                    data: {
+                        name: expectedAdminGroupName,
+                        isGroup: true,
+                        isPinned: true,
+                        ownerId: adminOwnerId,
+                    },
+                });
+            } else if (adminGroup.name !== expectedAdminGroupName) {
+                adminGroup = await db.chatRoom.update({
+                    where: { id: adminGroup.id },
+                    data: { name: expectedAdminGroupName },
+                });
+            }
+
+            const tenantMembers = teamUsers.filter(
+                (u) => u.id === adminOwnerId || u.ownerId === adminOwnerId
+            );
+
+            if (tenantMembers.length > 0) {
+                await db.chatMember.createMany({
+                    data: tenantMembers.map((u) => ({
+                        roomId: adminGroup.id,
+                        userId: u.id,
+                    })),
+                    skipDuplicates: true,
+                });
+            }
+
+            tenantGroupSyncCache.set(adminOwnerId, now);
+        }
+    }
+
     return teamUsers;
+}
+
+function getRoomSortPriority(room) {
+    if (room.isGroup && room.isPinned && !room.ownerId) return 0; // #1 Top: Buroq Group
+    if (room.isGroup && room.isPinned && room.ownerId) return 1;  // #2 Below: "<Admin> Group"
+    if (room.isPinned) return 2;
+    return 3;
 }
 
 export async function GET(request) {
@@ -106,8 +209,8 @@ export async function GET(request) {
             return NextResponse.json({ totalUnread });
         }
 
-        const tenantOwnerId = getTenantOwnerId(user);
-        const teamUsers = await ensurePinnedGroupChat(tenantOwnerId);
+        const teamUsers = await ensurePinnedGroups(user);
+        const teamUsersById = new Map(teamUsers.map((u) => [u.id, u]));
 
         const rooms = await db.chatRoom.findMany({
             where: {
@@ -153,27 +256,12 @@ export async function GET(request) {
                 const myMembership = room.members.find((m) => m.userId === user.id);
                 const lastMsg = room.messages[0] || null;
 
-                // Fast skip: if there is no message newer than lastReadAt, unreadCount is guaranteed 0 without hitting DB!
                 let unreadCount = 0;
                 if (
                     myMembership &&
                     lastMsg &&
-                    lastMsg.senderId !== user.id &&
                     new Date(lastMsg.createdAt).getTime() > new Date(myMembership.lastReadAt).getTime()
                 ) {
-                    unreadCount = await db.chatMessage.count({
-                        where: {
-                            roomId: room.id,
-                            senderId: { not: user.id },
-                            createdAt: { gt: myMembership.lastReadAt },
-                        },
-                    });
-                } else if (
-                    myMembership &&
-                    lastMsg &&
-                    new Date(lastMsg.createdAt).getTime() > new Date(myMembership.lastReadAt).getTime()
-                ) {
-                    // Last message was mine, check if any other unread exists after lastReadAt
                     unreadCount = await db.chatMessage.count({
                         where: {
                             roomId: room.id,
@@ -191,16 +279,27 @@ export async function GET(request) {
                     return t > latest ? t : latest;
                 }, 0);
 
-                const displayName = room.isGroup
-                    ? room.name || 'Grup Teknisi & Admin'
-                    : otherMembers[0]?.fullName || otherMembers[0]?.username || 'Direct Message';
+                let displayName;
+                if (room.isGroup) {
+                    if (room.isPinned && !room.ownerId) {
+                        displayName = GLOBAL_GROUP_NAME;
+                    } else if (room.isPinned && room.ownerId) {
+                        const ownerAdmin = teamUsersById.get(room.ownerId);
+                        displayName = ownerAdmin ? formatAdminGroupName(ownerAdmin) : (room.name || 'Admin Group');
+                    } else {
+                        displayName = room.name || GLOBAL_GROUP_NAME;
+                    }
+                } else {
+                    displayName = otherMembers[0]?.fullName || otherMembers[0]?.username || 'Direct Message';
+                }
 
                 return {
                     id: room.id,
                     name: displayName,
                     isGroup: room.isGroup,
                     isPinned: room.isPinned,
-                    avatar: room.isGroup ? null : (otherMembers[0]?.avatar || null),
+                    ownerId: room.ownerId || null,
+                    avatar: room.isGroup ? GROUP_ICON_URL : (otherMembers[0]?.avatar || null),
                     otherUser: room.isGroup ? null : (otherMembers[0] || null),
                     otherLastReadAt: otherLastReadAt ? new Date(otherLastReadAt).toISOString() : null,
                     memberCount: room.members.length,
@@ -212,9 +311,20 @@ export async function GET(request) {
             })
         );
 
+        formattedRooms.sort((a, b) => {
+            const pa = getRoomSortPriority(a);
+            const pb = getRoomSortPriority(b);
+            if (pa !== pb) return pa - pb;
+            const ta = new Date(a.lastMessage?.createdAt || a.updatedAt || 0).getTime();
+            const tb = new Date(b.lastMessage?.createdAt || b.updatedAt || 0).getTime();
+            return tb - ta;
+        });
+
         return NextResponse.json({
             rooms: formattedRooms,
-            teamMembers: teamUsers.filter((u) => u.id !== user.id),
+            teamMembers: teamUsers
+                .filter((u) => u.id !== user.id)
+                .map(({ ownerId: _ownerId, ...rest }) => rest),
         });
     } catch (error) {
         console.error('Error fetching chat rooms:', error);
@@ -260,12 +370,11 @@ export async function POST(request) {
             return NextResponse.json({ roomId: existingRoom.id });
         }
 
-        const tenantOwnerId = getTenantOwnerId(user);
         const newRoom = await db.chatRoom.create({
             data: {
                 isGroup: false,
                 isPinned: false,
-                ownerId: tenantOwnerId,
+                ownerId: null,
                 members: {
                     create: [{ userId: user.id }, { userId: targetUserId }],
                 },

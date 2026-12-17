@@ -268,7 +268,7 @@ export default function AdminTicketsPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             
                             {/* Ticket List */}
-                            <div className="lg:col-span-5 bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-200/40 dark:shadow-none overflow-hidden flex flex-col h-[650px]">
+                            <div className="lg:col-span-5 bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-200/40 dark:shadow-none overflow-hidden flex flex-col h-[650px] lg:h-[calc(100vh-19rem)] min-h-[560px]">
                                 
                                 {/* Search & Filters */}
                                 <div className="p-4 border-b border-slate-100 dark:border-slate-800/60 space-y-3">
@@ -357,7 +357,7 @@ export default function AdminTicketsPage() {
                             </div>
 
                             {/* Chat & Details Pane */}
-                            <div className="lg:col-span-7 bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-200/40 dark:shadow-none overflow-hidden flex flex-col h-[650px]">
+                            <div className="lg:col-span-7 bg-white dark:bg-slate-900/90 rounded-2xl backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-200/40 dark:shadow-none overflow-hidden flex flex-col h-[650px] lg:h-[calc(100vh-19rem)] min-h-[560px]">
                                 {selectedTicket ? (
                                     <>
                                         {/* Header Detail */}

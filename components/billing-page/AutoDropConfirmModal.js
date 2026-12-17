@@ -9,11 +9,11 @@ export default function AutoDropConfirmModal({ executeAutoDrop, setShowAutoDropC
         <>
         {/* Auto Drop Confirmation Modal */}
         {showAutoDropConfirm && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+            <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100 border border-gray-100 dark:border-gray-700"
+                    className="popup-panel p-6 w-full max-w-md"
                 >
                     <div className="flex items-center gap-3 text-red-650 dark:text-red-400 mb-4">
                         <div className="p-2 bg-red-100 dark:bg-red-950/40 rounded-full">

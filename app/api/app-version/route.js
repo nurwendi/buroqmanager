@@ -27,13 +27,11 @@ export async function GET(request) {
         'Mode gelap mengikuti pengaturan HP',
     ];
     const adminNotes = [
-        'Balas chat langsung dari notifikasi, seperti WhatsApp',
-        'Notifikasi tidak muncul ulang setelah login ulang; notifikasi akun lain tidak masuk lagi setelah ganti akun',
-        'Sales dan teknisi disatukan menjadi role Teknisi, dengan satu komisi',
-        'Angka Total/Online/Offline sama di dashboard, widget, dan daftar pelanggan',
-        'Widget layar utama: tema transparan, terang, gelap, atau ikuti sistem',
-        "Panduan 'Mulai di sini' untuk admin dan teknisi, serta halaman Tentang baru",
-        'Lebih hemat baterai: pengecekan berkala dikurangi',
+        'Fitur Tunda Bayar & Batalkan Tunda tersedia di menu Tagihan, Tagihan Belum Bayar, Detail Pelanggan, dan Form Bayar',
+        'Perbaikan tampilan status Tagihan Lunas & Riwayat Transaksi sesuai status sebenarnya',
+        'Grup chat Buroq Group (pin atas) dan Grup Admin dengan ikon baru',
+        'Pendaftaran & manajemen Teknisi disatukan penuh tanpa sisa opsi Agen/Sales',
+        'Balas chat langsung dari notifikasi & widget tema transparan/terang/gelap/sistem',
     ];
 
     const apps = {
@@ -51,8 +49,8 @@ export async function GET(request) {
         admin: {
             appId: 'com.buroq.manager',
             appName: 'Buroq Manager',
-            version: '1.2.7',
-            versionCode: 30,
+            version: '1.2.8',
+            versionCode: 31,
             downloadUrl: 'https://bbs.buroqnet.id/billing-app.apk',
             fileName: 'billing-app.apk',
             notes: adminNotes,

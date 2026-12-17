@@ -397,8 +397,9 @@ export default function UsersPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ deviceId })
             });
-            if (res.ok) notify('Reboot task queued successfully.');
-            else notify('Failed to queue reboot.');
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) notify(data.message || 'Perintah reboot terkirim.', data.contacted === false ? 'warning' : 'success');
+            else notify(data.error || 'Gagal mengirim perintah reboot.', 'error');
         } catch (e) {
             notify('Error: ' + e.message);
         }
@@ -599,7 +600,7 @@ export default function UsersPage() {
         if (action === 'approve' && selectedRegistration?.type === 'activation') {
             const unifiedStaffId = reviewFormData.technicianId || reviewFormData.agentId;
             if (!unifiedStaffId) {
-                notify('Peringatan: Petugas (Sales / Teknisi) wajib dipilih sebelum menyetujui aktivasi pelanggan!');
+                notify('Peringatan: Teknisi wajib dipilih sebelum menyetujui aktivasi pelanggan!');
                 return;
             }
         }
@@ -1791,99 +1792,66 @@ export default function UsersPage() {
                                                     </div>
                                                 </td>
 
-                                                {/* Actions Column (PPPoE & Akun) */}
-                                                <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                                    <div className="flex items-center gap-1.5" data-action-menu="true">
-                                                        {/* Quick Edit */}
+                                                {/* Actions Column (Default PPPoE / Akun Actions ONLY) */}
+                                                <td className="hidden sm:table-cell px-4 py-4 whitespace-nowrap text-sm font-medium">
+                                                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-gray-50/80 dark:bg-white/[0.04] border border-gray-200/70 dark:border-white/10">
+                                                        {/* Edit Pelanggan / PPPoE */}
                                                         <button
+                                                            type="button"
                                                             onClick={() => handleEdit(user)}
-                                                            title={t('pppoe.editUserTitle') || 'Ubah PPPoE'}
-                                                            className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
+                                                            title={t('pppoe.editUserTitle') || 'Ubah PPPoE & Pelanggan'}
+                                                            className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
                                                         >
                                                             <Edit2 size={16} />
                                                         </button>
 
-                                                        {/* PPPoE & Customer Actions Menu */}
-                                                        <div className="relative">
+                                                        {/* Reset Password Akun Pelanggan */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setResetCustomerTarget(user);
+                                                                setNewCustomerPass('');
+                                                            }}
+                                                            title={t('users.resetCustomerPassword') || 'Reset Password Akun Pelanggan'}
+                                                            className="p-1.5 text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-lg transition-colors"
+                                                        >
+                                                            <KeyRound size={16} />
+                                                        </button>
+
+                                                        {/* Buka Web Router / ONU via IP Aktif PPPoE */}
+                                                        {isOnline && active?.address && (
+                                                            <a
+                                                                href={`http://${active.address}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                title={t('pppoe.manageDeviceTitle') || t('users.manage') || 'Buka Web Router'}
+                                                                className="p-1.5 text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/30 rounded-lg transition-colors inline-flex items-center justify-center"
+                                                            >
+                                                                <ExternalLink size={16} />
+                                                            </a>
+                                                        )}
+
+                                                        {/* Putuskan Sesi Aktif PPPoE */}
+                                                        {isOnline && active && (
                                                             <button
                                                                 type="button"
-                                                                onClick={(e) => {
-                                                                    e.preventDefault();
-                                                                    e.stopPropagation();
-                                                                    setOpenAcsActionId(null);
-                                                                    setOpenActionId(openActionId === user.name ? null : user.name);
-                                                                }}
-                                                                title="Menu PPPoE & Akun"
-                                                                className={`p-1.5 rounded-lg transition-colors ${
-                                                                    openActionId === user.name
-                                                                        ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
-                                                                        : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                                                }`}
+                                                                onClick={() => handleDisconnect(active['.id'], user.name)}
+                                                                title={t('users.disconnect') || 'Putuskan Sesi PPPoE'}
+                                                                className="p-1.5 text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors"
                                                             >
-                                                                <MoreHorizontal size={16} />
+                                                                <Power size={16} />
                                                             </button>
+                                                        )}
 
-                                                            {openActionId === user.name && (
-                                                                <div className="absolute left-0 top-full mt-1 w-52 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-40 text-xs">
-                                                                    <div className="px-3 py-1 text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                                                        {t('users.customerActions') || 'Akun & PPPoE'}
-                                                                    </div>
-
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => {
-                                                                            setOpenActionId(null);
-                                                                            setResetCustomerTarget(user);
-                                                                            setNewCustomerPass('');
-                                                                        }}
-                                                                        className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-medium"
-                                                                    >
-                                                                        <KeyRound size={15} className="shrink-0" />
-                                                                        <span className="whitespace-normal leading-tight">{t('users.resetCustomerPassword') || 'Reset Password Akun'}</span>
-                                                                    </button>
-
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => {
-                                                                            setOpenActionId(null);
-                                                                            setDetailsModal({ ...user, acs, active });
-                                                                        }}
-                                                                        className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                                                                    >
-                                                                        <Info size={15} className="shrink-0" />
-                                                                        <span className="whitespace-normal leading-tight">{t('users.deviceDetails') || 'Detail Pelanggan'}</span>
-                                                                    </button>
-
-                                                                    {isOnline && active && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setOpenActionId(null);
-                                                                                handleDisconnect(active['.id'], user.name);
-                                                                            }}
-                                                                            className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30 font-medium"
-                                                                        >
-                                                                            <Power size={15} className="shrink-0" />
-                                                                            <span className="whitespace-normal leading-tight">{t('users.disconnect') || 'Putuskan Sesi'}</span>
-                                                                        </button>
-                                                                    )}
-
-                                                                    <div className="border-t border-gray-100 dark:border-gray-700 my-1" />
-
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => {
-                                                                            setOpenActionId(null);
-                                                                            handleDelete(user);
-                                                                        }}
-                                                                        className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium"
-                                                                    >
-                                                                        <Trash2 size={15} className="shrink-0" />
-                                                                        <span>{t('common.delete') || 'Hapus Pelanggan'}</span>
-                                                                    </button>
-                                                                </div>
-                                                            )}
-                                                        </div>
+                                                        {/* Hapus Pelanggan */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDelete(user)}
+                                                            title={t('pppoe.deleteUserTitle') || t('common.delete') || 'Hapus Pelanggan'}
+                                                            className="p-1.5 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
                                                     </div>
                                                 </td>
 
@@ -1935,103 +1903,62 @@ export default function UsersPage() {
                                                      </div>
                                                  </td>
 
-                                                {/* Device Column (Modem / ACS) */}
+                                                {/* Device Column (Modem / ACS + Dedicated ACS Action Icons) */}
                                                 <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap">
                                                     {acs ? (
-                                                        <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center justify-between gap-3">
                                                             <div onClick={() => openDeviceDetails(acs)} className="flex flex-col cursor-pointer hover:opacity-80 transition-opacity" title={t('pppoe.deviceDetailsTitle')}>
                                                                 <span className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1">
                                                                     <Smartphone size={12} className="text-teal-500" /> {acs.ssid || '-'}
                                                                 </span>
                                                                 <div className="flex items-center gap-2 mt-0.5">
-                                                                    <span className={`text-xs px-1 rounded ${(acs.rx_power >= -20) ? 'bg-green-100 text-green-800' :
-                                                                        (acs.rx_power >= -25) ? 'bg-blue-100 text-blue-800' :
-                                                                            'bg-red-100 text-red-800'
+                                                                    <span className={`text-xs px-1 rounded ${(acs.rx_power >= -20) ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' :
+                                                                        (acs.rx_power >= -25) ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' :
+                                                                            'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
                                                                         }`}>
                                                                         {acs.rx_power ? `${acs.rx_power}dBm` : '-'}
                                                                     </span>
-                                                                    {acs.temp && <span className="text-xs text-gray-500">{acs.temp}°C</span>}
+                                                                    {acs.temp && <span className="text-xs text-gray-500 dark:text-gray-400">{acs.temp}°C</span>}
                                                                 </div>
                                                                 <span className="text-xs text-gray-400 font-mono mt-0.5" title="Serial Number">SN: {acs.serial}</span>
                                                             </div>
 
-                                                            {/* Dedicated ACS Actions Menu */}
-                                                            <div className="relative" data-action-menu="true">
+                                                            {/* Tombol-tombol khusus ACS (Terpisah dari Aksi Default) */}
+                                                            <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-800/40">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={(e) => {
-                                                                        e.preventDefault();
-                                                                        e.stopPropagation();
-                                                                        setOpenActionId(null);
-                                                                        setOpenAcsActionId(openAcsActionId === user.name ? null : user.name);
-                                                                    }}
-                                                                    title="Aksi Modem (ACS)"
-                                                                    className={`p-1.5 rounded-lg transition-colors border ${
-                                                                        openAcsActionId === user.name
-                                                                            ? 'bg-teal-100 dark:bg-teal-900/50 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-200'
-                                                                            : 'border-teal-100 dark:border-teal-900/30 text-teal-600 hover:text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30'
-                                                                    }`}
+                                                                    onClick={() => openDeviceDetails(acs)}
+                                                                    title={t('pppoe.deviceDetailsTitle') || t('users.deviceDetails') || 'Info Perangkat ACS'}
+                                                                    className="p-1.5 text-cyan-600 dark:text-cyan-400 hover:text-cyan-800 dark:hover:text-cyan-300 hover:bg-cyan-100/70 dark:hover:bg-cyan-900/40 rounded-lg transition-colors"
                                                                 >
-                                                                    <Smartphone size={15} />
+                                                                    <Info size={16} />
                                                                 </button>
-
-                                                                {openAcsActionId === user.name && (
-                                                                    <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl py-1.5 z-40 text-xs">
-                                                                        <div className="px-3 py-1 text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
-                                                                            {t('users.acsActions') || 'Aksi Modem (ACS)'}
-                                                                        </div>
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setOpenAcsActionId(null);
-                                                                                openEditWifi(acs);
-                                                                            }}
-                                                                            className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 font-medium"
-                                                                        >
-                                                                            <Wifi size={15} className="shrink-0" />
-                                                                            <span>{t('users.wifiSettingsShort') || 'Setting WiFi'}</span>
-                                                                        </button>
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setOpenAcsActionId(null);
-                                                                                handleReboot(acs.id, acs.serial);
-                                                                            }}
-                                                                            className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30 font-medium"
-                                                                        >
-                                                                            <RotateCcw size={15} className="shrink-0" />
-                                                                            <span>{t('users.rebootShort') || 'Reboot Modem'}</span>
-                                                                        </button>
-
-                                                                        {(isOnline || acs?.ip) && (
-                                                                            <a
-                                                                                href={`http://${active?.address || acs?.ip}`}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                onClick={() => setOpenAcsActionId(null)}
-                                                                                className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/30 font-medium"
-                                                                            >
-                                                                                <ExternalLink size={15} className="shrink-0" />
-                                                                                <span>{t('users.manage') || 'Buka Web ONU'}</span>
-                                                                            </a>
-                                                                        )}
-
-                                                                        <div className="border-t border-gray-100 dark:border-gray-700 my-1" />
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setOpenAcsActionId(null);
-                                                                                openDeviceDetails(acs);
-                                                                            }}
-                                                                            className="w-full text-left px-3 py-2 flex items-center gap-2.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                                                                        >
-                                                                            <Info size={15} className="shrink-0" />
-                                                                            <span>{t('users.deviceDetails') || 'Info Perangkat'}</span>
-                                                                        </button>
-                                                                    </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openEditWifi(acs)}
+                                                                    title={t('pppoe.editWifiTitle') || t('users.wifiSettingsShort') || 'Setting WiFi (ACS)'}
+                                                                    className="p-1.5 text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 rounded-lg transition-colors"
+                                                                >
+                                                                    <Wifi size={16} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleReboot(acs.id, acs.serial)}
+                                                                    title={t('pppoe.rebootDeviceTitle') || t('users.rebootShort') || 'Reboot Modem (ACS)'}
+                                                                    className="p-1.5 text-orange-500 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-100/70 dark:hover:bg-orange-900/40 rounded-lg transition-colors"
+                                                                >
+                                                                    <RotateCcw size={16} />
+                                                                </button>
+                                                                {!active?.address && acs?.ip && (
+                                                                    <a
+                                                                        href={`http://${acs.ip}`}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        title={t('users.manage') || 'Buka Web ONU (IP ACS)'}
+                                                                        className="p-1.5 text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/40 rounded-lg transition-colors inline-flex items-center justify-center"
+                                                                    >
+                                                                        <ExternalLink size={16} />
+                                                                    </a>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -2182,20 +2109,20 @@ export default function UsersPage() {
             {/* Note: Modals are effectively outside the Tabs.Root logical restriction now, but we kept structure consistent */}
             <AnimatePresence>
                 {showModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-lg shadow-2xl p-6 pb-24 w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-white/20 dark:border-white/10"
+                            className="popup-panel p-6 pb-24 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
                         >
                             <h2 className="text-2xl font-bold mb-4 text-gray-800 dark:text-white">
                                 {editMode ? t('pppoe.editUserTitle') : t('pppoe.addUser')}
                             </h2>
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 {/* PPPoE Details */}
-                                <div className="border-b pb-4">
-                                    <h3 className="text-lg font-semibold mb-3 text-gray-700 flex items-center gap-2">
+                                <div className="border-b border-border pb-4">
+                                    <h3 className="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200 flex items-center gap-2">
                                         <Shield size={20} /> {t('users.credentials')}
                                     </h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2239,7 +2166,7 @@ export default function UsersPage() {
                                                             initial={{ opacity: 0, y: -10 }}
                                                             animate={{ opacity: 1, y: 0 }}
                                                             exit={{ opacity: 0, y: -10 }}
-                                                            className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                                                            className="popup-dropdown absolute z-50 w-full mt-1 max-h-60 overflow-y-auto"
                                                         >
                                                             {profiles.map(profile => {
                                                                 const price = profile.comment?.toLowerCase().includes('price:') 
@@ -2453,7 +2380,7 @@ export default function UsersPage() {
                                             })}
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                         >
-                                            <option value="">-- Pilih Petugas (Sales / Teknisi) --</option>
+                                            <option value="">-- Pilih Teknisi --</option>
                                             {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
                                                 <option key={user.id} value={user.id}>
                                                     {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
@@ -2491,12 +2418,12 @@ export default function UsersPage() {
             {/* Review Modal */}
             <AnimatePresence>
                 {showReviewModal && selectedRegistration && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-lg shadow-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-white/20 dark:border-white/10"
+                            className="popup-panel p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
                         >
                             <h2 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white flex items-center gap-2">
                                 <Shield size={24} className="text-blue-600" />
@@ -2607,7 +2534,7 @@ export default function UsersPage() {
                                                                     initial={{ opacity: 0, y: -10 }}
                                                                     animate={{ opacity: 1, y: 0 }}
                                                                     exit={{ opacity: 0, y: -10 }}
-                                                                    className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-xl max-h-48 overflow-y-auto"
+                                                                    className="popup-dropdown absolute z-50 w-full mt-1 max-h-48 overflow-y-auto"
                                                                 >
                                                                     {profiles.map(p => {
                                                                         const price = p.comment?.toLowerCase().includes('price:') 

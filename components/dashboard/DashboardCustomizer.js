@@ -49,14 +49,14 @@ export default function DashboardCustomizer() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setIsOpen(false)}
-                            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50"
+                            className="fixed inset-0 z-50 popup-overlay"
                         />
                         <motion.div
                             initial={{ x: '100%' }}
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
                             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            className="fixed right-0 top-0 bottom-0 w-80 bg-white dark:bg-gray-900 shadow-2xl z-50 border-l border-gray-200 dark:border-gray-800 p-6 overflow-y-auto"
+                            className="popup-panel fixed right-0 top-0 bottom-0 w-80 z-50 rounded-none border-y-0 border-r-0 p-6 overflow-y-auto"
                         >
                             <div className="flex items-center justify-between mb-8">
                                 <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">

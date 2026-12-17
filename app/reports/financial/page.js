@@ -86,8 +86,8 @@ export default function FinancialReportPage() {
             <HeaderBanner
                 title={t('billing.reports.title')}
                 description={data?.isAgentView 
-                    ? `${resolvedLanguage === 'id' ? 'Laporan Agen:' : 'Agent Report:'} ${data.ownerName}` 
-                    : 'Pantau analisis arus kas, pendapatan penagihan, komisi staff, dan laba bersih.'
+                    ? `${resolvedLanguage === 'id' ? 'Laporan Teknisi:' : 'Technician Report:'} ${data.ownerName}` 
+                    : 'Pantau analisis arus kas, pendapatan penagihan, komisi teknisi, dan laba bersih.'
                 }
                 icon={() => (
                     <Link href="/billing" className="text-white hover:opacity-80 transition-opacity">
@@ -181,7 +181,7 @@ export default function FinancialReportPage() {
                         <div className="text-xs text-gray-600 space-y-0.5 mt-1 text-black">
                             <p>{data?.isAgentView ? (resolvedLanguage === 'id' ? 'STATUS: DRAFT' : 'STATUS: DRAFT') : t('billing.reports.statusFinal')}</p>
                             <p>{t('common.date')}: {new Date().toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-GB')}</p>
-                            {data?.isAgentView && <p>{resolvedLanguage === 'id' ? 'AGEN' : 'AGENT'}: {data.ownerName}</p>}
+                            {data?.isAgentView && <p>{resolvedLanguage === 'id' ? 'TEKNISI' : 'TECHNICIAN'}: {data.ownerName}</p>}
                         </div>
                     </div>
                 </div>

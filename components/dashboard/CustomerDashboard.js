@@ -288,7 +288,7 @@ export default function CustomerDashboard() {
 
     return (
         <motion.div
-            className="space-y-6 max-w-4xl mx-auto pb-24"
+            className="w-full space-y-6 pb-24"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -682,9 +682,9 @@ export default function CustomerDashboard() {
 
             {/* Wi-Fi Edit Modal */}
             {wifiModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-md overflow-hidden">
+                        <div className="popup-header p-6 flex justify-between items-center">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-white">{t('customerDashboard.editWifiTitle')}</h3>
                             <button onClick={() => setWifiModal(false)} className="text-gray-400 hover:text-gray-600">
                                 <X size={24} />
@@ -746,9 +746,9 @@ export default function CustomerDashboard() {
 
             {/* Create Ticket Modal */}
             {createModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-md overflow-hidden">
+                        <div className="popup-header p-6 flex justify-between items-center">
                             <h3 className="text-lg font-bold text-gray-900 dark:text-white">{t('customerTickets.modalCreateTitle')}</h3>
                             <button onClick={() => setCreateModal(false)} className="text-gray-400 hover:text-gray-600">
                                 <X size={20} />
@@ -815,10 +815,10 @@ export default function CustomerDashboard() {
 
             {/* Chat Modal */}
             {chatModal && selectedTicket && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 modal-overlay">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col h-[550px]">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-lg overflow-hidden flex flex-col h-[550px]">
                         {/* Header */}
-                        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                        <div className="popup-header p-4 flex justify-between items-center">
                             <div>
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-mono font-bold text-gray-400">{selectedTicket.ticketId}</span>

@@ -9,10 +9,10 @@ export default function MobileDetailsModal({ detailsModal, formatBytes, formatUp
         <>
         <AnimatePresence>
             {detailsModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Header */}
-                        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+                        <div className="popup-header p-4 flex justify-between items-center">
                             <div>
                                 <h3 className="font-bold text-lg text-gray-900 dark:text-white">{detailsModal.name}</h3>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
@@ -103,88 +103,110 @@ export default function MobileDetailsModal({ detailsModal, formatBytes, formatUp
                         </div>
 
                         {/* Actions Footer */}
-                        <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3">
-                            <button
-                                onClick={() => {
-                                    const user = detailsModal;
-                                    setDetailsModal(null);
-                                    handleEdit(user);
-                                }}
-                                className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-100 text-blue-700 rounded-xl font-medium hover:bg-blue-200 transition-colors"
-                            >
-                                <Edit2 size={18} /> {t('common.edit')}
-                            </button>
-                            <button
-                                onClick={() => {
-                                    const user = detailsModal;
-                                    setDetailsModal(null);
-                                    setResetCustomerTarget(user);
-                                    setNewCustomerPass('');
-                                }}
-                                className="flex items-center justify-center gap-2 px-4 py-3 bg-amber-100 text-amber-800 rounded-xl font-medium hover:bg-amber-200 transition-colors"
-                            >
-                                <KeyRound size={18} /> {t('users.resetCustomerPassword') || 'Reset Password'}
-                            </button>
+                        <div className="popup-footer p-4 space-y-3">
+                            <div>
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-2">
+                                    Aksi Akun & PPPoE
+                                </span>
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <button
+                                        onClick={() => {
+                                            const user = detailsModal;
+                                            setDetailsModal(null);
+                                            handleEdit(user);
+                                        }}
+                                        className="flex items-center justify-center gap-2 px-3 py-2.5 bg-blue-100 text-blue-700 rounded-xl text-sm font-medium hover:bg-blue-200 transition-colors"
+                                    >
+                                        <Edit2 size={16} /> {t('common.edit')}
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            const user = detailsModal;
+                                            setDetailsModal(null);
+                                            setResetCustomerTarget(user);
+                                            setNewCustomerPass('');
+                                        }}
+                                        className="flex items-center justify-center gap-2 px-3 py-2.5 bg-amber-100 text-amber-800 rounded-xl text-sm font-medium hover:bg-amber-200 transition-colors"
+                                    >
+                                        <KeyRound size={16} /> {t('users.resetCustomerPassword') || 'Reset Password'}
+                                    </button>
 
-                            {detailsModal.active?.address && (
-                                <a
-                                    href={`http://${detailsModal.active.address}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center justify-center gap-2 px-4 py-3 bg-teal-100 text-teal-700 rounded-xl font-medium hover:bg-teal-200 transition-colors"
-                                >
-                                    <ExternalLink size={18} /> {t('users.manage')}
-                                </a>
-                            )}
+                                    {detailsModal.active?.address && (
+                                        <a
+                                            href={`http://${detailsModal.active.address}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex items-center justify-center gap-2 px-3 py-2.5 bg-teal-100 text-teal-700 rounded-xl text-sm font-medium hover:bg-teal-200 transition-colors"
+                                        >
+                                            <ExternalLink size={16} /> {t('users.manage') || 'Buka Router'}
+                                        </a>
+                                    )}
 
-                            {detailsModal.active ? (
-                                <button
-                                    onClick={() => {
-                                        const id = detailsModal.active['.id'];
-                                        const name = detailsModal.name;
-                                        setDetailsModal(null);
-                                        handleDisconnect(id, name);
-                                    }}
-                                    className="flex items-center justify-center gap-2 px-4 py-3 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors"
-                                >
-                                    <Power size={18} /> {t('users.disconnect')}
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => {
-                                        const user = detailsModal;
-                                        setDetailsModal(null);
-                                        handleDelete(user);
-                                    }}
-                                    className="flex items-center justify-center gap-2 px-4 py-3 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors"
-                                >
-                                    <Trash2 size={18} /> {t('common.delete')}
-                                </button>
-                            )}
+                                    {detailsModal.active ? (
+                                        <button
+                                            onClick={() => {
+                                                const id = detailsModal.active['.id'];
+                                                const name = detailsModal.name;
+                                                setDetailsModal(null);
+                                                handleDisconnect(id, name);
+                                            }}
+                                            className="flex items-center justify-center gap-2 px-3 py-2.5 bg-rose-100 text-rose-700 rounded-xl text-sm font-medium hover:bg-rose-200 transition-colors"
+                                        >
+                                            <Power size={16} /> {t('users.disconnect')}
+                                        </button>
+                                    ) : (
+                                        <button
+                                            onClick={() => {
+                                                const user = detailsModal;
+                                                setDetailsModal(null);
+                                                handleDelete(user);
+                                            }}
+                                            className="flex items-center justify-center gap-2 px-3 py-2.5 bg-red-100 text-red-700 rounded-xl text-sm font-medium hover:bg-red-200 transition-colors col-span-2"
+                                        >
+                                            <Trash2 size={16} /> {t('common.delete')}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
 
                             {detailsModal.acs && (
-                                <>
-                                    <button
-                                        onClick={() => {
-                                            const acs = detailsModal.acs;
-                                            setDetailsModal(null);
-                                            openEditWifi(acs);
-                                        }}
-                                        className="flex items-center justify-center gap-2 px-4 py-3 bg-indigo-100 text-indigo-700 rounded-xl font-medium hover:bg-indigo-200 transition-colors"
-                                    >
-                                        <Wifi size={18} /> {t('users.wifiSettingsShort') || 'WiFi'}
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            const acs = detailsModal.acs;
-                                            setDetailsModal(null);
-                                            handleReboot(acs.id, acs.serial);
-                                        }}
-                                        className="flex items-center justify-center gap-2 px-4 py-3 bg-orange-100 text-orange-700 rounded-xl font-medium hover:bg-orange-200 transition-colors"
-                                    >
-                                        <RotateCcw size={18} /> {t('users.rebootShort') || 'Reboot'}
-                                    </button>
-                                </>
+                                <div className="pt-2.5 border-t border-gray-200/70 dark:border-white/10">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400 block mb-2">
+                                        Aksi Modem (Buroq ACS)
+                                    </span>
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <button
+                                            onClick={() => {
+                                                const acs = detailsModal.acs;
+                                                setDetailsModal(null);
+                                                openEditWifi(acs);
+                                            }}
+                                            className="flex items-center justify-center gap-2 px-3 py-2.5 bg-indigo-100 text-indigo-700 rounded-xl text-sm font-medium hover:bg-indigo-200 transition-colors"
+                                        >
+                                            <Wifi size={16} /> {t('users.wifiSettingsShort') || 'WiFi'}
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                const acs = detailsModal.acs;
+                                                setDetailsModal(null);
+                                                handleReboot(acs.id, acs.serial);
+                                            }}
+                                            className="flex items-center justify-center gap-2 px-3 py-2.5 bg-orange-100 text-orange-700 rounded-xl text-sm font-medium hover:bg-orange-200 transition-colors"
+                                        >
+                                            <RotateCcw size={16} /> {t('users.rebootShort') || 'Reboot'}
+                                        </button>
+                                        {!detailsModal.active?.address && detailsModal.acs?.ip && (
+                                            <a
+                                                href={`http://${detailsModal.acs.ip}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="flex items-center justify-center gap-2 px-3 py-2.5 bg-teal-100 text-teal-700 rounded-xl text-sm font-medium hover:bg-teal-200 transition-colors col-span-2"
+                                            >
+                                                <ExternalLink size={16} /> {t('users.manage') || 'Buka Web ONU'}
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
                             )}
                         </div>
                     </div>

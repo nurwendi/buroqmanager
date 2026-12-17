@@ -369,15 +369,15 @@ export default function ProfilesPage() {
             )}
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl overflow-y-auto max-h-[90vh]">
-                        <h2 className="text-xl font-bold mb-4">{form.id ? t('profiles.editProfile') : t('profiles.createProfile')}</h2>
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 w-full max-w-md overflow-y-auto max-h-[90vh]">
+                        <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{form.id ? t('profiles.editProfile') : t('profiles.createProfile')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('profiles.profileName')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.profileName')}</label>
                                 <input
                                     required
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     placeholder={t('profiles.namePlaceholder')}
                                     value={form.name}
                                     onChange={e => setForm({ ...form, name: e.target.value.replace(/\s+/g, '_') })}
@@ -386,11 +386,11 @@ export default function ProfilesPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t('profiles.localAddress')}</label>
+                                    <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.localAddress')}</label>
                                     <input
                                         type="text"
                                         list="ip-pools"
-                                        className="w-full border rounded px-3 py-2"
+                                        className="w-full border rounded-lg px-3 py-2"
                                         placeholder={t('profiles.addressPlaceholder')}
                                         value={form.localAddress}
                                         onChange={e => setForm({ ...form, localAddress: e.target.value })}
@@ -398,11 +398,11 @@ export default function ProfilesPage() {
                                     <p className="text-xs text-gray-400 mt-1">{t('profiles.gatewayInfo')}</p>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t('profiles.remoteAddress')}</label>
+                                    <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.remoteAddress')}</label>
                                     <input
                                         type="text"
                                         list="ip-pools"
-                                        className="w-full border rounded px-3 py-2"
+                                        className="w-full border rounded-lg px-3 py-2"
                                         placeholder={t('profiles.addressPlaceholder')}
                                         value={form.remoteAddress}
                                         onChange={e => setForm({ ...form, remoteAddress: e.target.value })}
@@ -419,48 +419,48 @@ export default function ProfilesPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t('profiles.downloadKbps')}</label>
+                                    <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.downloadKbps')}</label>
                                     <input
                                         type="number"
                                         required
-                                        className="w-full border rounded px-3 py-2"
+                                        className="w-full border rounded-lg px-3 py-2"
                                         value={form.speedDown}
                                         onChange={e => setForm({ ...form, speedDown: e.target.value })}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">{t('profiles.uploadKbps')}</label>
+                                    <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.uploadKbps')}</label>
                                     <input
                                         type="number"
                                         required
-                                        className="w-full border rounded px-3 py-2"
+                                        className="w-full border rounded-lg px-3 py-2"
                                         value={form.speedUp}
                                         onChange={e => setForm({ ...form, speedUp: e.target.value })}
                                     />
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('profiles.priceIdr')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.priceIdr')}</label>
                                 <input
                                     type="number"
                                     required
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     value={form.price}
                                     onChange={e => setForm({ ...form, price: e.target.value })}
                                 />
-                                <p className="text-xs text-gray-500 mt-1">{t('profiles.priceCommentInfo')}</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('profiles.priceCommentInfo')}</p>
                             </div>
                             <div className="flex justify-end gap-2 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                                 >
                                     {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
                                 >
                                     {form.id ? t('profiles.updateProfile') : t('profiles.saveRouter')}
                                 </button>

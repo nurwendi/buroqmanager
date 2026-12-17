@@ -4,6 +4,7 @@ import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { tenantOwnerId } from '@/lib/permissions';
 
 const ALLOWED_PAYMENT_EDIT_ROLES = ['superadmin', 'admin', 'manager', 'editor'];
+const FIELD_STAFF_ROLES = ['staff', 'agent', 'partner', 'technician'];
 
 export async function PUT(request, { params }) {
     try {
@@ -11,7 +12,8 @@ export async function PUT(request, { params }) {
         if (!user) {
             return unauthorizedResponse();
         }
-        if (!ALLOWED_PAYMENT_EDIT_ROLES.includes(user.role)) {
+        const isFieldTech = FIELD_STAFF_ROLES.includes(user.role);
+        if (!ALLOWED_PAYMENT_EDIT_ROLES.includes(user.role) && !isFieldTech) {
             return NextResponse.json({ error: 'Anda tidak memiliki izin mengubah status/nominal tagihan secara langsung' }, { status: 403 });
         }
 
@@ -35,6 +37,23 @@ export async function PUT(request, { params }) {
         const effectiveOwnerId = tenantOwnerId(user);
         if (user.role !== 'superadmin' && currentPayment.ownerId !== effectiveOwnerId) {
             return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
+        }
+
+        if (isFieldTech) {
+            // Teknisi hanya boleh menunda / membatalkan tunda tagihan untuk pelanggan yang ditugaskan kepadanya
+            if (!['postponed', 'pending'].includes(status)) {
+                return NextResponse.json({ error: 'Teknisi hanya dapat menunda atau membatalkan tunda tagihan.' }, { status: 403 });
+            }
+            const assignedCustomer = await db.customer.findFirst({
+                where: {
+                    username: currentPayment.username,
+                    ...(effectiveOwnerId ? { ownerId: effectiveOwnerId } : {})
+                },
+                select: { agentId: true, technicianId: true }
+            });
+            if (!assignedCustomer || (assignedCustomer.agentId !== user.id && assignedCustomer.technicianId !== user.id)) {
+                return NextResponse.json({ error: 'Pelanggan ini tidak ditugaskan kepada Anda.' }, { status: 403 });
+            }
         }
 
         // Pembayaran yang sudah lunas tidak bisa diubah sama sekali

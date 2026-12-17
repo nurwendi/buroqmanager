@@ -71,7 +71,9 @@ let dynamicConfig = {
     allowedIps: process.env.ACS_ALLOWED_IPS || '',
     connectionReqUser: '',
     connectionReqPass: '',
-    customParameters: ''
+    customParameters: '',
+    autoProvision: true,          // kirim kredensial ACS, Connection Request & jadwal lapor ke ONT saat pertama melapor
+    periodicInformInterval: 300   // detik
 };
 
 let currentCustomPort = null;
@@ -855,6 +857,72 @@ function buildDownloadRpc(fileUrl, fileSize = 0, targetFileName = 'firmware.bin'
     </cwmp:Download>`;
 }
 
+/**
+ * PROVISIONING OTOMATIS
+ * Teknisi cukup mengisi ACS URL di ONT. Saat ONT pertama kali melapor, ACS mengirim:
+ *   1) ACS Username/Password resmi, 2) Connection Request Username/Password, 3) Periodic Inform.
+ * Setiap kelompok dikirim terpisah: bila firmware menolak satu kelompok (mis. Huawei menolak ganti password ACS),
+ * kelompok lain tetap diterapkan.
+ */
+function autoProvisionFingerprint() {
+    const c = dynamicConfig;
+    const raw = [c.cwmpUser, c.cwmpPassword, c.connectionReqUser, c.connectionReqPass, c.periodicInformInterval].join('|');
+    return 'ap-' + crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
+
+function buildAutoProvisionGroups(dataModel) {
+    const c = dynamicConfig;
+    const root = dataModel === 'TR-181' ? 'Device.ManagementServer.' : 'InternetGatewayDevice.ManagementServer.';
+    const groups = [];
+    if (c.cwmpUser && c.cwmpPassword) {
+        groups.push({ name: 'ACS Username/Password', params: [
+            [root + 'Username', c.cwmpUser, 'xsd:string'],
+            [root + 'Password', c.cwmpPassword, 'xsd:string'],
+        ] });
+    }
+    if (c.connectionReqUser && c.connectionReqPass) {
+        groups.push({ name: 'Connection Request', params: [
+            [root + 'ConnectionRequestUsername', c.connectionReqUser, 'xsd:string'],
+            [root + 'ConnectionRequestPassword', c.connectionReqPass, 'xsd:string'],
+        ] });
+    }
+    const interval = parseInt(c.periodicInformInterval, 10);
+    if (interval >= 60) {
+        groups.push({ name: 'Periodic Inform', params: [
+            [root + 'PeriodicInformEnable', 'true', 'xsd:boolean'],
+            [root + 'PeriodicInformInterval', String(interval), 'xsd:unsignedInt'],
+        ] });
+    }
+    return groups;
+}
+
+/** Antrekan provisioning sekali per ONT untuk setiap versi pengaturan (berubah pengaturan = dikirim ulang). */
+async function ensureAutoProvisionTask(deviceRecord) {
+    if (dynamicConfig.autoProvision === false) return;
+    if (buildAutoProvisionGroups(deviceRecord.dataModel).length === 0) return;
+    const fp = autoProvisionFingerprint();
+    const done = await prisma.acsTask.findFirst({
+        where: {
+            deviceId: deviceRecord.id, type: 'autoProvision', payload: { contains: fp },
+            // tugas 'sent' yang macet > 10 menit (sesi terputus) dianggap belum selesai -> dikirim ulang
+            OR: [{ status: { not: 'sent' } }, { executedAt: { gt: new Date(Date.now() - 10 * 60000) } }],
+        },
+        select: { id: true },
+    });
+    if (done) return;
+    await prisma.acsTask.deleteMany({ where: { deviceId: deviceRecord.id, type: 'autoProvision', status: 'sent' } });
+    // Hapus antrean versi lama yang belum terkirim
+    await prisma.acsTask.deleteMany({ where: { deviceId: deviceRecord.id, type: 'autoProvision', status: 'pending' } });
+    await prisma.acsTask.create({
+        data: {
+            deviceId: deviceRecord.id,
+            type: 'autoProvision',
+            payload: JSON.stringify({ fingerprint: fp }), // password tidak disimpan di tugas; dibaca dari pengaturan saat dikirim
+            status: 'pending',
+        },
+    });
+}
+
 function buildSetParameterValuesRpc(parameterValues) {
     const structs = parameterValues.map(([name, val, type = 'xsd:string']) => `
         <ParameterValueStruct>
@@ -1040,6 +1108,7 @@ async function handleCwmpRequest(req, res, xmlBody, clientIp) {
             }
         });
         cacheDeviceRecord(deviceRecord);
+        await ensureAutoProvisionTask(deviceRecord).catch((e) => console.warn('[Buroq ACS] auto-provision queue failed:', e?.message));
 
         console.log(`[Buroq ACS] 📡 Inform received from ${deviceRecord.manufacturer} (${deviceRecord.model}) SN: ${deviceRecord.serialNumber} IP: ${clientIp} PPPoE: ${deviceRecord.pppoeUsername || '-'}`);
 
@@ -1142,6 +1211,43 @@ async function handleCwmpRequest(req, res, xmlBody, clientIp) {
     }
 
     // Penanganan respons untuk Task (SetParameterValues / wifiPassword / Reboot)
+    if (session.sentTaskId && session.sentTaskType === 'autoProvision' && session.provision) {
+        const isOk = xmlBody.includes('SetParameterValuesResponse');
+        const isFault = !isOk && (xmlBody.includes(':Fault') || xmlBody.includes('<Fault'));
+        if (isOk || isFault) {
+            const cur = session.provision.current;
+            if (isOk) session.provision.applied.push(cur);
+            else session.provision.failed.push(`${cur} (${(extractXmlTag(xmlBody, 'FaultCode') || '')} ${(extractXmlTag(xmlBody, 'FaultString') || 'Fault')})`.trim());
+            const next = session.provision.groups.shift();
+            if (next) {
+                session.provision.current = next.name;
+                const responseXml = buildSoapEnvelope(cwmpId, buildSetParameterValuesRpc(next.params));
+                res.writeHead(200, {
+                    'Content-Type': 'text/xml; charset="utf-8"',
+                    'Set-Cookie': `ACS_SESSION=${sessionId}; Path=/; HttpOnly`,
+                    'Server': 'BuroqACS/2.0'
+                });
+                res.end(responseXml);
+                return;
+            }
+            const { applied, failed, fingerprint } = session.provision;
+            const allFailed = applied.length === 0;
+            await prisma.acsTask.update({
+                where: { id: session.sentTaskId },
+                data: {
+                    status: allFailed ? 'failed' : 'completed',
+                    error: failed.length ? `Ditolak ONT: ${failed.join('; ')}` : null,
+                    payload: JSON.stringify({ fingerprint, applied, failed }),
+                    executedAt: new Date(),
+                },
+            }).catch(() => {});
+            console.log(`[Buroq ACS] ⚙️ Auto-provision SN ${session.serialNumber}: ok=[${applied.join(', ')}] gagal=[${failed.join('; ')}]`);
+            session.sentTaskId = null;
+            session.sentTaskType = null;
+            session.provision = null;
+        }
+    }
+
     if (session.sentTaskId) {
         if (xmlBody.includes('SetParameterValuesResponse') || xmlBody.includes('RebootResponse') || xmlBody.includes('DownloadResponse') || xmlBody.includes('TransferComplete')) {
             await prisma.acsTask.update({
@@ -1202,7 +1308,20 @@ async function handleCwmpRequest(req, res, xmlBody, clientIp) {
         });
 
         let rpcBody = '';
-        if (nextTask.type === 'reboot') {
+        if (nextTask.type === 'autoProvision') {
+            const groups = buildAutoProvisionGroups(session.dataModel);
+            const first = groups.shift();
+            let fingerprint = '';
+            try { fingerprint = JSON.parse(nextTask.payload || '{}').fingerprint || ''; } catch {}
+            if (first) {
+                session.provision = { groups, current: first.name, applied: [], failed: [], fingerprint };
+                rpcBody = buildSetParameterValuesRpc(first.params);
+            } else {
+                await prisma.acsTask.update({ where: { id: nextTask.id }, data: { status: 'completed', error: 'Tidak ada yang perlu dikirim' } }).catch(() => {});
+                session.sentTaskId = null;
+                session.sentTaskType = null;
+            }
+        } else if (nextTask.type === 'reboot') {
             rpcBody = `<cwmp:Reboot><CommandKey>reboot-${nextTask.id}</CommandKey></cwmp:Reboot>`;
         } else if (nextTask.type === 'setParameterValues') {
             const paramList = JSON.parse(nextTask.payload || '[]');

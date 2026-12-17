@@ -9,11 +9,11 @@ export default function InvoiceMonthModal({ handleGenerateForMonth, setShowMonth
         {/* Month Selection Modal for Invoice Generation */}
         {
             showMonthModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
+                        className="popup-panel p-6 w-full max-w-md"
                     >
                         <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">{t('billing.generateTitle')}</h2>
                         <div className="space-y-3">

@@ -52,34 +52,34 @@ export default function AccountingPage() {
                 </button>
             </div>
 
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-border">
                         <tr>
-                            <th className="p-3 font-semibold text-gray-700">{t('common.username')}</th>
-                            <th className="p-3 font-semibold text-gray-700">{t('pppoe.ipAddress')}</th>
-                            <th className="p-3 font-semibold text-gray-700">{t('radius.startTime')}</th>
-                            <th className="p-3 font-semibold text-gray-700">{t('radius.nasIp')}</th>
-                            <th className="p-3 font-semibold text-gray-700">{t('radius.usageUpDown')}</th>
+                            <th className="p-3 font-semibold text-gray-700 dark:text-gray-200">{t('common.username')}</th>
+                            <th className="p-3 font-semibold text-gray-700 dark:text-gray-200">{t('pppoe.ipAddress')}</th>
+                            <th className="p-3 font-semibold text-gray-700 dark:text-gray-200">{t('radius.startTime')}</th>
+                            <th className="p-3 font-semibold text-gray-700 dark:text-gray-200">{t('radius.nasIp')}</th>
+                            <th className="p-3 font-semibold text-gray-700 dark:text-gray-200">{t('radius.usageUpDown')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
                             <tr><td colSpan="5" className="p-4 text-center">{t('pppoe.loadingData')}</td></tr>
                         ) : sessions.length === 0 ? (
-                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">{t('radius.noOnlineUsers')}</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center text-gray-500 dark:text-gray-400">{t('radius.noOnlineUsers')}</td></tr>
                         ) : (
                             sessions.map((s) => (
-                                <tr key={s.radacctid} className="border-b hover:bg-gray-50">
-                                    <td className="p-3 font-semibold text-blue-600">{s.username}</td>
-                                    <td className="p-3 font-mono text-gray-600">{s.framedipaddress}</td>
+                                <tr key={s.radacctid} className="border-b border-border hover:bg-gray-50 dark:hover:bg-white/5">
+                                    <td className="p-3 font-semibold text-blue-600 dark:text-blue-400">{s.username}</td>
+                                    <td className="p-3 font-mono text-gray-600 dark:text-gray-300">{s.framedipaddress}</td>
                                     <td className="p-3">{new Date(s.acctstarttime).toLocaleString()}</td>
-                                    <td className="p-3 text-gray-500">{s.nasipaddress}</td>
+                                    <td className="p-3 text-gray-500 dark:text-gray-400">{s.nasipaddress}</td>
                                     <td className="p-3">
-                                        <span className="text-green-600">↑ {formatBytes(s.acctinputoctets)}</span>
-                                        <span className="mx-2 text-gray-300">|</span>
-                                        <span className="text-blue-600">↓ {formatBytes(s.acctoutputoctets)}</span>
+                                        <span className="text-green-600 dark:text-green-400">↑ {formatBytes(s.acctinputoctets)}</span>
+                                        <span className="mx-2 text-gray-300 dark:text-gray-600">|</span>
+                                        <span className="text-blue-600 dark:text-blue-400">↓ {formatBytes(s.acctoutputoctets)}</span>
                                     </td>
                                 </tr>
                             ))

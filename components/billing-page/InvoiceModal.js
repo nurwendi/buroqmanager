@@ -6,18 +6,18 @@ import { confirmDialog, notify } from '@/lib/notify';
 import { motion } from '@/lib/motion';
 
 /** Dipisah dari app/billing/page.js agar halaman lebih ringkas; perilaku tidak berubah. */
-export default function InvoiceModal({ customersData, fetchData, formData, formatCurrency, formatDate, getWhatsAppFormattedUrl, invoiceSettings, loading, printFormat, selectedInvoice, setFormData, setPrintFormat, setShowInvoiceModal, setShowModal, showInvoiceModal, t }) {
+export default function InvoiceModal({ customersData, fetchData, formData, formatCurrency, formatDate, getWhatsAppFormattedUrl, invoiceSettings, loading, printFormat, selectedInvoice, setFormData, setPrintFormat, setShowInvoiceModal, setShowModal, showInvoiceModal, t, userRole }) {
     return (
         <>
         {/* Invoice Modal */}
         {
             showInvoiceModal && selectedInvoice && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm print:p-0 print:bg-white print:static print:block">
+                <div className="fixed inset-0 z-50 overflow-y-auto popup-overlay print:p-0 print:bg-white print:static print:block">
                     <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl print:shadow-none print:w-full print:max-w-none print:rounded-none print:bg-white print:text-black ${printFormat === 'thermal' ? 'max-w-[350px] mx-auto print:max-w-[80mm] print:mx-0' : 'p-8'}`}
+                            className={`popup-panel w-full max-w-2xl print:shadow-none print:w-full print:max-w-none print:rounded-none print:!bg-white print:!text-black ${printFormat === 'thermal' ? 'max-w-[350px] mx-auto print:max-w-[80mm] print:mx-0' : 'p-8'}`}
                         >
                             {/* Print Controls */}
                             <div className="flex justify-between items-center mb-6 print:hidden p-6 pb-0">
@@ -130,7 +130,7 @@ export default function InvoiceModal({ customersData, fetchData, formData, forma
                                 >
                                     <Printer size={18} /> {t('billing.printInvoiceBtn')}
                                 </button>
-                                {selectedInvoice.status !== 'completed' && (
+                                {selectedInvoice.status !== 'completed' && selectedInvoice.status !== 'paid' && (
                                     <>
                                         <button
                                             onClick={() => {
@@ -151,50 +151,107 @@ export default function InvoiceModal({ customersData, fetchData, formData, forma
                                         >
                                             <DollarSign size={18} /> {t('billing.payNow')}
                                         </button>
-                                        <button
-                                            onClick={async () => {
-                                                if (!await confirmDialog(t('billing.postponeConfirm') || 'Tunda tagihan ini ke bulan depan?')) return;
-                                                try {
-                                                    const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
-                                                        method: 'PUT',
-                                                        headers: { 'Content-Type': 'application/json' },
-                                                        body: JSON.stringify({ status: 'postponed' }),
-                                                    });
-                                                    const data = await res.json();
-                                                    if (res.ok) {
-                                                        notify(t('billing.postponeSuccess'));
-                                                        setShowInvoiceModal(false);
-                                                        fetchData();
-                                                    } else {
-                                                        notify(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
+                                        {selectedInvoice.status === 'postponed' ? (
+                                            <button
+                                                onClick={async () => {
+                                                    if (!await confirmDialog('Batalkan tunda bayar dan kembalikan ke status Belum Bayar?')) return;
+                                                    try {
+                                                        const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
+                                                            method: 'PUT',
+                                                            headers: { 'Content-Type': 'application/json' },
+                                                            body: JSON.stringify({ status: 'pending' }),
+                                                        });
+                                                        const data = await res.json();
+                                                        if (res.ok) {
+                                                            notify('Status tunda bayar dibatalkan.');
+                                                            setShowInvoiceModal(false);
+                                                            fetchData();
+                                                        } else {
+                                                            notify((data.error || 'Gagal membatalkan tunda bayar'));
+                                                        }
+                                                    } catch (error) {
+                                                        notify('Error: ' + error.message);
                                                     }
-                                                } catch (error) {
-                                                    console.error('Failed to postpone payment', error);
-                                                    notify('Error: ' + error.message);
-                                                }
-                                            }}
-                                            className={`px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                        >
-                                            <Calendar size={18} /> {t('billing.postponePay')}
-                                        </button>
+                                                }}
+                                                className={`px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
+                                            >
+                                                <Calendar size={18} /> Batalkan Tunda
+                                            </button>
+                                        ) : (
+                                            <button
+                                                onClick={async () => {
+                                                    if (!await confirmDialog(t('billing.postponeConfirm') || 'Tunda pembayaran tagihan ini agar tidak terisolir otomatis?')) return;
+                                                    try {
+                                                        const res = await fetch(`/api/billing/payments/${selectedInvoice.id}`, {
+                                                            method: 'PUT',
+                                                            headers: { 'Content-Type': 'application/json' },
+                                                            body: JSON.stringify({ status: 'postponed' }),
+                                                        });
+                                                        const data = await res.json();
+                                                        if (res.ok) {
+                                                            notify(t('billing.postponeSuccess'));
+                                                            setShowInvoiceModal(false);
+                                                            fetchData();
+                                                        } else {
+                                                            notify(t('billing.postponeError') + ': ' + (data.error || 'Unknown error'));
+                                                        }
+                                                    } catch (error) {
+                                                        console.error('Failed to postpone payment', error);
+                                                        notify('Error: ' + error.message);
+                                                    }
+                                                }}
+                                                className={`px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
+                                            >
+                                                <Calendar size={18} /> {t('billing.postponePay')}
+                                            </button>
+                                        )}
                                     </>
                                 )}
                                 {selectedInvoice.status === 'completed' && (
-                                    <a
-                                        href={getWhatsAppFormattedUrl(selectedInvoice).url || '#'}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={(e) => {
-                                            const res = getWhatsAppFormattedUrl(selectedInvoice);
-                                            if (res.error) {
-                                                e.preventDefault();
-                                                notify(res.error);
-                                            }
-                                        }}
-                                        className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
-                                    >
-                                        <MessageCircle size={18} /> {t('billing.sendWhatsApp')}
-                                    </a>
+                                    <>
+                                        <a
+                                            href={getWhatsAppFormattedUrl(selectedInvoice).url || '#'}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => {
+                                                const res = getWhatsAppFormattedUrl(selectedInvoice);
+                                                if (res.error) {
+                                                    e.preventDefault();
+                                                    notify(res.error);
+                                                }
+                                            }}
+                                            className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
+                                        >
+                                            <MessageCircle size={18} /> {t('billing.sendWhatsApp')}
+                                        </a>
+                                        {(userRole === 'admin' || userRole === 'superadmin') && (
+                                            <button
+                                                onClick={async () => {
+                                                    if (!await confirmDialog('Batalkan status LUNAS pada tagihan ini dan kembalikan ke Belum Bayar (pending)? Komisi terkait juga akan dihapus.')) return;
+                                                    try {
+                                                        const res = await fetch('/api/billing/payments', {
+                                                            method: 'PATCH',
+                                                            headers: { 'Content-Type': 'application/json' },
+                                                            body: JSON.stringify({ ids: [selectedInvoice.id], status: 'pending', revertPaid: true }),
+                                                        });
+                                                        const data = await res.json();
+                                                        if (res.ok) {
+                                                            notify('Status tagihan dikembalikan ke Belum Bayar.');
+                                                            setShowInvoiceModal(false);
+                                                            fetchData();
+                                                        } else {
+                                                            notify(data.error || 'Gagal membatalkan status lunas.');
+                                                        }
+                                                    } catch (error) {
+                                                        notify('Error: ' + error.message);
+                                                    }
+                                                }}
+                                                className={`px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 flex items-center justify-center gap-2 ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
+                                            >
+                                                Batalkan Lunas
+                                            </button>
+                                        )}
+                                    </>
                                 )}
                                 <button
                                     onClick={() => setShowInvoiceModal(false)}

@@ -531,8 +531,30 @@
   --foreground: var(--neutral-900);
   --card: #ffffff;
   --card-foreground: var(--neutral-900);
-  --popover: #ffffff;
-  --popover-foreground: var(--neutral-900);
+
+  /* =====================================================================
+     PENGATURAN POPUP / MODAL GLOBAL (MODE TERANG)
+     ---------------------------------------------------------------------
+     Ubah nilai di satu blok ini (dan blok .dark di bawah) untuk mengubah
+     tampilan SELURUH popup, modal, dialog konfirmasi, dropdown, popover,
+     peta popup, dan toast di seluruh halaman sekaligus.
+     ===================================================================== */
+  --popup-overlay-bg: rgb(15 23 42 / 0.55);
+  --popup-overlay-blur: 6px;
+  --popup-bg: #ffffff;
+  --popup-fg: var(--neutral-900);
+  --popup-muted-fg: var(--neutral-500);
+  --popup-header-bg: var(--neutral-50);
+  --popup-surface-bg: var(--neutral-50);
+  --popup-border: var(--neutral-200);
+  --popup-input-bg: #ffffff;
+  --popup-input-border: var(--neutral-300);
+  --popup-radius: 1rem;
+  --popup-dropdown-radius: 0.875rem;
+  --popup-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.24), 0 8px 16px -6px rgb(15 23 42 / 0.1);
+
+  --popover: var(--popup-bg);
+  --popover-foreground: var(--popup-fg);
   --primary: var(--brand-600);
   --primary-foreground: #ffffff;
   --secondary: var(--neutral-100);
@@ -568,8 +590,24 @@
   --foreground: var(--neutral-100);
   --card: oklch(0.215 0.024 var(--neutral-h));
   --card-foreground: var(--neutral-100);
-  --popover: oklch(0.235 0.026 var(--neutral-h));
-  --popover-foreground: var(--neutral-100);
+
+  /* =====================================================================
+     PENGATURAN POPUP / MODAL GLOBAL (MODE GELAP)
+     ===================================================================== */
+  --popup-overlay-bg: rgb(2 6 23 / 0.72);
+  --popup-overlay-blur: 6px;
+  --popup-bg: oklch(0.225 0.025 var(--neutral-h));
+  --popup-fg: var(--neutral-100);
+  --popup-muted-fg: var(--neutral-400);
+  --popup-header-bg: oklch(0.195 0.022 var(--neutral-h));
+  --popup-surface-bg: oklch(0.265 0.026 var(--neutral-h));
+  --popup-border: oklch(1 0 0 / 12%);
+  --popup-input-bg: oklch(0.185 0.022 var(--neutral-h));
+  --popup-input-border: oklch(1 0 0 / 16%);
+  --popup-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.62), 0 8px 18px -6px rgb(0 0 0 / 0.42);
+
+  --popover: var(--popup-bg);
+  --popover-foreground: var(--popup-fg);
   --primary: var(--brand-500);
   --primary-foreground: #ffffff;
   --secondary: oklch(0.27 0.026 var(--neutral-h));
@@ -633,16 +671,115 @@
   }
 }
 
-/* Overlay modal: tengah jika muat, bisa di-scroll jika konten lebih tinggi dari layar (HP) */
-@layer utilities {
+/* =====================================================================
+   SISTEM CLASS POPUP / MODAL / DROPDOWN GLOBAL
+   ---------------------------------------------------------------------
+   Semua class di bawah otomatis membaca variabel --popup-* di :root & .dark.
+   ===================================================================== */
+@layer components {
+  .popup-overlay,
   .modal-overlay {
+    background-color: var(--popup-overlay-bg);
+    backdrop-filter: blur(var(--popup-overlay-blur));
+    -webkit-backdrop-filter: blur(var(--popup-overlay-blur));
     overflow-y: auto;
     overscroll-behavior: contain;
     align-items: flex-start !important;
   }
+
+  .popup-overlay > :not(.absolute):not(.fixed),
   .modal-overlay > :not(.absolute):not(.fixed) {
     margin-top: auto;
     margin-bottom: auto;
+  }
+
+  .popup-panel {
+    background-color: var(--popup-bg) !important;
+    color: var(--popup-fg);
+    border: 1px solid var(--popup-border) !important;
+    border-radius: var(--popup-radius);
+    box-shadow: var(--popup-shadow);
+  }
+
+  .popup-header {
+    background-color: var(--popup-header-bg);
+    border-bottom: 1px solid var(--popup-border);
+  }
+
+  .popup-footer {
+    background-color: var(--popup-header-bg);
+    border-top: 1px solid var(--popup-border);
+  }
+
+  .popup-surface {
+    background-color: var(--popup-surface-bg);
+    border: 1px solid var(--popup-border);
+  }
+
+  .popup-dropdown {
+    background-color: var(--popup-bg) !important;
+    color: var(--popup-fg);
+    border: 1px solid var(--popup-border) !important;
+    border-radius: var(--popup-dropdown-radius);
+    box-shadow: var(--popup-shadow);
+  }
+
+  /* Input, textarea, select di dalam popup otomatis mengikuti tema popup */
+  .popup-panel :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea, select) {
+    background-color: var(--popup-input-bg);
+    color: var(--popup-fg);
+    border-color: var(--popup-input-border);
+  }
+
+  .popup-panel :where(input::placeholder, textarea::placeholder) {
+    color: var(--popup-muted-fg);
+  }
+}
+
+/* Pengaman otomatis: panel modal lama di dalam .modal-overlay / .popup-overlay
+   yang belum memakai .popup-panel tetap otomatis mengikuti --popup-* di Dark Mode */
+.dark :where(.popup-overlay, .modal-overlay) > :where(div:not(.absolute):not(.fixed)) {
+  background-color: var(--popup-bg);
+  color: var(--popup-fg);
+  border-color: var(--popup-border);
+}
+
+.dark .popup-panel :where(h1, h2, h3, h4) {
+  color: var(--popup-fg);
+}
+
+.dark .popup-panel :where(label) {
+  color: var(--neutral-200);
+}
+
+/* Popup Peta (Leaflet) otomatis mengikuti --popup-* */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popup-bg) !important;
+  color: var(--popup-fg) !important;
+  border: 1px solid var(--popup-border);
+}
+.leaflet-popup-content-wrapper {
+  box-shadow: var(--popup-shadow) !important;
+  border-radius: var(--popup-dropdown-radius) !important;
+}
+.leaflet-popup-content {
+  margin: 12px 16px !important;
+}
+
+/* Saat cetak struk / invoice (Ctrl+P), kembalikan kertas ke putih bersih */
+@media print {
+  .popup-overlay,
+  .modal-overlay {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .popup-panel {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 }
 

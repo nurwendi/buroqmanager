@@ -16,7 +16,10 @@ export const DEFAULT_ACS_CONFIG = {
     allowedIps: process.env.ACS_ALLOWED_IPS || '',
     connectionReqUser: '',
     connectionReqPass: '',
-    customParameters: ''
+    customParameters: '',
+    autoProvision: true,
+    periodicInformInterval: 300,
+    strictCwmpAuth: false
 };
 
 export async function GET(request) {
@@ -67,7 +70,19 @@ export async function GET(request) {
             }
         } catch {}
 
-        return NextResponse.json({ config: maskedConfig, serverStatus });
+        // Ringkasan provisioning otomatis per ONT
+        let provisionStats = { completed: 0, partial: 0, failed: 0, pending: 0 };
+        try {
+            const rows = await db.acsTask.groupBy({ by: ['status'], where: { type: 'autoProvision' }, _count: { _all: true } });
+            for (const r of rows) {
+                if (r.status === 'completed') provisionStats.completed += r._count._all;
+                else if (r.status === 'failed') provisionStats.failed += r._count._all;
+                else provisionStats.pending += r._count._all;
+            }
+            provisionStats.partial = await db.acsTask.count({ where: { type: 'autoProvision', status: 'completed', NOT: { error: null } } });
+        } catch {}
+
+        return NextResponse.json({ config: maskedConfig, serverStatus, provisionStats });
     } catch (error) {
         return NextResponse.json({ error: 'Gagal memuat pengaturan ACS.' }, { status: 500 });
     }
@@ -140,6 +155,9 @@ export async function POST(request) {
             connectionReqUser: String(body.connectionReqUser || '').trim(),
             connectionReqPass: resolvedConnReqPass,
             customParameters: cleanParams.join('\n'),
+            autoProvision: body.autoProvision !== false,
+            periodicInformInterval: Math.min(86400, Math.max(60, parseInt(body.periodicInformInterval, 10) || 300)),
+            strictCwmpAuth: Boolean(body.strictCwmpAuth && String(body.cwmpUser || '').trim() && resolvedCwmpPass),
             updatedAt: new Date().toISOString()
         };
 

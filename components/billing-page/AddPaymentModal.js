@@ -10,11 +10,11 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
         {/* Add Payment Modal */}
         {
             showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md text-gray-900 dark:text-gray-100"
+                        className="popup-panel p-6 w-full max-w-md"
                     >
                         <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
                             {lastRecordedPayment ? t('billing.paymentRecorded') : t('billing.recordPayment')}
@@ -97,7 +97,7 @@ export default function AddPaymentModal({ fetchCustomerDetails, formData, format
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                         />
                                         {showUserDropdown && (
-                                            <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
+                                            <div className="popup-dropdown absolute z-10 w-full mt-1 max-h-60 overflow-auto">
                                                 {users.filter(u => (u.name || '').toLowerCase().includes(userSearchTerm.toLowerCase())).length === 0 ? (
                                                     <div className="px-4 py-2 text-gray-500 dark:text-gray-400 text-sm">{t('billing.noUsersFound')}</div>
                                                 ) : (

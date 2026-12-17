@@ -191,7 +191,7 @@ export default function Navbar() {
                                 </button>
 
                                 {isBillingOpen && (
-                                    <div className="absolute top-full mt-2 bg-popover text-popover-foreground rounded-xl shadow-lg py-1.5 min-w-[220px] border border-border">
+                                    <div className="popup-dropdown absolute top-full mt-2 py-1.5 min-w-[220px]">
                                         {billingReportItems.map((item) => (
                                             <Link
                                                 key={item.href}
@@ -229,7 +229,7 @@ export default function Navbar() {
 
                                 {/* Dropdown Menu */}
                                 {isPppoeOpen && (
-                                    <div className="absolute top-full mt-2 bg-popover text-popover-foreground rounded-xl shadow-lg py-1.5 min-w-[220px] border border-border">
+                                    <div className="popup-dropdown absolute top-full mt-2 py-1.5 min-w-[220px]">
                                         {pppoeItems.map((item) => (
                                             <Link
                                                 key={item.href}

@@ -51,7 +51,7 @@ export default function ClientLayout({ children }) {
                     {/* Transisi halaman: fade CSS singkat (tanpa pustaka animasi di setiap halaman) */}
                     <div
                         key={pathname}
-                        className={`page-enter relative z-10 min-h-screen ${!isPublicPage ? 'w-full pt-20 px-2 sm:px-3 md:pt-24 md:px-4 pb-10 md:pb-12' : ''}`}
+                        className={`page-enter relative z-10 min-h-screen ${!isPublicPage ? 'w-full max-w-none pt-20 px-2 sm:px-3 md:pt-20 md:px-4 pb-10 md:pb-6' : ''}`}
                     >
                         {children}
                     </div>

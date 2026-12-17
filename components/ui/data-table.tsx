@@ -42,15 +42,15 @@ export function DataTable<TData, TValue>({ columns, data, title }: DataTableProp
       )}
 
       {/* Scrollable table container */}
-      <div className="overflow-hidden w-full min-w-0 rounded-xl bg-white shadow-sm">
+      <div className="overflow-hidden w-full min-w-0 rounded-xl card">
         <Table className="w-full min-w-[500px]">
-          <TableHeader className="bg-gray-100">
+          <TableHeader className="bg-gray-100 dark:bg-gray-800/70">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className="truncate px-4 py-3 text-center font-semibold text-gray-900"
+                    className="truncate px-4 py-3 text-center font-semibold text-gray-900 dark:text-gray-100"
                     style={{ width: (header.column.columnDef.meta as any)?.width }}
                   >
                     {header.isPlaceholder
@@ -67,12 +67,12 @@ export function DataTable<TData, TValue>({ columns, data, title }: DataTableProp
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0"
+                  className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors border-b border-border last:border-0"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className="truncate px-4 py-3 text-center text-sm text-gray-700"
+                      className="truncate px-4 py-3 text-center text-sm text-gray-700 dark:text-gray-200"
                       style={{ width: (cell.column.columnDef.meta as any)?.width }}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

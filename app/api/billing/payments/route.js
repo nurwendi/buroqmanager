@@ -39,7 +39,10 @@ export async function GET(request) {
     }
 
     let where = {};
-    if (status) where.status = status;
+    if (status) {
+        const statuses = status.split(',').map(s => s.trim()).filter(Boolean);
+        where.status = statuses.length > 1 ? { in: statuses } : statuses[0];
+    }
     if (monthParam !== null && monthParam !== '' && !isNaN(parseInt(monthParam))) {
         where.month = parseInt(monthParam);
     }
@@ -368,7 +371,7 @@ export async function PATCH(request) {
         }
 
         const body = await request.json();
-        const { ids, status } = body;
+        const { ids, status, revertPaid } = body;
 
         if (!ids || !Array.isArray(ids) || ids.length === 0) {
             return NextResponse.json({ error: 'Pilih minimal satu data.' }, { status: 400 });
@@ -451,8 +454,25 @@ export async function PATCH(request) {
                     }).catch((e) => console.warn('[Payment PATCH] Langkah setelah lunas gagal:', e?.message));
                 }
             }
+        } else if (revertPaid === true && status === 'pending' && (user.role === 'admin' || user.role === 'superadmin')) {
+            // Khusus Admin/Superadmin: batalkan status lunas kembali ke belum bayar (pending) & hapus komisi terkait
+            const targetPaid = await db.payment.findMany({
+                where: { id: { in: ids }, status: { in: ['completed', 'paid'] }, ...ownerFilter },
+                select: { id: true }
+            });
+            if (targetPaid.length > 0) {
+                const paidIds = targetPaid.map(p => p.id);
+                await db.$transaction([
+                    db.commission.deleteMany({ where: { paymentId: { in: paidIds } } }),
+                    db.payment.updateMany({
+                        where: { id: { in: paidIds } },
+                        data: { status: 'pending' }
+                    })
+                ]);
+                updatedCount = paidIds.length;
+            }
         } else {
-            // Tagihan yang sudah lunas tidak bisa diubah statusnya
+            // Tagihan yang sudah lunas tidak bisa diubah statusnya tanpa konfirmasi revertPaid
             const result = await db.payment.updateMany({
                 where: { id: { in: ids }, status: { notIn: ['completed', 'paid'] }, ...ownerFilter },
                 data: { status: status }

@@ -148,7 +148,7 @@ export default function BackupSettings() {
     };
 
     return (
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="w-full space-y-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
                 <div className="flex items-center gap-3">
                     <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg text-purple-600 dark:text-purple-400">
@@ -270,8 +270,8 @@ export default function BackupSettings() {
 
             {/* Confirmation Dialogs */}
             {confirmRestore && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl border border-white/20 dark:border-white/10">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 max-w-md w-full mx-4">
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('backup.confirmRestore') || 'Confirm Restore'}</h3>
                         <p className="text-gray-600 dark:text-gray-300 mb-4">
                             {t('backup.restoreWarning') || 'Are you sure you want to restore from this backup? Current data will be replaced.'}
@@ -298,8 +298,8 @@ export default function BackupSettings() {
             )}
 
             {confirmDelete && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl border border-gray-200 dark:border-gray-700">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 max-w-md w-full mx-4">
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('messages.confirmAction') || 'Confirm Delete'}</h3>
                         <p className="text-gray-600 dark:text-gray-300 mb-4">
                             {t('messages.confirmDelete') || 'Are you sure you want to delete this backup? This action cannot be undone.'}

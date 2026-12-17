@@ -10,14 +10,14 @@ export default function BulkEditModal({ bulkEditData, handleBulkEditSubmit, load
         <>
         <AnimatePresence>
             {showBulkEditModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm modal-overlay">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 popup-overlay">
                     <motion.div
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.95, opacity: 0 }}
-                        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden"
+                        className="popup-panel w-full max-w-md overflow-hidden"
                     >
-                        <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+                        <div className="popup-header p-6 flex justify-between items-center">
                             <h3 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                 <UsersIcon className="text-purple-500" />
                                 {t('pppoe.bulkEditStaff')}

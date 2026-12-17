@@ -649,8 +649,8 @@ export default function SettingsPage() {
             {/* Edit/Add Modal */}
             {
                 isEditing && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                        <div className="popup-panel p-6 w-full max-w-md">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{currentConnection ? t('routers.editConnection') : t('routers.addConnection')}</h3>
                                 <button onClick={() => setIsEditing(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
@@ -738,9 +738,9 @@ export default function SettingsPage() {
             {/* Isolir Config Modal */}
             {
                 showConfigModal && (
-                    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-                        <div className="bg-white dark:bg-gray-900 rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700 flex flex-col">
-                            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 popup-overlay">
+                        <div className="popup-panel w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col">
+                            <div className="popup-header p-6 flex justify-between items-center">
                                 <div>
                                     <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                         <Settings className="text-blue-500" />
@@ -843,7 +843,7 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                            <div className="popup-footer p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
                                 <div className="flex items-center gap-2 w-full sm:w-auto">
                                     <Select
                                         value={targetIsolirRouterId}
@@ -891,11 +891,11 @@ export default function SettingsPage() {
             {/* Add NAS Modal */}
             {
                 showNasModal && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
+                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                        <div className="popup-panel p-6 w-full max-w-md">
                             <div className="flex justify-between items-center mb-4">
                                 <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{t('routers.addRadiusClient')}</h3>
-                                <button onClick={() => setShowNasModal(false)} className="text-gray-500 hover:text-gray-700">
+                                <button onClick={() => setShowNasModal(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
                                     <X size={20} />
                                 </button>
                             </div>
@@ -938,7 +938,7 @@ export default function SettingsPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowNasModal(false)}
-                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md"
+                                        className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-md"
                                     >
                                         {t('common.cancel')}
                                     </button>

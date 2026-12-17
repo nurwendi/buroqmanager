@@ -104,51 +104,51 @@ export default function AgentBillingPage() {
             ) : stats && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {/* Total Generated (Revenue) */}
-                    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                    <div className="card p-6">
                         <div className="flex items-center justify-between mb-4">
                             <div className="p-3 bg-blue-50/30 dark:bg-blue-900/30 backdrop-blur-xl text-blue-600 dark:text-blue-400 rounded-lg border border-blue-200/50 dark:border-blue-800/50 shadow-lg">
                                 <DollarSign size={24} />
                             </div>
                             <span className="text-sm font-medium text-gray-400">{t('agentDashboard.totalGenerated')}</span>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalRevenue)}</h3>
-                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.totalGeneratedDesc')}</p>
+                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{formatCurrency(stats.totalRevenue)}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('agentDashboard.totalGeneratedDesc')}</p>
                     </div>
 
                     {/* Agent Commission */}
-                    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                    <div className="card p-6">
                         <div className="flex items-center justify-between mb-4">
                             <div className="p-3 bg-green-50/30 dark:bg-green-900/30 backdrop-blur-xl text-green-600 dark:text-green-400 rounded-lg border border-green-200/50 dark:border-green-800/50 shadow-lg">
                                 <DollarSign size={24} />
                             </div>
                             <span className="text-sm font-medium text-gray-400">{t('agentDashboard.agentCommission')}</span>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(stats.commission)}</h3>
-                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.agentCommissionDesc')}</p>
+                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{formatCurrency(stats.commission)}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('agentDashboard.agentCommissionDesc')}</p>
                     </div>
 
                     {/* Paid Customers */}
-                    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                    <div className="card p-6">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="p-3 bg-purple-50 text-purple-600 rounded-lg">
+                            <div className="p-3 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg">
                                 <UserCheck size={24} />
                             </div>
                             <span className="text-sm font-medium text-gray-400">{t('agentDashboard.paidCustomers')}</span>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900">{stats.paidCount}</h3>
-                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.paidCustomersDesc')}</p>
+                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{stats.paidCount}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('agentDashboard.paidCustomersDesc')}</p>
                     </div>
 
                     {/* Unpaid Customers */}
-                    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                    <div className="card p-6">
                         <div className="flex items-center justify-between mb-4">
                             <div className="p-3 bg-red-50/30 dark:bg-red-900/30 backdrop-blur-xl text-red-600 dark:text-red-400 rounded-lg border border-red-200/50 dark:border-red-800/50 shadow-lg">
                                 <UserX size={24} />
                             </div>
                             <span className="text-sm font-medium text-gray-400">{t('agentDashboard.unpaidCustomers')}</span>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900">{stats.unpaidCount}</h3>
-                        <p className="text-sm text-gray-500 mt-1">{t('agentDashboard.unpaidCustomersDesc')}</p>
+                        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{stats.unpaidCount}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('agentDashboard.unpaidCustomersDesc')}</p>
                     </div>
                 </div>
             )}

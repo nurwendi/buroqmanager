@@ -88,11 +88,38 @@ export async function GET(request) {
 
         const customersList = await db.customer.findMany(queryOptions);
 
+        // Hitung tagihan belum lunas (termasuk postponed) per pelanggan dalam 1 query agregasi cepat
+        const usernames = customersList.map(c => c.username).filter(Boolean);
+        let unpaidByKey = new Map();
+        if (usernames.length > 0) {
+            const unpaidWhere = {
+                status: { in: ['pending', 'unpaid', 'failed', 'challenge', 'postponed'] },
+                username: { in: usernames },
+                ...(where.ownerId && typeof where.ownerId === 'string' ? { ownerId: where.ownerId } : {})
+            };
+            const groupedUnpaid = await db.payment.groupBy({
+                by: ['username', 'ownerId'],
+                where: unpaidWhere,
+                _count: { _all: true },
+                _sum: { amount: true }
+            }).catch(() => []);
+            for (const g of groupedUnpaid) {
+                const key = `${g.ownerId || ''}:${g.username}`;
+                unpaidByKey.set(key, {
+                    unpaidCount: g._count?._all || 0,
+                    unpaidAmount: Number(g._sum?.amount || 0)
+                });
+            }
+        }
+
         const customers = customersList.reduce((acc, curr) => {
             const { password: _pw, expoPushToken: _pt, ...safeCurr } = curr;
+            const uInfo = unpaidByKey.get(`${curr.ownerId || ''}:${curr.username}`) || { unpaidCount: 0, unpaidAmount: 0 };
             acc[curr.username] = {
                 ...safeCurr,
-                isIsolir: curr.profile?.name?.toLowerCase().includes('isolir') || false
+                isIsolir: curr.profile?.name?.toLowerCase().includes('isolir') || false,
+                unpaidCount: uInfo.unpaidCount,
+                unpaidAmount: uInfo.unpaidAmount
             };
             return acc;
         }, {});

@@ -92,30 +92,30 @@ export default function NasPage() {
                 </button>
             </div>
 
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="card overflow-hidden">
                 <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-gray-50 dark:bg-gray-800/60 border-b border-border">
                         <tr>
-                            <th className="p-4 font-semibold text-gray-700">{t('radius.nasIp')}</th>
-                            <th className="p-4 font-semibold text-gray-700">{t('radius.shortname')}</th>
-                            <th className="p-4 font-semibold text-gray-700">{t('radius.secret')}</th>
-                            <th className="p-4 font-semibold text-gray-700">{t('common.description')}</th>
-                            <th className="p-4 font-semibold text-gray-700">{t('common.actions')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('radius.nasIp')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('radius.shortname')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('radius.secret')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('common.description')}</th>
+                            <th className="p-4 font-semibold text-gray-700 dark:text-gray-200">{t('common.actions')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
                             <tr><td colSpan="5" className="p-4 text-center">{t('common.loading')}</td></tr>
                         ) : nasList.length === 0 ? (
-                            <tr><td colSpan="5" className="p-4 text-center text-gray-500">{t('radius.noNas')}</td></tr>
+                            <tr><td colSpan="5" className="p-4 text-center text-gray-500 dark:text-gray-400">{t('radius.noNas')}</td></tr>
                         ) : (
                             nasList.map(nas => (
-                                <tr key={nas.id} className="border-b hover:bg-gray-50">
-                                    <td className="p-4 font-mono text-blue-600">{nas.nasname}</td>
+                                <tr key={nas.id} className="border-b border-border hover:bg-gray-50 dark:hover:bg-white/5">
+                                    <td className="p-4 font-mono text-blue-600 dark:text-blue-400">{nas.nasname}</td>
                                     <td className="p-4">{nas.shortname || '-'}</td>
-                                    <td className="p-4 font-mono bg-gray-100 rounded px-2 py-1 text-sm">{nas.secret}</td>
-                                    <td className="p-4 text-gray-500">{nas.description || '-'}</td>
+                                    <td className="p-4"><span className="font-mono bg-gray-100 dark:bg-gray-800 rounded px-2 py-1 text-sm">{nas.secret}</span></td>
+                                    <td className="p-4 text-gray-500 dark:text-gray-400">{nas.description || '-'}</td>
                                     <td className="p-4">
                                         <button
                                             onClick={() => handleDeleteNas(nas.id)}
@@ -134,34 +134,34 @@ export default function NasPage() {
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 modal-overlay">
-                    <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
-                        <h2 className="text-xl font-bold mb-4">{t('radius.addNewNas')}</h2>
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
+                    <div className="popup-panel p-6 w-full max-w-md">
+                        <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{t('radius.addNewNas')}</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('radius.nasIp')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('radius.nasIp')}</label>
                                 <input
                                     required
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     placeholder="192.168.1.1"
                                     value={form.nasname}
                                     onChange={e => setForm({ ...form, nasname: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('radius.secret')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('radius.secret')}</label>
                                 <input
                                     required
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     placeholder="radius-secret"
                                     value={form.secret}
                                     onChange={e => setForm({ ...form, secret: e.target.value })}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium mb-1">{t('radius.shortnameOpt')}</label>
+                                <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('radius.shortnameOpt')}</label>
                                 <input
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full border rounded-lg px-3 py-2"
                                     placeholder="mikrotik-pusat"
                                     value={form.shortname}
                                     onChange={e => setForm({ ...form, shortname: e.target.value })}
@@ -171,13 +171,13 @@ export default function NasPage() {
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                                 >
                                     {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                                 >
                                     {t('radius.saveNas')}
                                 </button>

@@ -1,14 +1,15 @@
 "use client"
 
-import { useTheme } from "next-themes"
+import { useTheme } from "@/contexts/ThemeContext"
 import { Toaster as Sonner, ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const themeCtx = useTheme()
+  const activeTheme = (themeCtx?.effectiveMode === "dark" ? "dark" : "light") as ToasterProps["theme"]
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={activeTheme}
       className="toaster group"
       position="top-center"
       richColors
@@ -16,9 +17,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{ style: { fontSize: "14px" } }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          "--normal-bg": "var(--popup-bg)",
+          "--normal-text": "var(--popup-fg)",
+          "--normal-border": "var(--popup-border)",
         } as React.CSSProperties
       }
       {...props}

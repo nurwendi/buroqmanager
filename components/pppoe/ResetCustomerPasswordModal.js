@@ -9,12 +9,12 @@ export default function ResetCustomerPasswordModal({ getCustomerName, handleRese
         <>
         <AnimatePresence>
             {resetCustomerTarget && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 w-full max-w-md border border-gray-100 dark:border-gray-700"
+                        className="popup-panel p-6 w-full max-w-md"
                     >
                         <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700 mb-4">
                             <div className="flex items-center gap-2">
@@ -70,7 +70,7 @@ export default function ResetCustomerPasswordModal({ getCustomerName, handleRese
 
                             <div className="relative flex items-center justify-center my-2">
                                 <div className="border-t border-gray-200 dark:border-gray-700 w-full" />
-                                <span className="bg-white dark:bg-gray-800 px-2 text-xs text-gray-400 uppercase tracking-wider font-semibold">
+                                <span className="px-2 text-xs text-gray-400 uppercase tracking-wider font-semibold" style={{ backgroundColor: 'var(--popup-bg)' }}>
                                     atau
                                 </span>
                             </div>

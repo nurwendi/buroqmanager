@@ -9,12 +9,12 @@ export default function DeviceDetailsModal({ resolvedLanguage, selectedDevice, s
         <>
         <AnimatePresence>
             {showDeviceModal && selectedDevice && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4 modal-overlay">
+                <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-sm border border-gray-100 dark:border-gray-700"
+                        className="popup-panel p-6 w-full max-w-sm"
                     >
                         <div className="flex justify-between items-start mb-4">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">

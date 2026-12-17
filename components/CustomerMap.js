@@ -308,25 +308,11 @@ export default function CustomerMap({ onStatsChange }) {
             </div>
 
             {validCustomers.length === 0 ? (
-                <div className="w-full h-[65vh] flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                <div className="w-full h-[65vh] lg:h-[calc(100vh-17.5rem)] min-h-[520px] flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
                     <p className="text-slate-500 dark:text-slate-400">{t('maps.noData') || 'Belum ada data koordinat pelanggan.'}</p>
                 </div>
             ) : (
-                <div className="w-full h-[70vh] rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-md relative">
-                    <style>{`
-                        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-                            background: ${isDark ? '#1e293b' : '#ffffff'} !important;
-                            color: ${isDark ? '#f8fafc' : '#0f172a'} !important;
-                            border: 1px solid ${isDark ? '#334155' : '#e2e8f0'};
-                        }
-                        .leaflet-popup-content-wrapper {
-                            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-                            border-radius: 12px;
-                        }
-                        .leaflet-popup-content {
-                            margin: 12px 16px !important;
-                        }
-                    `}</style>
+                <div className="w-full h-[70vh] lg:h-[calc(100vh-17.5rem)] min-h-[520px] rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-md relative">
                     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
                     <MapContainer 
                         center={[centerLat, centerLng]} 
