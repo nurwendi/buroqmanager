@@ -12,8 +12,11 @@ export async function GET(request) {
         if (!decoded) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         let username = decoded.username;
-        const isUserAdmin = ['admin', 'superadmin', 'staff', 'agent', 'technician'].includes(decoded.role);
-        let targetOwnerId = decoded.ownerId;
+        const isUserAdmin = ['admin', 'superadmin', 'manager', 'editor', 'partner', 'staff', 'agent', 'technician'].includes(decoded.role);
+        // Batasi ke pemilik (tenant) yang benar: admin = dirinya sendiri, staf = admin pemiliknya, superadmin = semua.
+        // Sebelumnya admin tidak dibatasi, sehingga ID pelanggan yang sama milik admin lain bisa terambil -> ditolak,
+        // dan aplikasi menampilkan "Lunas", offline, dan 0 B.
+        let targetOwnerId = decoded.role === 'superadmin' ? null : (decoded.role === 'customer' ? decoded.ownerId : (decoded.role === 'admin' ? decoded.id : decoded.ownerId));
         let asCustomer = null;
 
         const { searchParams } = new URL(request.url);
@@ -23,16 +26,13 @@ export async function GET(request) {
             if (!isUserAdmin && searchId !== decoded.username && searchId !== decoded.pppoeUsername && searchId !== decoded.id) {
                 return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
             }
-            const customer = await db.customer.findFirst({
-                where: {
-                    OR: [
-                        { customerId: searchId },
-                        { username: { equals: searchId, mode: 'insensitive' } }
-                    ],
-                    ...(targetOwnerId ? { ownerId: targetOwnerId } : {})
-                },
-                include: { profile: { select: { name: true, price: true } } }
-            });
+            const scope = targetOwnerId ? { ownerId: targetOwnerId } : {};
+            const include = { profile: { select: { name: true, price: true } } };
+            // Utamakan username persis, lalu ID pelanggan, lalu username tanpa beda huruf besar/kecil
+            const customer =
+                (await db.customer.findFirst({ where: { username: searchId, ...scope }, include })) ||
+                (await db.customer.findFirst({ where: { customerId: searchId, ...scope }, include })) ||
+                (await db.customer.findFirst({ where: { username: { equals: searchId, mode: 'insensitive' }, ...scope }, include }));
             if (customer) {
                 if (decoded.role === 'admin' && customer.ownerId !== decoded.id) {
                     return NextResponse.json({ error: 'Pelanggan ini bukan pelanggan Anda.' }, { status: 403 });
