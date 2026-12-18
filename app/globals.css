@@ -133,7 +133,7 @@
   --brand-h: 258;
   --accent-h: 200;
   --success-h: 155;
-  --warning-h: 70;
+  --warning-h: 50; /* oranye, agar beda jelas dengan emas */
   --danger-h: 25;
   --neutral-h: var(--brand-h);
   --brand-chroma: 1;      /* 0.8 = lebih kalem, 1.2 = lebih mencolok */
@@ -526,8 +526,8 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: var(--neutral-50);
+  --radius: 0.5rem; /* sudut lebih tegas, sama dengan aplikasi */
+  --background: #faf7f0; /* gading, sama dengan aplikasi */
   --foreground: var(--neutral-900);
   --card: #ffffff;
   --card-foreground: var(--neutral-900);
@@ -546,11 +546,11 @@
   --popup-muted-fg: var(--neutral-500);
   --popup-header-bg: var(--neutral-50);
   --popup-surface-bg: var(--neutral-50);
-  --popup-border: var(--neutral-200);
+  --popup-border: #e8dcc0;
   --popup-input-bg: #ffffff;
-  --popup-input-border: var(--neutral-300);
-  --popup-radius: 1rem;
-  --popup-dropdown-radius: 0.875rem;
+  --popup-input-border: #dccfae;
+  --popup-radius: 0.75rem;
+  --popup-dropdown-radius: 0.625rem;
   --popup-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.24), 0 8px 16px -6px rgb(15 23 42 / 0.1);
 
   --popover: var(--popup-bg);
@@ -564,8 +564,8 @@
   --accent: var(--brand-50);
   --accent-foreground: var(--brand-700);
   --destructive: var(--danger-600);
-  --border: var(--neutral-200);
-  --input: var(--neutral-300);
+  --border: #e8dcc0; /* garis emas tipis */
+  --input: #dccfae;
   --ring: var(--brand-500);
   --chart-1: var(--brand-500);
   --chart-2: var(--success-500);
@@ -578,7 +578,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--brand-50);
   --sidebar-accent-foreground: var(--brand-700);
-  --sidebar-border: var(--neutral-200);
+  --sidebar-border: #e8dcc0;
   --sidebar-ring: var(--brand-500);
   --accent-color: var(--brand-600);
   --accent-gradient: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-500) 100%);
@@ -586,52 +586,90 @@
 }
 
 .dark {
-  --background: oklch(0.17 0.02 var(--neutral-h));
-  --foreground: var(--neutral-100);
-  --card: oklch(0.215 0.024 var(--neutral-h));
-  --card-foreground: var(--neutral-100);
+  /* Hitam AMOLED murni + garis emas, sama dengan aplikasi */
+  --background: #000000;
+  --foreground: #f3eee2;
+  --card: #0a0a0a;
+  --card-foreground: #f3eee2;
 
   /* =====================================================================
      PENGATURAN POPUP / MODAL GLOBAL (MODE GELAP)
      ===================================================================== */
-  --popup-overlay-bg: rgb(2 6 23 / 0.72);
+  --popup-overlay-bg: rgb(0 0 0 / 0.78);
   --popup-overlay-blur: 6px;
-  --popup-bg: oklch(0.225 0.025 var(--neutral-h));
-  --popup-fg: var(--neutral-100);
+  --popup-bg: #0a0a0a;
+  --popup-fg: #f3eee2;
   --popup-muted-fg: var(--neutral-400);
-  --popup-header-bg: oklch(0.195 0.022 var(--neutral-h));
-  --popup-surface-bg: oklch(0.265 0.026 var(--neutral-h));
-  --popup-border: oklch(1 0 0 / 12%);
-  --popup-input-bg: oklch(0.185 0.022 var(--neutral-h));
-  --popup-input-border: oklch(1 0 0 / 16%);
-  --popup-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.62), 0 8px 18px -6px rgb(0 0 0 / 0.42);
+  --popup-header-bg: #000000;
+  --popup-surface-bg: #121212;
+  --popup-border: rgb(201 162 74 / 0.28);
+  --popup-input-bg: #000000;
+  --popup-input-border: rgb(201 162 74 / 0.35);
+  --popup-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.8);
 
   --popover: var(--popup-bg);
   --popover-foreground: var(--popup-fg);
-  --primary: var(--brand-500);
+  --primary: var(--brand-600);
   --primary-foreground: #ffffff;
-  --secondary: oklch(0.27 0.026 var(--neutral-h));
-  --secondary-foreground: var(--neutral-100);
-  --muted: oklch(0.27 0.026 var(--neutral-h));
+  --secondary: #121212;
+  --secondary-foreground: #f3eee2;
+  --muted: #121212;
   --muted-foreground: var(--neutral-400);
-  --accent: oklch(0.28 0.05 var(--brand-h));
-  --accent-foreground: var(--brand-200);
+  --accent: rgb(201 162 74 / 0.16);
+  --accent-foreground: var(--brand-300);
   --destructive: var(--danger-500);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
+  --border: rgb(201 162 74 / 0.28);
+  --input: rgb(201 162 74 / 0.35);
   --ring: var(--brand-400);
-  --sidebar: oklch(0.2 0.022 var(--neutral-h));
-  --sidebar-foreground: var(--neutral-100);
-  --sidebar-primary: var(--brand-500);
+  --sidebar: #000000;
+  --sidebar-foreground: #f3eee2;
+  --sidebar-primary: var(--brand-600);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: oklch(0.28 0.05 var(--brand-h));
-  --sidebar-accent-foreground: var(--brand-200);
-  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-accent: rgb(201 162 74 / 0.16);
+  --sidebar-accent-foreground: var(--brand-300);
+  --sidebar-border: rgb(201 162 74 / 0.28);
   --sidebar-ring: var(--brand-400);
-  --accent-color: var(--brand-400);
+  --accent-color: var(--brand-300);
   --accent-gradient: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-500) 100%);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: none;
 }
+
+/* =====================================================================
+   PALET EMAS (default, SAMA PERSIS dengan aplikasi: billing-app/src/theme/palette.ts)
+   Aktif selama <html> tidak memakai data-accent="hue" (warna aksen lain di Pengaturan).
+   ===================================================================== */
+:root:not([data-accent="hue"]) {
+  --brand-50: #fbf7ec; --brand-100: #f5ecd2; --brand-200: #ebd9a6; --brand-300: #e6c77a;
+  --brand-400: #d4b05c; --brand-500: #c9a24a; --brand-600: #8a6a1f; --brand-700: #735817;
+  --brand-800: #5c4613; --brand-900: #4a3910; --brand-950: #2a2009;
+  /* Aksen sekunder (indigo/violet/ungu/cyan) ikut emas, seperti aplikasi */
+  --accent2-50: var(--brand-50); --accent2-100: var(--brand-100); --accent2-200: var(--brand-200);
+  --accent2-300: var(--brand-300); --accent2-400: var(--brand-400); --accent2-500: var(--brand-500);
+  --accent2-600: var(--brand-600); --accent2-700: var(--brand-700); --accent2-800: var(--brand-800);
+  --accent2-900: var(--brand-900); --accent2-950: var(--brand-950);
+  /* Abu-abu hangat */
+  --neutral-50: #faf7f0; --neutral-100: #f3eee2; --neutral-200: #e8e1d0; --neutral-300: #cfc6b2;
+  --neutral-400: #a39e91; --neutral-500: #716a5d; --neutral-600: #5e574b; --neutral-700: #4a4438;
+  --neutral-800: #2e2a22; --neutral-900: #1c1a16; --neutral-950: #0e0d0a;
+}
+/* Mode gelap: kelas abu-abu gelap (dark:bg-gray-800/900) menjadi hitam AMOLED */
+:root.dark:not([data-accent="hue"]) {
+  --neutral-700: #1a1610; --neutral-800: #121212; --neutral-900: #0a0a0a; --neutral-950: #000000;
+}
+/* Mode gelap: semua garis tepi abu-abu (dark:border-gray-*, slate-*, white/*) menjadi garis emas global.
+   Saat fokus, warna garis dari kelas focus:* tetap dipakai. */
+:root.dark:not([data-accent="hue"]) :is([class*="dark:border-gray-"], [class*="dark:border-slate-"], [class*="dark:border-zinc-"], [class*="dark:border-neutral-"], [class*="dark:border-white/"]):not(:focus):not(:focus-within) {
+  border-color: var(--border);
+}
+
+/* Latar garis luar angkasa (sama dengan aplikasi); gambar dari Pengaturan tetap bisa menimpa */
+.app-space-bg {
+  background-image: url('/bg/space-lines-light.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.dark .app-space-bg { background-image: url('/bg/space-lines-dark.png'); }
 
 @layer base {
   * {

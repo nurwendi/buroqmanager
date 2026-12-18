@@ -6,6 +6,7 @@ const ThemeContext = createContext();
 
 // Preset accent colors
 export const accentColors = {
+    gold: '#C9A24A', // default: emas, sama dengan aplikasi
     blue: '#3B82F6',
     purple: '#A855F7',
     green: '#10B981',
@@ -17,6 +18,7 @@ export const accentColors = {
 // Hue OKLCH per pilihan warna. Seluruh palet (globals.css) diturunkan dari --brand-h,
 // jadi memilih warna di Pengaturan mengubah warna seluruh aplikasi secara konsisten.
 export const accentHues = {
+    gold: null, // palet emas tetap (hex), bukan hasil hitungan hue — lihat globals.css
     blue: 258,
     purple: 295,
     green: 160,
@@ -34,8 +36,9 @@ export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState({
         mode: 'system', // Default to system
         glass: false,   // Glassmorphism effect
-        accentColor: accentColors.blue,
-        accentName: 'blue'
+        accentColor: accentColors.gold,
+        accentName: 'gold',
+        version: 2
     });
 
     const [systemPreference, setSystemPreference] = useState('light');
@@ -63,6 +66,12 @@ export function ThemeProvider({ children }) {
         if (savedTheme) {
             try {
                 const parsed = JSON.parse(savedTheme);
+                // Pengaturan lama (sebelum tema emas): pindahkan otomatis ke emas
+                if (!parsed.version || parsed.version < 2) {
+                    parsed.accentName = 'gold';
+                    parsed.accentColor = accentColors.gold;
+                    parsed.version = 2;
+                }
                 setTheme(parsed);
             } catch (e) {
                 console.error('Failed to parse theme preference', e);
@@ -83,8 +92,15 @@ export function ThemeProvider({ children }) {
 
 
         // Terapkan warna utama: cukup set hue, seluruh palet mengikuti (lihat globals.css)
-        const hue = accentHues[theme.accentName] ?? accentHues.blue;
-        root.style.setProperty('--brand-h', String(hue));
+        const hue = accentHues[theme.accentName];
+        if (hue === null || hue === undefined) {
+            // Emas: palet hex tetap dari globals.css
+            root.removeAttribute('data-accent');
+            root.style.removeProperty('--brand-h');
+        } else {
+            root.setAttribute('data-accent', 'hue');
+            root.style.setProperty('--brand-h', String(hue));
+        }
         root.style.removeProperty('--accent-color');
         root.style.removeProperty('--accent-gradient');
 

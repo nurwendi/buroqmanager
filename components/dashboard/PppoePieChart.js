@@ -19,17 +19,17 @@ export default function PppoePieChart({ active = 0, offline = 0, total = 0 }) {
   const isEmpty = activeNum === 0 && offlineNum === 0;
 
   const data = isEmpty
-    ? [{ name: t("common.noData") || "No Data", value: 1, color: "#e5e7eb" }]
+    ? [{ name: t("common.noData") || "No Data", value: 1, color: "var(--neutral-200)" }]
     : [
         {
           name: t("dashboard.pppoeActive") || "Online",
           value: activeNum,
-          color: "#10b981",
+          color: "var(--success-500)",
         },
         {
           name: t("dashboard.pppoeOffline") || "Offline",
           value: offlineNum,
-          color: "#ef4444",
+          color: "var(--danger-500)",
         },
       ];
 
@@ -92,11 +92,11 @@ export default function PppoePieChart({ active = 0, offline = 0, total = 0 }) {
                   cursor={{ fill: "transparent" }}
                   contentStyle={{
                     borderRadius: "12px",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
-                    backgroundColor: "rgba(255, 255, 255, 0.95)",
+                    border: "1px solid var(--popup-border)",
+                    boxShadow: "var(--popup-shadow)",
+                    backgroundColor: "var(--popup-bg)",
                     padding: "10px 14px",
-                    color: "#1f2937",
+                    color: "var(--popup-fg)",
                   }}
                 />
               )}

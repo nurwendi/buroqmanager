@@ -37,7 +37,7 @@ export default function ClientLayout({ children }) {
     return (
         <LanguageProvider>
             <DashboardProvider>
-                <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+                <div className={`relative min-h-screen overflow-x-hidden bg-background text-foreground ${!isPublicPage ? 'app-space-bg' : ''}`}>
                     <SessionTimeoutHandler />
                     <ConfirmHost />
                     <ErrorReporter />

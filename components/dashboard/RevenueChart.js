@@ -86,34 +86,34 @@ export default function RevenueChart({ data = [] }) {
                     <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                         <defs>
                             <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
-                                <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="var(--brand-500)" stopOpacity={0.4}/>
+                                <stop offset="95%" stopColor="var(--brand-500)" stopOpacity={0}/>
                             </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" strokeOpacity={0.5} className="dark:stroke-gray-700" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" strokeOpacity={0.5} className="dark:stroke-gray-700" />
                         <XAxis 
                             dataKey="name" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#9ca3af', fontSize: 12 }}
+                            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
                             dy={10}
                         />
                         <YAxis 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#9ca3af', fontSize: 12 }} 
+                            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} 
                             tickFormatter={formatYAxis}
                             width={80}
                         />
-                        <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#6366f1', strokeWidth: 1, strokeDasharray: '4 4' }} />
+                        <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--brand-500)', strokeWidth: 1, strokeDasharray: '4 4' }} />
                         <Area 
                             type="monotone" 
                             dataKey="revenue" 
-                            stroke="#6366f1" 
+                            stroke="var(--brand-500)" 
                             strokeWidth={3}
                             fillOpacity={1} 
                             fill="url(#colorRevenue)" 
-                            activeDot={{ r: 6, strokeWidth: 0, fill: '#6366f1' }}
+                            activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--brand-500)' }}
                             animationDuration={1500}
                         />
                     </AreaChart>

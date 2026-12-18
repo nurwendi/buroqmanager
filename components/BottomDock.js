@@ -124,8 +124,8 @@ export default function BottomDock() {
             <svg width="0" height="0" className="absolute block w-0 h-0 overflow-hidden">
                 <defs>
                     <linearGradient id="icon-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#3b82f6" />
-                        <stop offset="100%" stopColor="#ec4899" />
+                        <stop offset="0%" stopColor="var(--brand-500)" />
+                        <stop offset="100%" stopColor="var(--brand-300)" />
                     </linearGradient>
                 </defs>
             </svg>
