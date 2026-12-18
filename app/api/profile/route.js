@@ -38,7 +38,7 @@ export async function PUT(request) {
         body = await request.json();
 
         // Allowed fields for update
-        const allowedFields = ['username', 'password', 'fullName', 'phone', 'address', 'coordinates', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate', 'isolationType'];
+        const allowedFields = ['username', 'password', 'fullName', 'phone', 'email', 'address', 'coordinates', 'avatar', 'language', 'isAutoIsolationEnabled', 'autoIsolationDate', 'isolationType'];
         const updates = {};
 
         for (const field of allowedFields) {
@@ -90,8 +90,19 @@ export async function PUT(request) {
         if (user.role === 'customer') {
             const db = (await import('@/lib/db')).default;
             const customerUpdates = {};
-            if (updates.fullName !== undefined) customerUpdates.name = updates.fullName;
-            if (updates.phone !== undefined) customerUpdates.phone = updates.phone;
+            if (updates.fullName !== undefined) {
+                const nm = String(updates.fullName || '').trim();
+                if (nm.length < 2) return NextResponse.json({ error: 'Nama minimal 2 huruf.' }, { status: 400 });
+                customerUpdates.name = nm.slice(0, 100);
+            }
+            if (updates.phone !== undefined) customerUpdates.phone = String(updates.phone).trim().slice(0, 20);
+            if (updates.email !== undefined) {
+                const em = String(updates.email || '').trim();
+                if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+                    return NextResponse.json({ error: 'Format email tidak valid.' }, { status: 400 });
+                }
+                customerUpdates.email = em;
+            }
             if (updates.address !== undefined) customerUpdates.address = updates.address;
             if (updates.coordinates !== undefined) {
                 const c = String(updates.coordinates || '').trim();
