@@ -38,6 +38,12 @@ export async function GET(request) {
             }
         }
 
+        // ?count=1 -> hanya jumlah (dipakai dashboard; tidak perlu memuat seluruh data)
+        if (new URL(request.url).searchParams.get('count') === '1') {
+            const count = await db.registration.count({ where });
+            return NextResponse.json({ count });
+        }
+
         const pending = await db.registration.findMany({
             where: where
         });

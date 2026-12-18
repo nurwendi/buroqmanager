@@ -199,7 +199,7 @@ export default function AppDashboard() {
       getJson("/api/dashboard/stats"),
       role === "superadmin" ? Promise.resolve({}) : getJson("/api/billing/stats"),
       role === "admin" || role === "superadmin" ? getJson("/api/admin/stats") : Promise.resolve({}),
-      getJson("/api/registrations"),
+      getJson("/api/registrations?count=1"),
     ]);
     const total = dash.totalCustomers ?? admin.totalCustomers ?? 0;
     const active = dash.pppoeActive ?? 0;
@@ -214,7 +214,7 @@ export default function AppDashboard() {
       totalUnpaid: bill.totalUnpaid ?? 0,
       recentTransactions: bill.recentTransactions || [],
       monthlyRevenue: bill.monthlyRevenue || [],
-      pendingRegistrationsCount: Array.isArray(regs) ? regs.length : (admin.pendingRegistrationsCount ?? 0),
+      pendingRegistrationsCount: typeof regs?.count === "number" ? regs.count : (admin.pendingRegistrationsCount ?? 0),
       pendingPaymentsCount: admin.pendingPaymentsCount ?? bill.pendingCount ?? 0,
       routers: dash.routers || [],
     });
