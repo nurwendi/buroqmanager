@@ -15,12 +15,14 @@ import Select from '@/components/ui/form-select';
 import { useLiveEvent } from '@/lib/live-events';
 import BulkEditModal from '@/components/pppoe/BulkEditModal';
 import ResetCustomerPasswordModal from '@/components/pppoe/ResetCustomerPasswordModal';
+import ActivationShareDialog from '@/components/ActivationShareDialog';
 import EditWifiModal from '@/components/pppoe/EditWifiModal';
 import DeviceDetailsModal from '@/components/pppoe/DeviceDetailsModal';
 import MobileDetailsModal from '@/components/pppoe/MobileDetailsModal';
 import { isTechnicianRole } from '@/lib/permissions';
 
 export default function UsersPage() {
+    const [activationShare, setActivationShare] = useState(null); // kode aktivasi untuk disalin / dikirim WA
     const { t, resolvedLanguage } = useLanguage();
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -325,7 +327,11 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                notify(data.message || t('users.resetPasswordSuccess') || 'Password berhasil diperbarui');
+                if (data.activationCode) {
+                    setActivationShare({ name: data.name, customerId: data.customerId, code: data.activationCode, phone: data.phone, expiresText: data.expiresText });
+                } else {
+                    notify(data.message || t('users.resetPasswordSuccess') || 'Password berhasil diperbarui');
+                }
                 setResetCustomerTarget(null);
                 setNewCustomerPass('');
             } else {
@@ -620,7 +626,11 @@ export default function UsersPage() {
 
             const data = await res.json();
             if (res.ok) {
-                notify(data.message);
+                if (data.activationCode) {
+                    setActivationShare({ name: data.name, customerId: data.customerId, code: data.activationCode, phone: data.phone, expiresText: data.expiresText });
+                } else {
+                    notify(data.message);
+                }
                 setShowReviewModal(false); // Close modal if open
                 fetchPendingRegistrations();
                 if (action === 'approve') {
@@ -2752,6 +2762,7 @@ export default function UsersPage() {
             {/* Bulk Edit Modal */}
             <BulkEditModal bulkEditData={bulkEditData} handleBulkEditSubmit={handleBulkEditSubmit} loading={loading} selectedUsers={selectedUsers} setBulkEditData={setBulkEditData} setShowBulkEditModal={setShowBulkEditModal} showBulkEditModal={showBulkEditModal} systemUsers={systemUsers} t={t} />
             {/* Reset Customer Password Modal */}
+            <ActivationShareDialog data={activationShare} onClose={() => setActivationShare(null)} />
             <ResetCustomerPasswordModal getCustomerName={getCustomerName} handleResetCustomerPassword={handleResetCustomerPassword} isResettingPass={isResettingPass} newCustomerPass={newCustomerPass} resetCustomerTarget={resetCustomerTarget} setNewCustomerPass={setNewCustomerPass} setResetCustomerTarget={setResetCustomerTarget} t={t} />
             {/* Edit Wi-Fi Modal */}
             <EditWifiModal editingDevice={editingDevice} handleSaveWifi={handleSaveWifi} setEditingDevice={setEditingDevice} setWifiForm={setWifiForm} t={t} wifiForm={wifiForm} />
