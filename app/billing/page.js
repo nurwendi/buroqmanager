@@ -249,7 +249,7 @@ export default function BillingPage() {
             const data = await res.json();
             if (res.ok) {
                 // Don't close modal, show success state
-                setLastRecordedPayment(data.payment);
+                setLastRecordedPayment(data.payments?.length > 1 ? { ...data.payment, _all: data.payments } : data.payment);
                 setFormData({ username: '', amount: '', method: 'cash', notes: '', status: 'completed' });
 
                 fetchData();
@@ -568,7 +568,27 @@ export default function BillingPage() {
         }
     };
 
-    const getWhatsAppFormattedUrl = (payment) => {
+    const ID_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const ID_MON_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    // "18-Des-2026" dan "16:05 WIB"
+    const waDateTime = (value) => {
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return { date: '-', time: '' };
+        const w = new Date(d.getTime() + 7 * 3600 * 1000);
+        const p2 = (n) => String(n).padStart(2, '0');
+        return { date: `${p2(w.getUTCDate())}-${ID_MON[w.getUTCMonth()]}-${w.getUTCFullYear()}`, time: `${p2(w.getUTCHours())}:${p2(w.getUTCMinutes())} WIB` };
+    };
+    // "12/2026" -> "Desember 2026"
+    const waPeriod = (s) => {
+        const m = String(s || '').match(/^(\d{1,2})\/(\d{4})$/);
+        return m ? `${ID_MON_LONG[Number(m[1]) - 1]} ${m[2]}` : String(s || '');
+    };
+
+    /**
+     * unpaid: daftar tagihan yang masih belum lunas ([{ period, amount }]) atau null jika tidak diketahui.
+     * payment._all: semua bulan yang dibayar sekaligus (opsional).
+     */
+    const getWhatsAppFormattedUrl = (payment, unpaid = null) => {
         const customer = customersData[payment.username];
         const rawPhone = payment.customerPhone || customer?.phone || '';
         const custName = payment.customerName || customer?.name || payment.username;
@@ -580,39 +600,66 @@ export default function BillingPage() {
         let phone = rawPhone.replace(/\D/g, '');
         const formattedPhone = phone.startsWith('0') ? '62' + phone.slice(1) : phone;
 
-        const invoiceLink = `${origin}/invoice/${payment.id}`;
-        const periode = new Date(payment.date).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-        const tanggal = new Date(payment.date).toLocaleDateString('id-ID');
-        const amount = formatCurrency(payment.amount);
+        const paid = Array.isArray(payment._all) && payment._all.length ? payment._all : [payment];
+        const when = waDateTime(payment.paidAt || payment.date);
+        // Periode tagihan (bulan & tahun tagihan, bukan tanggal bayar); bulan berikutnya di baris bawahnya
+        const periods = paid.map((p) => (p.month !== undefined && p.month !== null && p.year)
+            ? `${ID_MON_LONG[Number(p.month)]} ${p.year}`
+            : waPeriod(new Date(p.date).getMonth() + 1 + '/' + new Date(p.date).getFullYear()));
+        const periodLines = periods.map((p, i) => `${i === 0 ? 'Periode     : ' : '              '}${p}`).join('\n');
+        const total = paid.reduce((t, p) => t + (Number(p.amount) || 0), 0);
+        const invoiceNos = paid.map((p) => p.invoiceNumber || String(p.id || '').slice(0, 8)).join(', ') || '-';
         const companyName = invoiceSettings.companyName || 'ISP';
+        const petugas = [payment.agentFullName, payment.technicianFullName, payment.agentName, payment.technicianName]
+            .find((v) => v && v !== '-');
+
+        let statusBlock = 'Status      : LUNAS';
+        if (Array.isArray(unpaid) && unpaid.length > 0) {
+            const sisa = unpaid.reduce((t, u) => t + (Number(u.amount) || 0), 0);
+            statusBlock = 'Belum dibayar:\n'
+                + unpaid.map((u) => `  ${waPeriod(u.period)}  ${formatCurrency(u.amount)}`).join('\n')
+                + `\nTotal sisa  : ${formatCurrency(sisa)}`;
+        }
 
         const message = `*INVOICE PEMBAYARAN*
 \`\`\`
 ${companyName.toUpperCase()}
 ================================
-No. Invoice : ${String(payment.id || '').slice(0, 8) || '-'}
-Tanggal     : ${tanggal}
+No. Invoice : ${invoiceNos}
 Pelanggan   : ${custName}
-Periode     : ${periode}
+Tanggal     : ${when.date}
+${when.time ? `Waktu       : ${when.time}\n` : ''}${periodLines}
 --------------------------------
-JUMLAH      : ${amount}
-Status      : LUNAS
-================================
+JUMLAH      : ${formatCurrency(total)}
+--------------------------------
+${statusBlock}
+${petugas ? `--------------------------------\nPetugas     : ${petugas}\n` : ''}================================
 Terima Kasih
 \`\`\`
-
 `;
 
         return { url: `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}` };
     };
 
-    const handleSendWhatsApp = (payment) => {
-        const result = getWhatsAppFormattedUrl(payment);
-        if (result.error) {
-            notify(result.error);
+    // Ambil tagihan yang masih belum lunas, lalu buka WhatsApp
+    const handleSendWhatsApp = async (payment) => {
+        const check = getWhatsAppFormattedUrl(payment);
+        if (check.error) {
+            notify(check.error);
             return;
         }
-        window.open(result.url, '_blank');
+        // Buka jendela dulu (sinkron) agar tidak diblokir browser, isi URL setelah data siap
+        const win = window.open('about:blank', '_blank');
+        let unpaid = null;
+        try {
+            const res = await fetch(`/api/billing/summary?username=${encodeURIComponent(payment.username)}`);
+            if (res.ok) {
+                const data = await res.json();
+                unpaid = (data.outstandingInvoices || []).map((i) => ({ period: i.period, amount: i.amount }));
+            }
+        } catch { /* kirim tanpa daftar tunggakan */ }
+        const { url } = getWhatsAppFormattedUrl(payment, unpaid);
+        if (win) win.location.href = url; else window.open(url, '_blank');
     };
 
     /*
@@ -1154,7 +1201,7 @@ Terima Kasih
             {/* Month Selection Modal for Invoice Generation */}
             <InvoiceMonthModal handleGenerateForMonth={handleGenerateForMonth} setShowMonthModal={setShowMonthModal} showMonthModal={showMonthModal} t={t} />
             {/* Invoice Modal */}
-            <InvoiceModal customersData={customersData} fetchData={fetchData} formData={formData} formatCurrency={formatCurrency} formatDate={formatDate} getWhatsAppFormattedUrl={getWhatsAppFormattedUrl} invoiceSettings={invoiceSettings} loading={loading} printFormat={printFormat} selectedInvoice={selectedInvoice} setFormData={setFormData} setPrintFormat={setPrintFormat} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} showInvoiceModal={showInvoiceModal} t={t} userRole={userRole} />
+            <InvoiceModal customersData={customersData} fetchData={fetchData} formData={formData} formatCurrency={formatCurrency} formatDate={formatDate} getWhatsAppFormattedUrl={getWhatsAppFormattedUrl} handleSendWhatsApp={handleSendWhatsApp} invoiceSettings={invoiceSettings} loading={loading} printFormat={printFormat} selectedInvoice={selectedInvoice} setFormData={setFormData} setPrintFormat={setPrintFormat} setShowInvoiceModal={setShowInvoiceModal} setShowModal={setShowModal} showInvoiceModal={showInvoiceModal} t={t} userRole={userRole} />
             {/* Auto Drop Confirmation Modal */}
             <AutoDropConfirmModal executeAutoDrop={executeAutoDrop} setShowAutoDropConfirm={setShowAutoDropConfirm} showAutoDropConfirm={showAutoDropConfirm} t={t} />
             {/* Auto Drop Result Modal */}

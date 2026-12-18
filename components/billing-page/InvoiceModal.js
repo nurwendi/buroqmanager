@@ -6,7 +6,7 @@ import { confirmDialog, notify } from '@/lib/notify';
 import { motion } from '@/lib/motion';
 
 /** Dipisah dari app/billing/page.js agar halaman lebih ringkas; perilaku tidak berubah. */
-export default function InvoiceModal({ customersData, fetchData, formData, formatCurrency, formatDate, getWhatsAppFormattedUrl, invoiceSettings, loading, printFormat, selectedInvoice, setFormData, setPrintFormat, setShowInvoiceModal, setShowModal, showInvoiceModal, t, userRole }) {
+export default function InvoiceModal({ customersData, fetchData, formData, formatCurrency, formatDate, getWhatsAppFormattedUrl, handleSendWhatsApp, invoiceSettings, loading, printFormat, selectedInvoice, setFormData, setPrintFormat, setShowInvoiceModal, setShowModal, showInvoiceModal, t, userRole }) {
     return (
         <>
         {/* Invoice Modal */}
@@ -214,11 +214,8 @@ export default function InvoiceModal({ customersData, fetchData, formData, forma
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={(e) => {
-                                                const res = getWhatsAppFormattedUrl(selectedInvoice);
-                                                if (res.error) {
-                                                    e.preventDefault();
-                                                    notify(res.error);
-                                                }
+                                                e.preventDefault();
+                                                handleSendWhatsApp(selectedInvoice);
                                             }}
                                             className={`px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2 cursor-pointer ${printFormat !== 'thermal' ? 'w-full md:w-auto' : ''}`}
                                         >
