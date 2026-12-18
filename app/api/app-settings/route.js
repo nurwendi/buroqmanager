@@ -3,6 +3,10 @@ import db from "@/lib/db";
 import { getUserFromRequest } from "@/lib/api-auth";
 
 const SETTINGS_KEY = "app_settings";
+// Default background login: foto acak hitam-putih (Picsum).
+// "none" disimpan bila superadmin sengaja mematikan semua background (pakai latar bawaan).
+const DEFAULT_LOGIN_BG = "/api/random-wallpaper";
+const publicLoginBg = (v) => (v === "none" ? "" : v || DEFAULT_LOGIN_BG);
 
 function isSafeAssetUrl(val) {
   if (!val) return true;
@@ -23,7 +27,7 @@ export async function GET() {
         logoUrl: parsed.logoUrl || "",
         faviconUrl: parsed.faviconUrl || "",
         dashboardBgUrl: parsed.dashboardBgUrl || "",
-        loginBgUrl: parsed.loginBgUrl || "",
+        loginBgUrl: parsed.loginBgUseBing ? "/api/bing-wallpaper" : publicLoginBg(parsed.loginBgUrl),
         loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === "/api/bing-wallpaper"),
       });
     }
@@ -32,7 +36,7 @@ export async function GET() {
       appName: "Buroq Billing",
       logoUrl: "",
       dashboardBgUrl: "",
-      loginBgUrl: "",
+      loginBgUrl: DEFAULT_LOGIN_BG,
       loginBgUseBing: false,
     });
   } catch (error) {
@@ -54,7 +58,7 @@ export async function POST(request) {
     const body = await request.json();
     const { appName, logoUrl, dashboardBgUrl, loginBgUrl, loginBgUseBing } = body;
 
-    if (!isSafeAssetUrl(logoUrl) || !isSafeAssetUrl(dashboardBgUrl) || !isSafeAssetUrl(loginBgUrl)) {
+    if (!isSafeAssetUrl(logoUrl) || !isSafeAssetUrl(dashboardBgUrl) || (loginBgUrl !== "none" && !isSafeAssetUrl(loginBgUrl))) {
       return NextResponse.json({ error: "URL aset tidak valid" }, { status: 400 });
     }
 

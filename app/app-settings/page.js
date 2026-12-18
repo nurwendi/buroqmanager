@@ -348,9 +348,10 @@ export default function AppSettingsPage() {
           appName: settings.appName,
           logoUrl: settings.logoUrl,
           dashboardBgUrl: settings.dashboardBgUrl,
+          // Kosong = sengaja tanpa background (bukan default foto acak)
           loginBgUrl: settings.loginBgUseBing
             ? "/api/bing-wallpaper"
-            : settings.loginBgUrl,
+            : settings.loginBgUrl || "none",
           loginBgUseBing: settings.loginBgUseBing,
         }),
       });
