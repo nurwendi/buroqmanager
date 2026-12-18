@@ -125,6 +125,20 @@ export async function PUT(request) {
             const { password: p, ...safeCust } = updatedCustomer;
             return NextResponse.json(safeCust);
         } else {
+            // Staf: nama, no HP, email bisa diubah sendiri
+            if (updates.fullName !== undefined) {
+                const nm = String(updates.fullName || '').trim();
+                if (nm.length < 2) return NextResponse.json({ error: 'Nama minimal 2 karakter.' }, { status: 400 });
+                updates.fullName = nm.slice(0, 100);
+            }
+            if (updates.phone !== undefined) updates.phone = String(updates.phone || '').trim().slice(0, 20);
+            if (updates.email !== undefined) {
+                const em = String(updates.email || '').trim();
+                if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+                    return NextResponse.json({ error: 'Format email tidak valid.' }, { status: 400 });
+                }
+                updates.email = em.slice(0, 120);
+            }
             const updatedUser = await updateUser(user.id, updates);
             return NextResponse.json(updatedUser);
         }
