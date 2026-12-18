@@ -27,6 +27,7 @@ export async function proxy(request) {
         pathname.startsWith('/api/isolir') ||
         (pathname === '/api/app-settings' && request.method === 'GET') ||
         (pathname === '/api/bing-wallpaper' && request.method === 'GET') ||
+        (pathname === '/api/random-wallpaper' && request.method === 'GET') ||
         pathname.startsWith('/api/uploads') ||
         pathname.startsWith('/api/webhooks/midtrans') ||
         pathname.startsWith('/api/webhooks/tripay') ||

@@ -55,6 +55,9 @@ export default function LoginPage() {
                 if (data.logoUrl) setLogoUrl(data.logoUrl);
                 if (data.loginBgUseBing) {
                     setLoginBgUrl('/api/bing-wallpaper');
+                } else if (String(data.loginBgUrl || '').startsWith('/api/random-wallpaper')) {
+                    // Foto acak hitam-putih: parameter waktu agar foto berbeda setiap dibuka
+                    setLoginBgUrl(`/api/random-wallpaper?w=1920&h=1080&t=${Date.now()}`);
                 } else if (data.loginBgUrl) {
                     setLoginBgUrl(data.loginBgUrl);
                 }

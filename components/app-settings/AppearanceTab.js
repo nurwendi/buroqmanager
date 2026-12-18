@@ -235,7 +235,38 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                     </label>
                   </div>
 
-                  {!settings.loginBgUseBing && (
+                  {/* Foto acak hitam-putih (Picsum) */}
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/50">
+                    <div className="space-y-0.5 pr-4">
+                      <div className="flex items-center gap-2">
+                        <Globe size={16} className="text-gray-600 dark:text-gray-300" />
+                        <span className="text-sm font-medium text-gray-800 dark:text-white">
+                          Foto acak hitam-putih (Picsum)
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Setiap kali halaman login dibuka (web, aplikasi admin, dan aplikasi pelanggan), fotonya berganti secara acak.
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        className="sr-only peer"
+                        checked={String(settings.loginBgUrl || "").startsWith("/api/random-wallpaper")}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSettings((prev) => ({
+                            ...prev,
+                            loginBgUseBing: false,
+                            loginBgUrl: checked ? "/api/random-wallpaper" : "",
+                          }));
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500/40 dark:bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                    </label>
+                  </div>
+
+                  {!settings.loginBgUseBing && !String(settings.loginBgUrl || "").startsWith("/api/random-wallpaper") && (
                     <>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
