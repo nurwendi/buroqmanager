@@ -94,3 +94,45 @@ describe('ubah tagihan (PUT)', () => {
         expect(h.db.payment.create).not.toHaveBeenCalled();
     });
 });
+
+describe('bayar beberapa bulan sekaligus (cicil)', () => {
+    const inv = (month) => ({ ...invoice, id: `p${month}`, invoiceNumber: `INV-${month}`, month });
+    beforeEach(() => {
+        // Tunggakan September–Desember 2026 (bulan 8..11)
+        h.db.payment.findFirst.mockImplementation(async ({ where }) => (where.month !== undefined ? inv(where.month) : inv(8)));
+        h.db.payment.update.mockImplementation(async ({ where, data }) => ({ ...inv(Number(String(where.id).slice(1))), ...data, commissions: [] }));
+    });
+
+    it('hanya bulan yang dipilih yang dilunasi, urut dari yang paling lama', async () => {
+        const res = await POST(jsonRequest('http://x', { username: 'budi', periods: [{ month: 9, year: 2026 }, { month: 8, year: 2026 }] }));
+        const body = await res.json();
+        expect(res.status).toBe(200);
+        expect(body.payments.map((p) => p.month)).toEqual([8, 9]);
+        expect(body.totalPaid).toBe(300000);
+        const paidIds = h.db.payment.update.mock.calls.map((c) => c[0].where.id);
+        expect(paidIds).toEqual(['p8', 'p9']);
+        expect(paidIds).not.toContain('p10');
+    });
+
+    it('periode tidak valid ditolak', async () => {
+        const res = await POST(jsonRequest('http://x', { username: 'budi', periods: [{ month: 12, year: 2026 }] }));
+        expect(res.status).toBe(400);
+        expect(h.db.payment.update).not.toHaveBeenCalled();
+    });
+
+    it('lebih dari 24 bulan sekaligus ditolak', async () => {
+        const periods = Array.from({ length: 25 }, (_, i) => ({ month: i % 12, year: 2024 + Math.floor(i / 12) }));
+        const res = await POST(jsonRequest('http://x', { username: 'budi', periods }));
+        expect(res.status).toBe(400);
+    });
+
+    it('jika satu bulan sudah lunas, bulan sebelumnya tetap tercatat dan diberi peringatan', async () => {
+        h.db.payment.findFirst.mockImplementation(async ({ where }) => (where.month === 9 ? { ...inv(9), status: 'completed' } : inv(where.month)));
+        const res = await POST(jsonRequest('http://x', { username: 'budi', periods: [{ month: 8, year: 2026 }, { month: 9, year: 2026 }] }));
+        const body = await res.json();
+        expect(res.status).toBe(200);
+        expect(body.payments.map((p) => p.month)).toEqual([8]);
+        expect(body.partialError).toMatch(/sudah lunas/);
+    });
+});
+
