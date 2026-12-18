@@ -284,6 +284,16 @@ export async function GET(request) {
         const name = asCustomer?.name || username;
         const avatar = asCustomer?.avatar || '';
         const address = asCustomer?.address || '-';
+        // Kontak bantuan untuk pelanggan: teknisi yang ditugaskan, jika tidak ada -> admin pemilik
+        let support = null;
+        try {
+            const pick = async (id) => (id ? db.user.findUnique({ where: { id }, select: { fullName: true, username: true, phone: true } }) : null);
+            const tech = await pick(asCustomer?.technicianId);
+            const owner = tech?.phone ? null : await pick(asCustomer?.ownerId);
+            const who = tech?.phone ? tech : owner?.phone ? owner : null;
+            if (who) support = { name: who.fullName || who.username, phone: who.phone, role: tech?.phone ? 'technician' : 'admin' };
+        } catch { /* kontak bersifat tambahan */ }
+
         const profileName = asCustomer?.profile?.name || '-';
         const profilePrice = asCustomer?.profile?.price || 0;
         const latestNotification = latestRecipient?.notification?.message || 'Belum ada notifikasi baru.';
@@ -321,6 +331,7 @@ export async function GET(request) {
             coordinates: asCustomer?.coordinates || null,
             profileName,
             profilePrice,
+            support,
             latestNotification,
             customerId: asCustomer?.customerId || decoded.username,
             pppoeUsername: username,
