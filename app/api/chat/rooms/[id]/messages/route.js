@@ -51,11 +51,13 @@ async function sendChatPushNotifications(roomId, sender, content, imageUrl) {
                     token,
                     // Data-only: aplikasi yang menampilkan notifikasi (dengan tombol "Balas" & "Tandai dibaca").
                     // Prioritas tinggi agar tetap dibangunkan saat aplikasi ditutup.
+                    // PENTING: jangan pakai kunci "title"/"message"/"body" — Expo otomatis menampilkannya
+                    // sebagai notifikasi kedua TANPA tombol Balas (itu yang tersisa di panel notifikasi).
                     data: {
                         type: 'chat',
                         roomId: String(roomId),
-                        title: String(title),
-                        message: bodyText.slice(0, 180),
+                        chatTitle: String(title),
+                        chatText: bodyText.slice(0, 180),
                     },
                     android: {
                         priority: 'high',
