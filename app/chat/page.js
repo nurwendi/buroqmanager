@@ -523,7 +523,7 @@ export default function ChatPage() {
                                             onClick={() => handleStartDM(member.id)}
                                             className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-blue-50/70 dark:hover:bg-slate-800/70 transition-all flex items-center gap-3 group"
                                         >
-                                            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-600 to-amber-700 text-white flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-sm">
+                                            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-sm">
                                                 {member.avatar ? (
                                                     <img loading="lazy" decoding="async"
                                                         src={member.avatar}
@@ -666,7 +666,7 @@ export default function ChatPage() {
                             onClick={() => setDockTab('chat')}
                             className={`py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${
                                 dockTab === 'chat'
-                                    ? 'bg-orange-600 text-white shadow-md shadow-blue-500/25'
+                                    ? 'bg-orange-600 text-white shadow-md'
                                     : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100/80 dark:hover:bg-slate-800/70'
                             }`}
                         >
@@ -689,7 +689,7 @@ export default function ChatPage() {
                             onClick={() => setDockTab('contacts')}
                             className={`py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${
                                 dockTab === 'contacts'
-                                    ? 'bg-orange-600 text-white shadow-md shadow-blue-500/25'
+                                    ? 'bg-orange-600 text-white shadow-md'
                                     : 'text-gray-600 dark:text-slate-400 hover:bg-gray-100/80 dark:hover:bg-slate-800/70'
                             }`}
                         >
@@ -868,7 +868,7 @@ export default function ChatPage() {
                                                     <div
                                                         className={`max-w-[78%] md:max-w-[65%] rounded-2xl px-3.5 py-2 text-sm shadow-sm relative ${
                                                             isMe
-                                                                ? 'bg-gradient-to-br from-orange-600 to-amber-700 text-white rounded-br-sm shadow-blue-500/15'
+                                                                ? 'bg-gradient-to-br from-brand-600 to-brand-700 text-white rounded-br-sm shadow-blue-500/15'
                                                                 : 'bg-white/90 dark:bg-slate-800/90 border border-gray-200/70 dark:border-white/10 text-gray-900 dark:text-slate-100 rounded-bl-sm'
                                                         }`}
                                                     >
@@ -1052,7 +1052,7 @@ export default function ChatPage() {
                                 <button
                                     type="submit"
                                     disabled={!inputText.trim() || sending}
-                                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-700 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center gap-1.5 font-semibold text-sm transition shrink-0 shadow-md shadow-blue-500/25"
+                                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:opacity-95 disabled:opacity-40 text-white flex items-center justify-center gap-1.5 font-semibold text-sm transition shrink-0 shadow-md"
                                 >
                                     {sending ? (
                                         <Loader2 className="w-4 h-4 animate-spin" />

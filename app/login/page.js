@@ -282,7 +282,7 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 to-amber-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all duration-200 disabled:opacity-50 shadow-lg shadow-blue-500/10 mt-6 tracking-wide text-sm active:scale-[0.99]"
+                            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3.5 px-4 rounded-2xl transition-all duration-200 disabled:opacity-50 shadow-lg shadow-blue-500/10 mt-6 tracking-wide text-sm active:scale-[0.99]"
                         >
                             {loading ? (
                                 <>
@@ -527,7 +527,7 @@ export default function LoginPage() {
                             <button
                                 type="submit"
                                 disabled={loading || !activationForm.staffCode.trim() || (staffList.length > 0 && !matchedStaff)}
-                                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-orange-600 to-amber-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg text-sm"
+                                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-orange-500 hover:to-amber-600 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg text-sm"
                             >
                                 {loading ? (
                                     <>

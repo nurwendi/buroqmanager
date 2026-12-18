@@ -136,6 +136,8 @@
   --warning-h: 50; /* oranye, agar beda jelas dengan emas */
   --danger-h: 25;
   --neutral-h: var(--brand-h);
+  /* Kelas orange-* : warna peringatan (tema lain) / emas (tema emas) */
+  --orangemap-50: var(--warning-50); --orangemap-100: var(--warning-100); --orangemap-200: var(--warning-200); --orangemap-300: var(--warning-300); --orangemap-400: var(--warning-400); --orangemap-500: var(--warning-500); --orangemap-600: var(--warning-600); --orangemap-700: var(--warning-700); --orangemap-800: var(--warning-800); --orangemap-900: var(--warning-900); --orangemap-950: var(--warning-950);
   --brand-chroma: 1;      /* 0.8 = lebih kalem, 1.2 = lebih mencolok */
 
   --brand-50: oklch(0.97 calc(0.014 * var(--brand-chroma)) var(--brand-h));
@@ -400,17 +402,17 @@
   --color-yellow-800: var(--warning-800);
   --color-yellow-900: var(--warning-900);
   --color-yellow-950: var(--warning-950);
-  --color-orange-50: var(--warning-50);
-  --color-orange-100: var(--warning-100);
-  --color-orange-200: var(--warning-200);
-  --color-orange-300: var(--warning-300);
-  --color-orange-400: var(--warning-400);
-  --color-orange-500: var(--warning-500);
-  --color-orange-600: var(--warning-600);
-  --color-orange-700: var(--warning-700);
-  --color-orange-800: var(--warning-800);
-  --color-orange-900: var(--warning-900);
-  --color-orange-950: var(--warning-950);
+  --color-orange-50: var(--orangemap-50);
+  --color-orange-100: var(--orangemap-100);
+  --color-orange-200: var(--orangemap-200);
+  --color-orange-300: var(--orangemap-300);
+  --color-orange-400: var(--orangemap-400);
+  --color-orange-500: var(--orangemap-500);
+  --color-orange-600: var(--orangemap-600);
+  --color-orange-700: var(--orangemap-700);
+  --color-orange-800: var(--orangemap-800);
+  --color-orange-900: var(--orangemap-900);
+  --color-orange-950: var(--orangemap-950);
   --color-warning-50: var(--warning-50);
   --color-warning-100: var(--warning-100);
   --color-warning-200: var(--warning-200);
@@ -651,6 +653,8 @@
   --neutral-50: #faf7f0; --neutral-100: #f3eee2; --neutral-200: #e8e1d0; --neutral-300: #cfc6b2;
   --neutral-400: #a39e91; --neutral-500: #716a5d; --neutral-600: #5e574b; --neutral-700: #4a4438;
   --neutral-800: #2e2a22; --neutral-900: #1c1a16; --neutral-950: #0e0d0a;
+  /* orange-* dipakai sebagai warna utama di beberapa halaman: ikut emas */
+  --orangemap-50: var(--brand-50); --orangemap-100: var(--brand-100); --orangemap-200: var(--brand-200); --orangemap-300: var(--brand-300); --orangemap-400: var(--brand-400); --orangemap-500: var(--brand-500); --orangemap-600: var(--brand-600); --orangemap-700: var(--brand-700); --orangemap-800: var(--brand-800); --orangemap-900: var(--brand-900); --orangemap-950: var(--brand-950);
 }
 /* Mode gelap: kelas abu-abu gelap (dark:bg-gray-800/900) menjadi hitam AMOLED */
 :root.dark:not([data-accent="hue"]) {
@@ -662,14 +666,14 @@
   border-color: var(--border);
 }
 
-/* Latar garis luar angkasa (sama dengan aplikasi); gambar dari Pengaturan tetap bisa menimpa */
+/* Latar abstrak (gelombang emas + bentuk geometris); gambar dari Pengaturan tetap bisa menimpa */
 .app-space-bg {
-  background-image: url('/bg/space-lines-light.png');
+  background-image: url('/bg/abstract-light.png');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
-.dark .app-space-bg { background-image: url('/bg/space-lines-dark.png'); }
+.dark .app-space-bg { background-image: url('/bg/abstract-dark.png'); }
 
 @layer base {
   * {

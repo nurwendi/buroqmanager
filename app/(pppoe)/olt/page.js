@@ -5,6 +5,7 @@ import { Shield, Copy, Settings, Terminal, Info, Loader2, Search, Wifi, Zap, Glo
 import { motion } from '@/lib/motion';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
+import HeaderBanner from '@/components/HeaderBanner';
 
 export default function OltScriptPage() {
     const { t } = useLanguage();
@@ -250,31 +251,16 @@ write`;
 
     return (
         <div className="p-2 md:p-4 w-full min-h-screen">
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4"
-            >
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                        <Terminal className="text-blue-500" size={32} />
-                        {t('olt.title')}
-                    </h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-2">
-                        {t('olt.description')}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        onClick={handleScanOnu}
-                        disabled={scanning}
-                        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-70"
-                    >
-                        {scanning ? <Loader2 size={18} className="animate-spin" /> : <Wifi size={18} />}
-                        {t('olt.scanBtn')}
-                    </button>
-                </div>
-            </motion.div>
+            <HeaderBanner title={t('olt.title')} description={t('olt.description')} icon={Terminal}>
+                <button
+                    onClick={handleScanOnu}
+                    disabled={scanning}
+                    className="flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-70"
+                >
+                    {scanning ? <Loader2 size={18} className="animate-spin" /> : <Wifi size={18} />}
+                    {t('olt.scanBtn')}
+                </button>
+            </HeaderBanner>
 
             {unconfiguredOnus.length > 0 && (
                 <motion.div
@@ -418,7 +404,7 @@ write`;
                             <button
                                 onClick={handleExecuteOlt}
                                 disabled={executingCommand}
-                                className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 shadow-md"
+                                className="flex-1 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 shadow-md"
                             >
                                 {executingCommand ? <Loader2 size={18} className="animate-spin" /> : <Terminal size={18} />}
                                 {t('olt.executeBtn')}
