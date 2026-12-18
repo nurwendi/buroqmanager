@@ -63,6 +63,14 @@ export default function UsersPage() {
         }
     }, [searchParams]);
 
+    // Dari dashboard "Daftarkan pelanggan baru" (?add=1): langsung buka form tambah pelanggan
+    const autoOpenAddRef = useRef(false);
+    useEffect(() => {
+        if (autoOpenAddRef.current || searchParams.get('add') !== '1') return;
+        autoOpenAddRef.current = true;
+        setShowModal(true);
+    }, [searchParams]);
+
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (!event.target.closest('[data-action-menu="true"]')) {

@@ -167,30 +167,6 @@ export default function SystemUsersPage() {
         resetForm();
     };
 
-    const [generatingIds, setGeneratingIds] = useState(false);
-
-    const handleGenerateIds = async () => {
-        if (generatingIds) return;
-        setGeneratingIds(true);
-        try {
-            const res = await fetch('/api/admin/users/generate-ids', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({})
-            });
-            const data = await res.json();
-            if (res.ok) {
-                notify(data.message || 'Berhasil men-generate ID Staf.');
-                fetchUsers();
-            } else {
-                notify(data.error || 'Gagal men-generate ID Staf.');
-            }
-        } catch (err) {
-            notify('Terjadi kesalahan saat men-generate ID Staf.');
-        } finally {
-            setGeneratingIds(false);
-        }
-    };
 
     const getRoleBadgeColor = (role) => {
         switch (role) {
@@ -210,15 +186,6 @@ export default function SystemUsersPage() {
                 icon={Users}
             >
                 <div className="flex items-center gap-2">
-                    <button
-                        onClick={handleGenerateIds}
-                        disabled={generatingIds}
-                        className="bg-white/20 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/30 transition-all shadow-md text-xs sm:text-sm font-semibold border border-white/30 disabled:opacity-50"
-                        title="Generate ID otomatis (OwnerID + 3 digit) untuk staf yang belum memiliki ID"
-                    >
-                        <Shield size={16} />
-                        <span>{generatingIds ? 'Memproses...' : 'Generate ID Staf'}</span>
-                    </button>
                     <button
                         onClick={() => {
                             setEditMode(false);
@@ -272,14 +239,6 @@ export default function SystemUsersPage() {
                 >
                     <Plus size={14} />
                     <span>{t('systemUsers.addUser')}</span>
-                </button>
-                <button
-                    onClick={handleGenerateIds}
-                    disabled={generatingIds}
-                    className="w-full bg-blue-600/80 text-white px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-90 transition-all shadow-md text-xs font-semibold disabled:opacity-50"
-                >
-                    <Shield size={14} />
-                    <span>{generatingIds ? 'Memproses...' : 'Generate ID Staf'}</span>
                 </button>
             </div>
 
