@@ -13,13 +13,15 @@ import { useRouter } from "next/navigation";
 import {
   Bell, RefreshCw, Activity, TrendingUp, Wallet, DollarSign, AlertCircle, UserPlus, CreditCard,
   ChevronRight, Settings, LogOut, Clock, Server, Users, Map, Megaphone, Ticket, ShieldCheck, Scale,
-  ArrowUpRight,
+  ArrowUpRight, Smartphone, Download,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLiveEvent } from "@/lib/live-events";
 import { invalidateCachedFetch } from "@/lib/cached-fetch";
 import { confirmDialog } from "@/lib/notify";
 import GettingStarted from "./GettingStarted";
+import dynamic from "next/dynamic";
+const RevenueChart = dynamic(() => import("./RevenueChart"), { ssr: false });
 
 const ROLE_LABEL = { admin: "ADMINISTRATOR", superadmin: "SUPER ADMIN", manager: "MANAJER", editor: "EDITOR" };
 const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -211,6 +213,7 @@ export default function AppDashboard() {
       commission: role === "admin" || role === "manager" ? (bill.staffCommission ?? 0) : (bill.myCommission ?? bill.staffCommission ?? 0),
       totalUnpaid: bill.totalUnpaid ?? 0,
       recentTransactions: bill.recentTransactions || [],
+      monthlyRevenue: bill.monthlyRevenue || [],
       pendingRegistrationsCount: Array.isArray(regs) ? regs.length : (admin.pendingRegistrationsCount ?? 0),
       pendingPaymentsCount: admin.pendingPaymentsCount ?? bill.pendingCount ?? 0,
       routers: dash.routers || [],
@@ -341,6 +344,9 @@ export default function AppDashboard() {
               <SectionTitle title="Status Pelanggan" href="/users" linkLabel="Detail" />
               <Donut online={s.pppoeActive} offline={s.pppoeOffline} total={s.totalCustomers} labels={donutLabels} />
             </section>
+
+            {/* Grafik pendapatan bulanan */}
+            <RevenueChart data={s.monthlyRevenue} />
           </div>
 
           <div className="space-y-4">
@@ -423,6 +429,25 @@ export default function AppDashboard() {
                 <p className="py-4 text-center text-sm text-muted-foreground">Belum ada transaksi</p>
               )}
             </section>
+
+            {/* Banner unduh aplikasi Android */}
+            <div className={`${card} p-4`}>
+              <div className="flex items-center gap-3">
+                <span className="rounded-lg bg-brand-600 p-2.5 text-white"><Smartphone size={20} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-foreground">Aplikasi Android Buroq</span>
+                  <span className="block text-xs text-muted-foreground">Unduh APK terbaru untuk pengelola (Manager) maupun pelanggan (Portal).</span>
+                </span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href="/billing-app.apk" download="billing-app.apk" className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700">
+                  <Download size={15} /> Manager APK
+                </a>
+                <a href="/portal-app.apk" download="portal-app.apk" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-xs font-bold text-foreground hover:border-brand-500">
+                  <Download size={15} /> Portal Pelanggan APK
+                </a>
+              </div>
+            </div>
 
             {/* Pengaturan & keluar */}
             <div className="space-y-3">
