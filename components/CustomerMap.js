@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, LayersControl, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, LayersControl, LayerGroup, useMap } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from 'leaflet';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -322,28 +322,14 @@ export default function CustomerMap({ onStatsChange }) {
                     >
                         <FitMapBounds points={allPoints} selectedPoint={selectedPoint} />
                         <LayersControl position="topright">
-                            <LayersControl.BaseLayer checked name="Google Maps (Hybrid)">
-                                <TileLayer
-                                    url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
-                                    attribution="&copy; Google Maps"
-                                    maxZoom={20}
-                                />
+                            {/* Satelit gratis (Esri) + label tempat. Ubin Google tidak resmi dihapus: tidak diizinkan oleh ketentuan Google */}
+                            <LayersControl.BaseLayer checked name="Satelit">
+                                <LayerGroup>
+                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Citra &copy; Esri" maxZoom={19} />
+                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" maxZoom={19} />
+                                </LayerGroup>
                             </LayersControl.BaseLayer>
-                            <LayersControl.BaseLayer name="Google Maps (Jalan)">
-                                <TileLayer
-                                    url="https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
-                                    attribution="&copy; Google Maps"
-                                    maxZoom={20}
-                                />
-                            </LayersControl.BaseLayer>
-                            <LayersControl.BaseLayer name="Google Maps (Satelit)">
-                                <TileLayer
-                                    url="https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
-                                    attribution="&copy; Google Maps"
-                                    maxZoom={20}
-                                />
-                            </LayersControl.BaseLayer>
-                            <LayersControl.BaseLayer name="OpenStreetMap">
+                            <LayersControl.BaseLayer name="Peta jalan">
                                 <TileLayer
                                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
