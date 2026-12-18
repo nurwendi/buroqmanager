@@ -13,8 +13,11 @@ cd "$(dirname "$0")/.."
 step() { echo; echo "===== $* ====="; }
 
 step "1/6 Ambil kode terbaru (git pull)"
-BEFORE=$(git rev-parse HEAD)
-git pull --ff-only
+# BEFORE boleh diisi pemanggil (update-server.bat sudah git pull lebih dulu agar skrip ini selalu versi terbaru)
+if [ -z "${BEFORE:-}" ]; then
+  BEFORE=$(git rev-parse HEAD)
+  git pull --ff-only
+fi
 AFTER=$(git rev-parse HEAD)
 if [ "$BEFORE" = "$AFTER" ] && [ "${FORCE:-0}" != "1" ]; then
   echo "Tidak ada perubahan baru. (Jalankan FORCE=1 bash scripts/update.sh untuk tetap build ulang.)"
