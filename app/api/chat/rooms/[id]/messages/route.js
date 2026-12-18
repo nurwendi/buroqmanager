@@ -283,9 +283,24 @@ export async function DELETE(request, { params }) {
             return NextResponse.json({ error: 'Pesan tidak ditemukan' }, { status: 404 });
         }
 
-        const isAdmin = user.role === 'admin' || user.role === 'superadmin';
-        if (msg.senderId !== user.id && !isAdmin) {
-            return NextResponse.json({ error: 'Hanya pengirim atau admin yang dapat menghapus pesan' }, { status: 403 });
+        // Siapa boleh menghapus:
+        //  - pengirim pesan itu sendiri (selalu)
+        //  - grup besar (semua admin, tanpa pemilik): hanya superadmin
+        //  - grup kecil (grup milik satu admin): hanya admin pemilik grup
+        //  - chat pribadi: hanya pengirim
+        const room = await db.chatRoom.findUnique({ where: { id: roomId }, select: { isGroup: true, ownerId: true } });
+        const isSender = msg.senderId === user.id;
+        const isModerator = !!room?.isGroup && (
+            room.ownerId ? (user.role === 'admin' && user.id === room.ownerId) : user.role === 'superadmin'
+        );
+        if (!isSender && !isModerator) {
+            return NextResponse.json({
+                error: !room?.isGroup
+                    ? 'Di chat pribadi, pesan hanya bisa dihapus oleh pengirimnya.'
+                    : room.ownerId
+                        ? 'Pesan di grup ini hanya bisa dihapus oleh pengirim atau admin pemilik grup.'
+                        : 'Pesan di grup besar hanya bisa dihapus oleh pengirim atau superadmin.',
+            }, { status: 403 });
         }
 
         await db.chatMessage.delete({

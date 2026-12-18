@@ -2,7 +2,7 @@
 
 import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
-import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search } from 'lucide-react';
+import { DollarSign, Users, UserCheck, UserX, Calendar, TrendingUp, Wallet, ShieldCheck, BarChart2, FileText, Search, Smartphone, Download } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { motion } from '@/lib/motion';
 import dynamic from 'next/dynamic';
@@ -193,6 +193,51 @@ export default function StaffBillingPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Download Aplikasi Buroq Manager (Android) */}
+            <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-800 p-6 sm:p-7 text-white shadow-xl shadow-indigo-500/20"
+            >
+                <div className="absolute -right-8 -bottom-8 opacity-10 pointer-events-none">
+                    <Smartphone size={200} />
+                </div>
+                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+                    <div className="flex items-center gap-4">
+                        <div className="p-3.5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 text-white shrink-0">
+                            <Smartphone size={30} />
+                        </div>
+                        <div>
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold tracking-wider uppercase mb-1">
+                                {t('apk.badge') || 'Aplikasi Android'}
+                            </div>
+                            <h3 className="text-lg sm:text-xl font-bold tracking-tight">Aplikasi Android Buroq</h3>
+                            <p className="text-sm text-indigo-100 max-w-xl mt-0.5">
+                                Unduh aplikasi resmi untuk staf/teknisi (Buroq Manager) atau bagikan aplikasi pelanggan (Buroq Portal).
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
+                        <a
+                            href="/billing-app.apk"
+                            download="billing-app.apk"
+                            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-indigo-700 hover:bg-indigo-50 font-bold rounded-2xl shadow-lg shadow-black/10 transition-all hover:scale-[1.02] active:scale-[0.98] text-sm w-full sm:w-auto"
+                        >
+                            <Download size={18} className="text-indigo-600" />
+                            <span>App Staf / Teknisi</span>
+                        </a>
+                        <a
+                            href="/portal-app.apk"
+                            download="portal-app.apk"
+                            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-bold rounded-2xl shadow-lg shadow-black/10 transition-all hover:scale-[1.02] active:scale-[0.98] text-sm w-full sm:w-auto"
+                        >
+                            <Download size={18} />
+                            <span>App Pelanggan</span>
+                        </a>
+                    </div>
+                </div>
+            </motion.div>
 
             {stats && (
                 <motion.div

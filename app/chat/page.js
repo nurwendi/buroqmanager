@@ -798,10 +798,12 @@ export default function ChatPage() {
                                             (!prevMsg || prevMsg.senderId !== msg.senderId || showDateChip);
                                         const readByOther =
                                             isMe && isMessageRead(msg.createdAt, otherLastReadAt);
+                                        // Pengirim; grup besar: superadmin; grup kecil: admin pemilik grup; chat pribadi: pengirim saja
                                         const canDelete =
                                             isMe ||
-                                            currentUser?.role === 'admin' ||
-                                            currentUser?.role === 'superadmin';
+                                            (!!selectedRoom?.isGroup && (selectedRoom?.ownerId
+                                                ? currentUser?.role === 'admin' && currentUser?.id === selectedRoom.ownerId
+                                                : currentUser?.role === 'superadmin'));
 
                                         return (
                                             <div key={msg.id}>
