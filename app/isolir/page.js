@@ -2,33 +2,17 @@
 
 import { cachedFetch } from '@/lib/cached-fetch';
 import { useState, useEffect } from 'react';
-import { WifiOff, Phone, AlertTriangle, Loader2 } from 'lucide-react';
+import { WifiOff, AlertTriangle } from 'lucide-react';
 
 export default function IsolirPage() {
-    const [contact, setContact] = useState(null);
     const [settings, setSettings] = useState({ logoUrl: '/logo.png', appName: 'Buroq Billing', loginBgUrl: '', loginBgUseBing: false });
-    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        Promise.all([
-            fetch('/api/isolir/contact').then(res => res.json()).catch(() => null),
-            cachedFetch('/api/app-settings').then(res => res.json()).catch(() => null)
-        ])
-            .then(([contactData, settingsData]) => {
-                if (contactData) setContact(contactData);
-                if (settingsData && !settingsData.error) {
-                    setSettings(prev => ({
-                        ...prev,
-                        ...settingsData,
-                        logoUrl: settingsData.logoUrl || '/logo.png'
-                    }));
-                }
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error("Failed to fetch data", err);
-                setLoading(false);
-            });
+        cachedFetch('/api/app-settings').then(res => res.json()).then(settingsData => {
+            if (settingsData && !settingsData.error) {
+                setSettings(prev => ({ ...prev, ...settingsData, logoUrl: settingsData.logoUrl || '/logo.png' }));
+            }
+        }).catch(() => {});
     }, []);
 
     let bgUrl = '';
@@ -38,11 +22,6 @@ export default function IsolirPage() {
         bgUrl = settings.loginBgUrl;
     }
 
-    const targetName = contact?.name || (contact?.role ? contact.role : 'Admin');
-    const defaultMsg = encodeURIComponent(`Halo ${targetName}, layanan internet saya (${contact?.user || contact?.ip || 'pelanggan'}) terisolir. Mohon info rincian tagihan.`);
-    const whatsappLink = contact?.phone
-        ? `https://wa.me/${contact.phone}?text=${defaultMsg}`
-        : 'https://wa.me/628123456789';
 
     return (
         <div
@@ -93,13 +72,6 @@ export default function IsolirPage() {
                     Mohon maaf, layanan internet Anda dinonaktifkan sementara karena ada tagihan yang belum terselesaikan.
                 </p>
 
-                {contact?.user && (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-400 mb-5">
-                        <span>ID / User:</span>
-                        <span className="font-semibold text-slate-200">{contact.user}</span>
-                    </div>
-                )}
-
                 {/* Alert Warning Box */}
                 <div className="bg-orange-500/10 border border-orange-500/25 rounded-2xl p-4 mb-6 text-left flex items-start gap-3">
                     <AlertTriangle className="text-orange-400 shrink-0 mt-0.5" size={18} />
@@ -110,20 +82,7 @@ export default function IsolirPage() {
                         </p>
                     </div>
                 </div>
-
-                {/* WhatsApp Action Button */}
                 <div className="space-y-3">
-                    <a
-                        href={whatsappLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white py-3.5 px-5 rounded-2xl font-semibold flex items-center justify-center gap-2.5 transition-all shadow-[0_10px_25px_-5px_rgba(16,185,129,0.4)] hover:shadow-[0_15px_30px_-5px_rgba(16,185,129,0.55)] hover:-translate-y-0.5 border border-white/15"
-                    >
-                        {loading ? <Loader2 className="animate-spin" size={20} /> : <Phone size={20} />}
-                        <span className="text-sm">
-                            {loading ? 'Memuat Kontak Bantuan...' : `Hubungi ${targetName} via WhatsApp`}
-                        </span>
-                    </a>
 
                     <p className="text-xs text-slate-400 mt-4 leading-relaxed">
                         Sudah menyelesaikan tagihan? Silakan <strong>restart modem / router</strong> Anda untuk memulihkan koneksi.

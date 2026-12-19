@@ -24,7 +24,6 @@ export async function proxy(request) {
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/logout' ||
         pathname === '/api/auth/activate' ||
-        pathname.startsWith('/api/isolir') ||
         (pathname === '/api/app-settings' && request.method === 'GET') ||
         (pathname === '/api/bing-wallpaper' && request.method === 'GET') ||
         (pathname === '/api/random-wallpaper' && request.method === 'GET') ||
