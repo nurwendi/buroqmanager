@@ -247,7 +247,7 @@ export default function AppDashboard() {
   const gb = (b) => (b > 0 ? `${(b / 1073741824).toFixed(1)} GB` : "0 GB");
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 pb-6">
+    <div className="w-full space-y-4 pb-6">
       {/* Bar atas: foto, peran & nama, notifikasi */}
       <div className={`${card} flex items-center gap-3 p-3`}>
         <Link href="/app-settings" className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-brand-600 text-lg font-extrabold text-white">
