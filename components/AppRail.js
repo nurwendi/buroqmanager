@@ -58,7 +58,7 @@ export default function AppRail() {
                     const Icon = s.icon;
                     return (
                         <Link key={s.id} href={s.href} aria-label={s.label} aria-current={on ? 'page' : undefined}
-                            className={`group relative ${iconBtn} ${on ? 'border-brand-500/45 bg-brand-500/15 text-brand-300' : 'border-transparent text-muted-foreground hover:border-brand-500/25 hover:text-foreground'}`}>
+                            className={`group relative ${iconBtn} ${on ? 'border-brand-500/45 bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'border-transparent text-muted-foreground hover:border-brand-500/25 hover:text-foreground'}`}>
                             <Icon size={20} />
                             <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-lg border border-brand-500/25 bg-card px-2.5 py-1 text-xs font-semibold text-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{s.label}</span>
                         </Link>
@@ -72,7 +72,7 @@ export default function AppRail() {
                         {effectiveMode === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
                     </button>
                     {role !== 'customer' && (
-                        <Link href="/app-settings" aria-label="Pengaturan" className={`${iconBtn} ${pathname.startsWith('/app-settings') ? 'border-brand-500/45 bg-brand-500/15 text-brand-300' : 'border-transparent text-muted-foreground hover:text-foreground'}`}><Settings size={19} /></Link>
+                        <Link href="/app-settings" aria-label="Pengaturan" className={`${iconBtn} ${pathname.startsWith('/app-settings') ? 'border-brand-500/45 bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'border-transparent text-muted-foreground hover:text-foreground'}`}><Settings size={19} /></Link>
                     )}
                     <button type="button" onClick={logout} aria-label="Keluar" className={`${iconBtn} border-transparent text-muted-foreground hover:text-danger-500`}><LogOut size={19} /></button>
                 </div>
@@ -96,7 +96,7 @@ export default function AppRail() {
                         {sections.map((s) => {
                             const Icon = s.icon;
                             return (
-                                <Link key={s.id} href={s.href} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${active?.id === s.id ? 'bg-brand-500/15 text-brand-300' : 'text-foreground'}`}><Icon size={18} />{s.label}</Link>
+                                <Link key={s.id} href={s.href} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${active?.id === s.id ? 'bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'text-foreground'}`}><Icon size={18} />{s.label}</Link>
                             );
                         })}
                         <div className="mt-auto flex gap-2 pt-4">

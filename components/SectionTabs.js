@@ -20,13 +20,13 @@ export default function SectionTabs() {
     const current = activeItemHref(pathname, section);
     return (
         <div className="mb-4 print:hidden">
-            <p className="mb-2 text-[11px] font-bold tracking-[0.24em] text-brand-400">{section.label.toUpperCase()}</p>
+            <p className="mb-2 text-[11px] font-bold tracking-[0.24em] text-brand-700 dark:text-brand-400">{section.label.toUpperCase()}</p>
             <div role="tablist" aria-label={section.label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                 {section.items.map((i) => {
                     const on = i.href === current;
                     return (
                         <Link key={i.href} href={i.href} role="tab" aria-selected={on}
-                            className={`whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${on ? 'border-brand-500/50 bg-brand-500/15 text-brand-300' : 'border-brand-500/15 text-muted-foreground hover:border-brand-500/35 hover:text-foreground'}`}>
+                            className={`whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${on ? 'border-brand-500/50 bg-brand-500/15 text-brand-800 dark:text-brand-300' : 'border-brand-500/15 text-muted-foreground hover:border-brand-500/35 hover:text-foreground'}`}>
                             {i.label}
                         </Link>
                     );
