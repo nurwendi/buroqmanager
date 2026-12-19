@@ -109,7 +109,7 @@ async function getMikrotikClientForConn(conn) {
     return client;
 }
 
-const PORT = 1500;
+const PORT = parseInt(process.env.ISOLIR_PORT || '1500', 10); // bisa diubah lewat ISOLIR_PORT di .env
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 const server = http.createServer(async (req, res) => {
@@ -347,6 +347,17 @@ async function getContactInfo(clientIp) {
         role: contactRole
     };
 }
+
+// Pesan jelas bila port dipakai program lain (sering: billing/Next.js ikut jalan di port yang sama)
+server.on('error', (err) => {
+    if (err && err.code === 'EADDRINUSE') {
+        console.error(`[isolir] Port ${PORT} sudah dipakai program lain. Cek: sudo ss -ltnp | grep :${PORT}`);
+        console.error('[isolir] Pastikan .env TIDAK berisi PORT=' + PORT + ' untuk aplikasi billing (billing memakai port 2000).');
+    } else {
+        console.error('[isolir] Gagal menjalankan server:', err);
+    }
+    process.exit(1);
+});
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Isolir Server running at http://0.0.0.0:${PORT}`);
