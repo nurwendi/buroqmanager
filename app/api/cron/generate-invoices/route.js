@@ -4,7 +4,6 @@ import { hasValidCronSecret } from '@/lib/cron-auth';
 import { generateInvoices } from '@/lib/billing';
 import { getConfig } from '@/lib/config';
 import db from '@/lib/db';
-import { sendInvoiceEmail } from '@/lib/email';
 import { sendNotification } from '@/lib/notifications-db';
 import { getUserFromRequest } from '@/lib/api-auth';
 
@@ -52,27 +51,12 @@ export async function GET(request) {
 
                 const pushRecipients = [];
 
-                // Post-generation actions (Email/Push)
+                // Setelah tagihan terbit: push notifikasi (email sudah dihapus; pengingat WA terjadwal terpisah)
                 for (const payment of result.newPayments) {
                     const customer = customerMap.get(`${payment.ownerId || ''}:${payment.username}`)
                         || customers.find(c => c.username === payment.username);
 
                     if (customer) {
-                        // Email
-                        if (customer.email) {
-                            try {
-                                await sendInvoiceEmail(customer.email, {
-                                    ...payment,
-                                    customerName: customer.name || payment.username,
-                                    month: result.month,
-                                    year: result.year,
-                                    invoiceId: payment.id || payment.invoiceNumber
-                                });
-                            } catch (e) {
-                                console.error(`[Cron] Email failed for ${customer.username}:`, e.message);
-                            }
-                        }
-
                         pushRecipients.push({ customerId: customer.id });
                     }
                 }

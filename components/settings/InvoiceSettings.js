@@ -229,64 +229,6 @@ export default function InvoiceSettings() {
                             <p className="text-xs text-gray-500 mt-1">{t('billing.autoDropDesc')}</p>
                         </div>
 
-                        {/* Email Settings */}
-                        <div className="md:col-span-2 pt-6 border-t border-gray-200 dark:border-gray-700">
-                            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6 flex items-center gap-2">
-                                <Mail size={20} className="text-orange-500" /> {t('billing.emailSmtp')}
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('billing.smtpHost')}</label>
-                                    <input
-                                        type="text"
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        placeholder="smtp.gmail.com"
-                                        value={settings.email?.host || ''}
-                                        onChange={(e) => setSettings({ ...settings, email: { ...settings.email, host: e.target.value } })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('billing.smtpPort')}</label>
-                                    <input
-                                        type="number"
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        placeholder="587"
-                                        value={settings.email?.port || ''}
-                                        onChange={(e) => setSettings({ ...settings, email: { ...settings.email, port: e.target.value } })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('billing.smtpUser')}</label>
-                                    <input
-                                        type="email"
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        placeholder="your-email@gmail.com"
-                                        value={settings.email?.user || ''}
-                                        onChange={(e) => setSettings({ ...settings, email: { ...settings.email, user: e.target.value } })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('billing.smtpPass')}</label>
-                                    <input
-                                        type="password"
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        placeholder={settings.email?.password ? "******" : "Enter App Password"}
-                                        value={settings.email?.password || ''}
-                                        onChange={(e) => setSettings({ ...settings, email: { ...settings.email, password: e.target.value } })}
-                                    />
-                                </div>
-                                <div className="md:col-span-2 flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        id="secure"
-                                        checked={settings.email?.secure || false}
-                                        onChange={(e) => setSettings({ ...settings, email: { ...settings.email, secure: e.target.checked } })}
-                                        className="rounded text-blue-600 focus:ring-blue-500"
-                                    />
-                                    <label htmlFor="secure" className="text-sm text-gray-700 dark:text-gray-300">{t('billing.secureConn')}</label>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
