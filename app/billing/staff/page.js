@@ -140,7 +140,7 @@ export default function StaffBillingPage() {
             {/* Global Header Banner */}
             <HeaderBanner showActionsOnMobile
                 title={t('billing.staffDashboardTitle')}
-                description="Dashboard penagihan staf dan monitoring performa koleksi insentif."
+                description="Dashboard penagihan staf dan monitoring performa koleksi fee."
             >
                 <div className="flex items-center gap-3 bg-white/20 backdrop-blur-md border border-white/30 text-white p-2 rounded-xl shadow-lg">
                     <div className="p-1 px-2 text-xs font-bold uppercase tracking-widest opacity-80 border-r border-white/20">

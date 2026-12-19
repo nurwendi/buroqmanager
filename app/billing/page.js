@@ -516,7 +516,7 @@ export default function BillingPage() {
     };
 
     const handleBulkRevertPaid = async () => {
-        if (!await confirmDialog(`Batalkan status LUNAS pada ${selectedIds.size} tagihan terpilih dan kembalikan ke Belum Bayar (pending)? Insentif terkait juga akan dihapus.`)) return;
+        if (!await confirmDialog(`Batalkan status LUNAS pada ${selectedIds.size} tagihan terpilih dan kembalikan ke Belum Bayar (pending)? Fee terkait juga akan dihapus.`)) return;
 
         try {
             const res = await fetch('/api/billing/payments', {
@@ -714,7 +714,7 @@ Terima Kasih
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('billing.title')}
-                description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, tunda bayar, dan insentif teknisi secara langsung."
+                description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, tunda bayar, dan fee teknisi secara langsung."
                 icon={CreditCard}
             >
                 <Select

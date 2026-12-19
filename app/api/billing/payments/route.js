@@ -496,7 +496,7 @@ export async function PATCH(request) {
                 }
             }
         } else if (revertPaid === true && status === 'pending' && (user.role === 'admin' || user.role === 'superadmin')) {
-            // Khusus Admin/Superadmin: batalkan status lunas kembali ke belum bayar (pending) & hapus insentif terkait
+            // Khusus Admin/Superadmin: batalkan status lunas kembali ke belum bayar (pending) & hapus fee terkait
             const targetPaid = await db.payment.findMany({
                 where: { id: { in: ids }, status: { in: ['completed', 'paid'] }, ...ownerFilter },
                 select: { id: true }

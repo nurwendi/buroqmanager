@@ -85,7 +85,7 @@ export async function POST(request) {
             }
 
             // Klaim atomik: hanya satu callback yang boleh mengubah status menjadi completed.
-            // Callback ganda/bersamaan akan mendapat count 0 dan berhenti di sini (cegah insentif dobel).
+            // Callback ganda/bersamaan akan mendapat count 0 dan berhenti di sini (cegah fee dobel).
             const claim = await db.payment.updateMany({
                 where: { id: payment.id, status: { notIn: ['completed', 'paid'] } },
                 data: {

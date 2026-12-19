@@ -102,7 +102,7 @@ export async function POST(request) {
         }
 
         // 5. Update Database secara atomik: hanya berlaku jika tagihan belum lunas.
-        // Callback ganda/bersamaan akan mendapat count 0 sehingga insentif & notifikasi tidak dobel.
+        // Callback ganda/bersamaan akan mendapat count 0 sehingga fee & notifikasi tidak dobel.
         const claim = await db.payment.updateMany({
             where: { id: payment.id, status: { notIn: ['completed', 'paid'] } },
             data: {

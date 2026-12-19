@@ -3,7 +3,7 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 /**
- * Grafik kinerja tahunan staf (pendapatan vs insentif).
+ * Grafik kinerja tahunan staf (pendapatan vs fee).
  * Dipisah dari halaman agar pustaka grafik (recharts) hanya dimuat saat grafik ditampilkan.
  * Warna mengikuti token tema (var(--chart-*)).
  */

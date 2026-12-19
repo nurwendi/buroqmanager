@@ -87,7 +87,7 @@ export default function FinancialReportPage() {
                 title={t('billing.reports.title')}
                 description={data?.isAgentView 
                     ? `${resolvedLanguage === 'id' ? 'Laporan Teknisi:' : 'Technician Report:'} ${data.ownerName}` 
-                    : 'Pantau analisis arus kas, pendapatan penagihan, insentif teknisi, dan laba bersih.'
+                    : 'Pantau analisis arus kas, pendapatan penagihan, fee teknisi, dan laba bersih.'
                 }
                 icon={() => (
                     <Link href="/billing" className="text-white hover:opacity-80 transition-opacity">

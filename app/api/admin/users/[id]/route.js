@@ -20,7 +20,7 @@ export async function PUT(request, { params }) {
             return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager, editor, atau teknisi.' }, { status: 400 });
         }
 
-        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif insentif
+        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif fee
         if (isTechnicianRole(body)) {
             body.role = 'technician';
             body.isAgent = true;
