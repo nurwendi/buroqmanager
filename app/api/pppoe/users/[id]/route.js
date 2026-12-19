@@ -32,6 +32,11 @@ export async function PUT(request, { params }) {
         if (!ALLOWED_DIRECT_MUTATE_ROLES.includes(user.role)) {
             return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
+        // Kredensial PPPoE (username, password) dan paket hanya boleh diubah langsung oleh admin/manajer.
+        // Teknisi wajib lewat permintaan edit yang disetujui admin (/api/registrations type 'edit').
+        if (user.role === 'technician' && (name || password || profile)) {
+            return NextResponse.json({ error: "Perubahan username, password, atau paket PPPoE perlu persetujuan admin. Kirim sebagai permintaan edit." }, { status: 403 });
+        }
 
         const config = await getConfig();
         let requestedConnId = null;

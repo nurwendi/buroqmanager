@@ -2220,6 +2220,9 @@ export default function UsersPage() {
                                                     )}
                                                 </AnimatePresence>
                                             </div>
+                                            {editMode && userRole === 'technician' && (
+                                                <p className="mt-1 text-xs text-warning-600 dark:text-warning-400">Perubahan username, password, atau paket dikirim ke admin untuk disetujui.</p>
+                                            )}
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('users.service')}</label>

@@ -241,8 +241,10 @@ export async function POST(request) {
             }
         }
 
-        let effectiveProfileId = profileId;
-        if (!effectiveProfileId && profile) {
+        // Teknisi tidak boleh mengganti paket pelanggan yang sudah ada secara langsung (perlu persetujuan admin)
+        const lockCredentials = user.role === 'technician' && Boolean(existing);
+        let effectiveProfileId = lockCredentials ? (existing.profileId || undefined) : profileId;
+        if (!lockCredentials && !effectiveProfileId && profile) {
             const profileObj = await db.profile.findUnique({ where: { name: profile } });
             if (profileObj) effectiveProfileId = profileObj.id;
         }
