@@ -330,6 +330,7 @@ export default function CustomerMap({ onStatsChange }) {
                         zoom={14} 
                         scrollWheelZoom={true} 
                         zoomControl={false}
+                        maxZoom={20}
                         style={{ height: '100%', width: '100%', zIndex: 0 }}
                     >
                         {/* Kontrol peta di kanan bawah agar tidak tertutup filter yang melayang di atas */}
@@ -339,15 +340,16 @@ export default function CustomerMap({ onStatsChange }) {
                             {/* Satelit gratis (Esri) + label tempat. Ubin Google tidak resmi dihapus: tidak diizinkan oleh ketentuan Google */}
                             <LayersControl.BaseLayer checked name="Satelit">
                                 <LayerGroup>
-                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Citra &copy; Esri" maxZoom={19} />
-                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" maxZoom={19} />
+                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Citra &copy; Esri" maxNativeZoom={17} maxZoom={20} />
+                                    <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" maxNativeZoom={17} maxZoom={20} />
                                 </LayerGroup>
                             </LayersControl.BaseLayer>
                             <LayersControl.BaseLayer name="Peta jalan">
                                 <TileLayer
                                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                                    maxZoom={19}
+                                    maxNativeZoom={19}
+                                    maxZoom={20}
                                 />
                             </LayersControl.BaseLayer>
                         </LayersControl>
