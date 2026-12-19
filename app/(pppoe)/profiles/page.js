@@ -442,11 +442,12 @@ export default function ProfilesPage() {
                             <div>
                                 <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">{t('profiles.priceIdr')}</label>
                                 <input
-                                    type="number"
+                                    type="text"
+                                    inputMode="numeric"
                                     required
                                     className="w-full border rounded-lg px-3 py-2"
-                                    value={form.price}
-                                    onChange={e => setForm({ ...form, price: e.target.value })}
+                                    value={form.price === '' || form.price == null ? '' : Number(String(form.price).replace(/\D/g, '')).toLocaleString('id-ID')}
+                                    onChange={e => setForm({ ...form, price: e.target.value.replace(/\D/g, '') })}
                                 />
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('profiles.priceCommentInfo')}</p>
                             </div>
