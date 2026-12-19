@@ -30,12 +30,18 @@ export default function AppRail() {
     const logout = async () => { invalidateCachedFetch(); await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); };
     const toggleTheme = () => updateTheme({ mode: effectiveMode === 'dark' ? 'light' : 'dark' });
 
-    const Logo = ({ size = 44 }) => (
-        <Link href="/" aria-label={app.appName || 'Beranda'} className="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl"
-            style={{ width: size, height: size, background: app.logoUrl ? 'transparent' : 'linear-gradient(135deg,var(--brand-300),var(--brand-700))' }}>
+    // Rail: ikon/lambang (persegi) supaya tampil besar; HP: logo tulisan lengkap
+    const markSrc = app.faviconUrl || '/favicon.ico';
+    const Mark = () => (
+        <Link href="/" aria-label={app.appName || 'Beranda'} className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-500/30 bg-brand-500/10 p-2 transition-colors hover:border-brand-500/60">
+            <img src={markSrc} alt="" className="h-full w-full object-contain" />
+        </Link>
+    );
+    const Wordmark = ({ className = 'h-9' }) => (
+        <Link href="/" aria-label={app.appName || 'Beranda'} className="flex shrink-0 items-center">
             {app.logoUrl
-                ? <img src={app.logoUrl} alt="" className="h-full w-full object-contain" />
-                : <span className="text-lg font-bold text-black">{(app.appName || 'B').charAt(0).toUpperCase()}</span>}
+                ? <img src={app.logoUrl} alt="" className={`${className} w-auto max-w-[170px] object-contain`} />
+                : <img src={markSrc} alt="" className={`${className} w-auto object-contain`} />}
         </Link>
     );
 
@@ -46,7 +52,7 @@ export default function AppRail() {
             {/* Rail ikon (md ke atas) */}
             <nav aria-label="Menu utama" className="app-rail fixed inset-y-0 left-0 z-50 hidden w-[88px] flex-col items-center gap-2.5 border-r border-brand-500/20 bg-background/85 py-5 backdrop-blur-md md:flex print:hidden"
                 style={{ paddingTop: 'max(20px, env(safe-area-inset-top))' }}>
-                <div className="mb-4"><Logo /></div>
+                <div className="mb-3"><Mark /></div>
                 {sections.map((s) => {
                     const on = active?.id === s.id;
                     const Icon = s.icon;
@@ -75,8 +81,8 @@ export default function AppRail() {
             {/* Bar atas (HP) */}
             <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-3 border-b border-brand-500/20 bg-background/90 px-3 backdrop-blur-md md:hidden print:hidden"
                 style={{ paddingTop: 'env(safe-area-inset-top)', boxSizing: 'content-box' }}>
-                <Logo size={36} />
-                <span className="flex-1 truncate font-semibold">{active?.label || app.appName}</span>
+                <Wordmark className="h-10" />
+                <span className="flex-1" />
                 <Link href="/notifications" aria-label="Notifikasi" className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-brand-500/25"><Bell size={19} /><span className="absolute -right-1 -top-1"><NotificationPopover isBadgeOnly /></span></Link>
                 <button type="button" onClick={() => setOpen(true)} aria-label="Buka menu" className="flex h-11 w-11 items-center justify-center rounded-xl border border-brand-500/25"><Menu size={20} /></button>
             </header>
@@ -85,17 +91,12 @@ export default function AppRail() {
                 <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
                     <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
                     <div className="absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col gap-1 overflow-y-auto border-l border-brand-500/25 bg-background p-4" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
-                        <div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold tracking-[0.2em] text-brand-400">MENU</span>
+                        <div className="mb-3 flex items-center justify-between"><Wordmark className="h-9" />
                             <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-500/25"><X size={18} /></button></div>
                         {sections.map((s) => {
                             const Icon = s.icon;
                             return (
-                                <div key={s.id} className="py-1">
-                                    <Link href={s.href} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold ${active?.id === s.id ? 'bg-brand-500/15 text-brand-300' : 'text-foreground'}`}><Icon size={18} />{s.label}</Link>
-                                    {s.items.length > 1 && s.items.map((i) => (
-                                        <Link key={i.href} href={i.href} className={`ml-9 block rounded-lg px-3 py-2 text-sm ${pathname === i.href ? 'text-brand-300' : 'text-muted-foreground'}`}>{i.label}</Link>
-                                    ))}
-                                </div>
+                                <Link key={s.id} href={s.href} className={`flex items-center gap-3 rounded-xl px-3 py-3 font-semibold ${active?.id === s.id ? 'bg-brand-500/15 text-brand-300' : 'text-foreground'}`}><Icon size={18} />{s.label}</Link>
                             );
                         })}
                         <div className="mt-auto flex gap-2 pt-4">
