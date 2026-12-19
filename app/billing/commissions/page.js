@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-// Komisi kini menjadi bagian dari Laporan Keuangan (kinerja & komisi teknisi)
+// Insentif kini menjadi bagian dari Laporan Keuangan (kinerja & insentif teknisi)
 export default function CommissionsPage() {
     redirect('/reports/financial');
 }

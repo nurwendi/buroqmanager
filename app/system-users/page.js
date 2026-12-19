@@ -182,7 +182,7 @@ export default function SystemUsersPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('systemUsers.title')}
-                description="Kelola pengguna sistem, manajer, editor, dan teknisi beserta komisi masing-masing."
+                description="Kelola pengguna sistem, manajer, editor, dan teknisi beserta insentif masing-masing."
                 icon={Users}
             >
                 <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export default function SystemUsersPage() {
                                 {(user.isTechnician || user.isAgent) && (
                                     <div className="mb-3">
                                         <div className="p-2 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-lg border border-indigo-100/50 dark:border-indigo-800/20">
-                                            <p className="text-xs text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">Komisi Teknisi</p>
+                                            <p className="text-xs text-indigo-600 dark:text-indigo-400 uppercase font-bold mb-0.5">Insentif Teknisi</p>
                                             <p className="text-[13px] font-mono font-bold text-indigo-700 dark:text-indigo-300">{user.technicianRate ?? user.agentRate ?? 0}%</p>
                                         </div>
                                     </div>
@@ -408,7 +408,7 @@ export default function SystemUsersPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400 text-sm">
                                             <div className="flex flex-col gap-1">
                                                 {(user.isTechnician || user.isAgent) ? (
-                                                    <span className="text-xs font-medium">Komisi: {user.technicianRate ?? user.agentRate ?? 0}%</span>
+                                                    <span className="text-xs font-medium">Insentif: {user.technicianRate ?? user.agentRate ?? 0}%</span>
                                                 ) : (
                                                     <span className="text-gray-400 dark:text-gray-500">-</span>
                                                 )}
@@ -567,12 +567,12 @@ export default function SystemUsersPage() {
                                                 ? 'Manager: melihat semua data & laporan, tidak bisa menambah user.'
                                                 : formData.role === 'editor'
                                                     ? 'Editor: bisa mengubah data pelanggan & tagihan.'
-                                                    : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat komisi.'}
+                                                    : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat insentif.'}
                                     </p>
                                 </div>
 
                                 <div className="mb-6 space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
-                                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">Penugasan & Komisi Teknisi</h3>
+                                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">Penugasan & Insentif Teknisi</h3>
 
                                     {/* Unified Petugas (Sales / Teknisi) Checkbox */}
                                     <div className="flex items-start gap-3">
@@ -594,7 +594,7 @@ export default function SystemUsersPage() {
                                         </div>
                                         <div className="flex-1">
                                             <label htmlFor="isUnifiedStaff" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                                Terima komisi & bisa dipilih pelanggan
+                                                Terima insentif & bisa dipilih pelanggan
                                             </label>
                                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                                 Dapat dipilih oleh pelanggan menggunakan ID Staf ({formData.agentNumber || 'OwnerID+3 digit'}) saat aktivasi mandiri.
@@ -602,7 +602,7 @@ export default function SystemUsersPage() {
                                             {(formData.isAgent || formData.isTechnician) && (
                                                 <div className="mt-3">
                                                     <label className="block text-xs font-medium mb-1 text-gray-600 dark:text-gray-400">
-                                                        Komisi per pembayaran (%)
+                                                        Insentif per pembayaran (%)
                                                     </label>
                                                     <input
                                                         type="number"

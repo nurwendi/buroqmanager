@@ -64,7 +64,7 @@ export async function PUT(request, { params }) {
         if (status === 'postponed' && !['pending', 'unpaid', 'failed', 'challenge'].includes(currentPayment.status)) {
             return NextResponse.json({ error: 'Hanya tagihan yang belum lunas yang bisa ditunda.' }, { status: 400 });
         }
-        // Pelunasan harus lewat menu Bayar (agar komisi & buka isolir otomatis tercatat)
+        // Pelunasan harus lewat menu Bayar (agar insentif & buka isolir otomatis tercatat)
         if (status === 'completed' || status === 'paid') {
             return NextResponse.json({ error: 'Gunakan menu Bayar untuk melunasi tagihan.' }, { status: 400 });
         }

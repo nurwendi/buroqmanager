@@ -89,7 +89,7 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif komisi
+        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif insentif
         if (isTechnicianRole(body)) {
             body.role = 'technician';
             body.isAgent = true;

@@ -356,7 +356,7 @@ export default function AppDashboard() {
               <div className="mt-3 h-1 rounded-full bg-foreground/10"><div className="h-full rounded-full bg-brand-500" style={{ width: `${memPct(s.pppoeActive, s.totalCustomers)}%` }} /></div>
             </Kpi>
             <Kpi href={isTech ? "/billing/staff" : "/reports/financial"} label="Pendapatan bulan ini" value={fmtRp(s.grossRevenue)} tone="text-brand-600 dark:text-brand-300"
-              sub={`Bersih ${fmtRp(s.netRevenue)} · ${isTech ? "komisi saya" : "komisi teknisi"} ${fmtRp(s.commission)}`} />
+              sub={`Bersih ${fmtRp(s.netRevenue)} · ${isTech ? "insentif saya" : "insentif teknisi"} ${fmtRp(s.commission)}`} />
             <Kpi href="/billing" warn label="Tunggakan" value={fmtRp(s.totalUnpaid)} tone="text-warning-600 dark:text-warning-400" sub="Belum dibayar bulan ini" />
             <Kpi href="/users" label="Perlu ditangani" value={(s.pendingRegistrationsCount || 0) + (s.pendingPaymentsCount || 0)}
               sub={`${s.pendingRegistrationsCount || 0} pendaftaran · ${s.pendingPaymentsCount || 0} pembayaran`} />

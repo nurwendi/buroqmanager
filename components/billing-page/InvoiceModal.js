@@ -224,7 +224,7 @@ export default function InvoiceModal({ customersData, fetchData, formData, forma
                                         {(userRole === 'admin' || userRole === 'superadmin') && (
                                             <button
                                                 onClick={async () => {
-                                                    if (!await confirmDialog('Batalkan status LUNAS pada tagihan ini dan kembalikan ke Belum Bayar (pending)? Komisi terkait juga akan dihapus.')) return;
+                                                    if (!await confirmDialog('Batalkan status LUNAS pada tagihan ini dan kembalikan ke Belum Bayar (pending)? Insentif terkait juga akan dihapus.')) return;
                                                     try {
                                                         const res = await fetch('/api/billing/payments', {
                                                             method: 'PATCH',

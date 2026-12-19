@@ -29,7 +29,7 @@ Peta singkat kode supaya mudah dirawat. Tiga bagian:
 | `billing.js`, `invoice-number.js` | Pembuatan tagihan bulanan & nomor invoice (`INV/YY/MM/ID/NNNNNN`) |
 | `payment-effects.js` | Langkah setelah lunas untuk SEMUA jalur bayar: buka isolir, struk WA, notifikasi, email |
 | `billing-actions.js` | Isolir & buka isolir di router |
-| `commission.js` | Aturan komisi teknisi |
+| `commission.js` | Aturan insentif teknisi |
 | `registrations/` | Persetujuan pendaftaran: baru, edit, aktivasi, hapus |
 | `notifications-db.js`, `firebase.js` | Notifikasi di aplikasi + push Android |
 | `whatsapp.js`, `wa-notify.js` | Gateway WhatsApp generik + pesan tagihan/struk |
