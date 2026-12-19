@@ -34,10 +34,11 @@ async function getBillingSettings(ownerId = null) {
             autoDropDate: 10,
             isolir: {
                 poolName: 'DROPPOOL',
-                poolRange: '10.100.1.2-10.100.254',
-                gatewayIp: '10.100.1.1',
-                billingIp: '192.168.1.100',
-                appPort: '80'
+                poolRange: '10.100.0.2-10.100.1.254',
+                gatewayIp: '10.100.0.1',
+                networkCidr: '10.100.0.0/23',
+                billingIp: '103.150.33.243',
+                appPort: '1500'
             }
         };
     } catch (error) {

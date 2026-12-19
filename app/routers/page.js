@@ -8,6 +8,27 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import HeaderBanner from '@/components/HeaderBanner';
 import Select from '@/components/ui/form-select';
 
+// Standar isolir global untuk semua router: gateway 10.100.0.1, pelanggan 10.100.0.2 - 10.100.1.254 (≈500 IP)
+const ISOLIR_DEFAULTS = {
+    poolRange: '10.100.0.2-10.100.1.254',
+    gatewayIp: '10.100.0.1',
+    networkCidr: '10.100.0.0/23',
+};
+
+// Rapikan konfigurasi isolir lama yang tersimpan (rentang salah ketik, IP/port server lama,
+// gateway di luar jaringan) supaya selalu konsisten dengan standar global.
+function normalizeIsolir(saved = {}) {
+    const c = { ...saved };
+    const legacyRange = !c.poolRange || /^10\.100\.1\.2-10\.100\.(254|1\.254)$/.test(c.poolRange);
+    const legacyGw = !c.gatewayIp || c.gatewayIp === '10.100.1.1';
+    const legacyNet = !c.networkCidr || c.networkCidr === '10.100.1.0/24';
+    if (legacyRange && legacyGw && legacyNet) Object.assign(c, ISOLIR_DEFAULTS);
+    if (!c.networkCidr) c.networkCidr = ISOLIR_DEFAULTS.networkCidr;
+    if (!c.billingIp || c.billingIp === '192.168.1.100' || c.billingIp.startsWith('10.11.12.')) c.billingIp = '103.150.33.243';
+    if (!c.appPort || c.appPort === '3000') c.appPort = '1500';
+    return c;
+}
+
 export default function SettingsPage() {
     const { t } = useLanguage();
     const [settings, setSettings] = useState({
@@ -36,9 +57,7 @@ export default function SettingsPage() {
     const [showConfigModal, setShowConfigModal] = useState(false);
     const [config, setConfig] = useState({
         poolName: 'DROPPOOL',
-        poolRange: '10.100.1.2-10.100.1.254',
-        gatewayIp: '10.100.1.1',
-        networkCidr: '10.100.1.0/24',
+        ...ISOLIR_DEFAULTS,
         billingIp: '103.150.33.243',
         appPort: '1500'
     });
@@ -289,21 +308,7 @@ export default function SettingsPage() {
             const res = await fetch('/api/billing/settings');
             if (res.ok) {
                 const data = await res.json();
-                if (data.isolir && data.isolir.billingIp && data.isolir.billingIp !== '192.168.1.100') {
-                    setConfig(prev => ({
-                        ...prev,
-                        ...data.isolir,
-                        poolRange: data.isolir.poolRange === '10.100.1.2-10.100.254' ? '10.100.1.2-10.100.1.254' : (data.isolir.poolRange || prev.poolRange)
-                    }));
-                } else {
-                    setConfig(prev => ({
-                        ...prev,
-                        ...(data.isolir || {}),
-                        poolRange: data.isolir?.poolRange === '10.100.1.2-10.100.254' ? '10.100.1.2-10.100.1.254' : (data.isolir?.poolRange || prev.poolRange),
-                        billingIp: '103.150.33.243',
-                        appPort: '1500'
-                    }));
-                }
+                setConfig(prev => ({ ...prev, ...normalizeIsolir(data.isolir || {}) }));
             }
         } catch (error) {
             console.error('Failed to fetch config', error);

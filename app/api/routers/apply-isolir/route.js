@@ -50,9 +50,9 @@ export async function POST(request) {
             routerId = null,
             applyAll = false,
             poolName = 'DROPPOOL',
-            poolRange = '10.100.1.2-10.100.1.254',
-            gatewayIp = '10.100.1.1',
-            networkCidr = '10.100.1.0/24',
+            poolRange = '10.100.0.2-10.100.1.254',
+            gatewayIp = '10.100.0.1',
+            networkCidr = '10.100.0.0/23',
             billingIp = '103.150.33.243',
             isolirPort = '1500'
         } = body;
@@ -86,6 +86,12 @@ export async function POST(request) {
             return NextResponse.json({
                 error: `IP berikut berada di luar Network CIDR ${networkCidr}: ${outside.join(', ')}. Perbesar CIDR (misal /23) atau sesuaikan pool/gateway.`
             }, { status: 400 });
+        }
+
+        const [poolStart, poolEnd] = String(poolRange).split('-').map(x => ipToInt(x));
+        const gw = ipToInt(gatewayIp);
+        if (poolStart !== null && poolEnd !== null && gw >= poolStart && gw <= poolEnd) {
+            return NextResponse.json({ error: `Gateway ${gatewayIp} tidak boleh berada di dalam rentang pool ${poolRange}.` }, { status: 400 });
         }
 
         const config = await getConfig();
