@@ -183,7 +183,6 @@ export default function DashboardContent() {
                 serverMemoryTotal: data.serverMemoryTotal,
                 routers: data.routers || []
               }));
-              console.log("Dashboard Stats Routers Updated:", data.routers);
             }
           })
           .catch((e) => console.warn("Dashboard stats fetch error:", e));

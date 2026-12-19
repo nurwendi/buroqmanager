@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
     try {
         const user = await getUserFromRequest(request);
-        if (!user || !['superadmin', 'admin', 'manager', 'technician'].includes(user.role)) {
+        if (!user || user.role !== 'superadmin') { // spesifikasi server hanya untuk superadmin
             return unauthorizedResponse();
         }
 

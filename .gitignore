@@ -62,10 +62,16 @@ node_modules
 data/
 /tmp/
 app/api/notifications/test-seed/
-/home/hudi/.gemini/antigravity/brain/
 
 # Build APK yang disajikan untuk diunduh (terlalu besar untuk git)
 public/*.apk
 
 # Berkas privat (gambar chat, dll.)
 /storage
+
+# Sisa alat AI/IDE (Antigravity, Claude, Gemini, Cursor) - jangan ikut repo
+.agent/
+.claude/
+.gemini/
+.cursor/
+.idea/
