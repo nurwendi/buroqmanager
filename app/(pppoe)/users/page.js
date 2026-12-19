@@ -1045,13 +1045,14 @@ export default function UsersPage() {
 
             setFormData({
                 originalName: user.name, // Store original name
-                originalProfile: user.profile || 'default',
+                originalProfile: user.profile || customerData.profileName || 'default',
                 originalService: user.service || 'pppoe',
                 originalComment: customerData.comment || user.comment || '',
                 isOnline: Boolean(user._active),
                 name: user.name,
                 password: '',
-                profile: user.profile || 'default',
+                // Paket: dari akun router, kalau tidak ada dari data pelanggan di billing
+                profile: (user.profile && user.profile !== 'default' ? user.profile : '') || customerData.profileName || user.profile || '',
                 service: user.service || 'pppoe',
                 customerId: customerData.customerId || '',
                 customerName: customerData.name || '',

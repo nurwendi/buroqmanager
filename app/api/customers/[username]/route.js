@@ -28,7 +28,8 @@ export async function GET(request, { params }) {
             where: {
                 username: username,
                 ...(user.role !== 'superadmin' ? { ownerId: tenantOwnerId(user) } : {})
-            }
+            },
+            include: { profile: { select: { name: true } } }
         });
 
         if (!customer) {
@@ -39,8 +40,9 @@ export async function GET(request, { params }) {
             });
         }
 
-        const { password: _pw, expoPushToken: _pt, activationCode: _ac, activationCodeExpiresAt: _ae, ...safeCustomer } = customer;
-        return NextResponse.json(safeCustomer);
+        const { password: _pw, expoPushToken: _pt, activationCode: _ac, activationCodeExpiresAt: _ae, profile, ...safeCustomer } = customer;
+        // Nama paket ikut dikirim agar formulir edit langsung terisi
+        return NextResponse.json({ ...safeCustomer, profileName: profile?.name || '' });
     } catch (error) {
         return serverError(error);
     }
