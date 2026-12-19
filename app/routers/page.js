@@ -375,7 +375,7 @@ export default function SettingsPage() {
         <div className="w-full space-y-6">
             <HeaderBanner
                 title={t('routers.title')}
-                description="Manage your MikroTik routers, RADIUS clients (NAS), and isolir (drop users) configurations."
+                description="Koneksi router MikroTik dan pengaturan isolir."
                 icon={Server}
             />
 

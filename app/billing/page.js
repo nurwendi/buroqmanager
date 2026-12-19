@@ -714,7 +714,7 @@ Terima Kasih
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('billing.title')}
-                description="Kelola rekap pembayaran pelanggan, tagihan jatuh tempo, tunda bayar, dan fee teknisi secara langsung."
+                description="Tagihan bulanan, pembayaran, tunda bayar, dan fee teknisi."
                 icon={CreditCard}
             >
                 <Select

@@ -67,7 +67,7 @@ export default function OfflineUsersPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('pppoe.offlineUsers')}
-                description="List of PPPoE customers that are currently offline."
+                description="Pelanggan yang sedang tidak terhubung."
                 icon={WifiOff}
             >
                 <button

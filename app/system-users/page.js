@@ -182,7 +182,7 @@ export default function SystemUsersPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('systemUsers.title')}
-                description="Kelola pengguna sistem, manajer, editor, dan teknisi beserta fee masing-masing."
+                description="Admin, manajer, dan teknisi beserta fee masing-masing."
                 icon={Users}
             >
                 <div className="flex items-center gap-2">

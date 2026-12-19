@@ -1290,7 +1290,7 @@ export default function UsersPage() {
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('users.title')}
-                description="Manajemen pelanggan PPPoE, monitoring status koneksi, alokasi profile, agen/teknisi, dan sinkronisasi router."
+                description="Data pelanggan, status koneksi, paket, dan teknisi penanggung jawab."
                 icon={UsersIcon}
             >
                 {userRole === 'superadmin' && (

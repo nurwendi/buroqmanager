@@ -242,7 +242,7 @@ export default function ActiveConnectionsPage() {
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('pppoe.activeConnections')}
-                description="Monitor real-time active PPPoE connections, bandwidth, and CPE device statuses."
+                description="Pelanggan yang sedang terhubung, pemakaian data, dan kondisi modem."
                 icon={Activity}
             >
                 <div className="relative">

@@ -17,12 +17,8 @@ export function LanguageProvider({ children, initialLanguage = 'auto' }) {
     // Resolve language when language state changes or on mount
     useEffect(() => {
         if (language === 'auto') {
-            const browserLang = typeof navigator !== 'undefined' ? navigator.language.split('-')[0] : null;
-            if (browserLang === 'en') {
-                setResolvedLanguage('en');
-            } else {
-                setResolvedLanguage('id'); // Default for auto is Indonesian
-            }
+            // Sama seperti aplikasi: bahasa Indonesia, kecuali pengguna sengaja memilih English
+            setResolvedLanguage('id');
         } else {
             setResolvedLanguage(language);
         }

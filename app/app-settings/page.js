@@ -478,7 +478,7 @@ export default function AppSettingsPage() {
     <div className="space-y-6">
       <HeaderBanner
         title={t("appSettings.title")}
-        description="Configure application preferences, language options, user credentials, custom branding, and settings."
+        description="Profil, pembayaran online, otomatisasi tagihan, backup, dan tampilan."
         icon={Gauge}
       />
 

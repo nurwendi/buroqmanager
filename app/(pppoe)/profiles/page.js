@@ -171,7 +171,7 @@ export default function ProfilesPage() {
         <div className="space-y-6">
             <HeaderBanner
                 title={t('profiles.title')}
-                description="Manage PPPoE profile packages, speeds, and billing rates."
+                description="Paket internet: kecepatan dan harga bulanan."
                 icon={Gauge}
             >
                 <div className="relative">
