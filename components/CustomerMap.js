@@ -1,43 +1,54 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, LayersControl, LayerGroup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, LayersControl, LayerGroup, useMap, ZoomControl } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from 'leaflet';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { RefreshCw, Search, Wifi, WifiOff, AlertTriangle, MapPin, Navigation } from 'lucide-react';
 
-// Custom SVG Pin Marker generator with status color coding & pulsing animations
-const createCustomIcon = (statusColor) => {
-  let colorClass = 'text-white fill-emerald-500';
-  let pulseClass = 'bg-emerald-500';
-
-  if (statusColor === 'rose') {
-    colorClass = 'text-white fill-rose-500';
-    pulseClass = 'bg-rose-500';
-  } else if (statusColor === 'orange') {
-    colorClass = 'text-white fill-orange-500';
-    pulseClass = 'bg-orange-500';
-  }
-  
-  const html = `
-    <div class="relative flex items-center justify-center w-10 h-10">
-      <span class="absolute inline-flex h-full w-full rounded-full ${pulseClass} opacity-30 animate-ping" style="animation-duration: 2.5s;"></span>
-      <span class="absolute inline-flex h-8 w-8 rounded-full ${pulseClass} opacity-10"></span>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="36" class="${colorClass} filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-all duration-300">
-        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" stroke="currentColor" stroke-width="1.5"/>
-      </svg>
-    </div>
-  `;
-
+// Penanda pelanggan berupa ikon SINYAL (bukan pin): lingkaran besar berwarna sesuai status.
+// online = hijau, offline = merah (sinyal dicoret), isolir = oranye, redaman buruk = ungu (1 bar).
+const SIGNAL_COLORS = { emerald: '#10b981', rose: '#f43f5e', orange: '#f97316', weak: '#a855f7' };
+export function signalSvg(kind, size = 26) {
+  const arcs = kind === 'weak'
+    ? '<path d="M8.5 16.5a5 5 0 0 1 7 0" opacity=".35"/><path d="M5 13a10 10 0 0 1 14 0" opacity=".35"/><path d="M1.5 9.5a15 15 0 0 1 21 0" opacity=".35"/>'
+    : '<path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 13a10 10 0 0 1 14 0"/><path d="M1.5 9.5a15 15 0 0 1 21 0"/>';
+  const slash = kind === 'rose' ? '<path d="M3 3l18 18" stroke-width="2.6"/>' : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${arcs}<circle cx="12" cy="20" r="1.6" fill="#fff" stroke="none"/>${slash}</svg>`;
+}
+const iconCache = {};
+// Kelompok penanda (cluster): lingkaran emas besar dengan jumlah pelanggan + ikon sinyal
+const createClusterIcon = (cluster) => {
+  const n = cluster.getChildCount();
+  const size = n < 10 ? 54 : n < 50 ? 62 : 70;
   return L.divIcon({
-    html: html,
+    html: `<div class="flex flex-col items-center justify-center rounded-full" style="width:${size}px;height:${size}px;background:#b8892f;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45);color:#fff">${signalSvg('emerald', 18)}<span style="font:700 13px/1 sans-serif;margin-top:1px">${n}</span></div>`,
     className: 'custom-leaflet-marker-wrapper',
-    iconSize: [40, 40],
-    iconAnchor: [20, 40],
-    popupAnchor: [0, -40]
+    iconSize: [size, size],
   });
+};
+const createCustomIcon = (statusColor, weak = false) => {
+  const kind = weak && statusColor === 'emerald' ? 'weak' : statusColor;
+  if (iconCache[kind]) return iconCache[kind];
+  const color = SIGNAL_COLORS[kind] || SIGNAL_COLORS.emerald;
+  const pulse = kind === 'emerald' || kind === 'weak'
+    ? `<span class="absolute inset-0 rounded-full animate-ping motion-reduce:hidden" style="background:${color};opacity:.28;animation-duration:2.6s"></span>`
+    : '';
+  const html = `
+    <div class="relative flex items-center justify-center" style="width:52px;height:52px">
+      ${pulse}
+      <span class="relative flex items-center justify-center rounded-full" style="width:46px;height:46px;background:${color};border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45)">${signalSvg(kind)}</span>
+    </div>`;
+  iconCache[kind] = L.divIcon({
+    html,
+    className: 'custom-leaflet-marker-wrapper',
+    iconSize: [52, 52],
+    iconAnchor: [26, 26],
+    popupAnchor: [0, -26],
+  });
+  return iconCache[kind];
 };
 
 // Robust coordinate parser supporting "-8.189, 111.484" or swapped "111.484, -8.189"
@@ -207,11 +218,11 @@ export default function CustomerMap({ onStatsChange }) {
     const centerLng = validCustomers.length > 0 ? validCustomers[0].parsedCoords[1] : 111.4852;
 
     return (
-        <div className="space-y-3">
-            {/* Top Filter & Summary Bar */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 px-2 pt-1">
+        <div className="relative isolate w-full h-[calc(100dvh-112px)] md:h-[calc(100dvh-60px)] min-h-[480px] overflow-hidden rounded-[20px] border border-brand-500/25 bg-card">
+            {/* Kontrol melayang di atas peta: filter status + pencarian */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-2 p-3 [&>*]:pointer-events-auto">
                 {/* Status Filter Pills */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-background/85 p-2 backdrop-blur-md border border-brand-500/20">
                     <button
                         onClick={() => { setStatusFilter('all'); setSelectedPoint(null); }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
@@ -265,7 +276,7 @@ export default function CustomerMap({ onStatsChange }) {
                 </div>
 
                 {/* Search & Refresh Controls */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-2xl bg-background/85 p-2 backdrop-blur-md border border-brand-500/20">
                     <div className="relative flex-1 sm:w-64">
                         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
@@ -308,20 +319,23 @@ export default function CustomerMap({ onStatsChange }) {
             </div>
 
             {validCustomers.length === 0 ? (
-                <div className="w-full h-[65vh] lg:h-[calc(100vh-17.5rem)] min-h-[520px] flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                <div className="absolute inset-0 flex items-center justify-center">
                     <p className="text-slate-500 dark:text-slate-400">{t('maps.noData') || 'Belum ada data koordinat pelanggan.'}</p>
                 </div>
             ) : (
-                <div className="w-full h-[70vh] lg:h-[calc(100vh-17.5rem)] min-h-[520px] rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-md relative">
+                <div className="absolute inset-0">
                     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
                     <MapContainer 
                         center={[centerLat, centerLng]} 
                         zoom={14} 
                         scrollWheelZoom={true} 
+                        zoomControl={false}
                         style={{ height: '100%', width: '100%', zIndex: 0 }}
                     >
+                        {/* Kontrol peta di kanan bawah agar tidak tertutup filter yang melayang di atas */}
+                        <ZoomControl position="bottomright" />
                         <FitMapBounds points={allPoints} selectedPoint={selectedPoint} />
-                        <LayersControl position="topright">
+                        <LayersControl position="bottomright">
                             {/* Satelit gratis (Esri) + label tempat. Ubin Google tidak resmi dihapus: tidak diizinkan oleh ketentuan Google */}
                             <LayersControl.BaseLayer checked name="Satelit">
                                 <LayerGroup>
@@ -338,12 +352,12 @@ export default function CustomerMap({ onStatsChange }) {
                             </LayersControl.BaseLayer>
                         </LayersControl>
                         
-                        <MarkerClusterGroup chunkedLoading maxClusterRadius={35}>
+                        <MarkerClusterGroup chunkedLoading maxClusterRadius={35} iconCreateFunction={createClusterIcon} showCoverageOnHover={false}>
                             {filteredCustomers.map((customer) => (
                                 <Marker 
                                     key={customer.id} 
                                     position={customer.parsedCoords}
-                                    icon={createCustomIcon(customer.statusColor)}
+                                    icon={createCustomIcon(customer.statusColor, customer.rx_power !== null && customer.rx_power !== undefined && customer.rx_power !== '-' && parseFloat(customer.rx_power) < -25)}
                                 >
                                     <Popup>
                                         <div className="p-0.5 min-w-[230px]">
@@ -410,6 +424,35 @@ export default function CustomerMap({ onStatsChange }) {
                             ))}
                         </MarkerClusterGroup>
                     </MapContainer>
+                </div>
+            )}
+
+            {/* Ringkasan: kalimat + legenda ikon sinyal (bukan sekadar angka) */}
+            {validCustomers.length > 0 && (
+                <div className="absolute bottom-3 left-3 z-[500] max-w-[calc(100%-1.5rem)] sm:max-w-md rounded-2xl border border-brand-500/25 bg-background/90 p-4 backdrop-blur-md">
+                    <p className="text-sm font-semibold text-foreground">
+                        {stats.total} pelanggan di peta · {stats.total ? Math.round((stats.online / stats.total) * 100) : 0}% sedang online
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {stats.offline > 0 ? `${stats.offline} pelanggan offline perlu dicek` : 'Tidak ada pelanggan offline'}
+                        {stats.isolir > 0 ? `, ${stats.isolir} terisolir` : ''}
+                        {stats.weakSignal > 0 ? `, ${stats.weakSignal} redamannya buruk (di bawah -25 dBm)` : ''}.
+                    </p>
+                    <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-foreground">
+                        {[
+                            ['emerald', 'Online', stats.online],
+                            ['rose', 'Offline', stats.offline],
+                            ['orange', 'Terisolir', stats.isolir],
+                            ['weak', 'Redaman buruk', stats.weakSignal],
+                        ].map(([kind, label, n]) => (
+                            <span key={kind} className="flex items-center gap-2">
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white"
+                                    style={{ background: SIGNAL_COLORS[kind] }}
+                                    dangerouslySetInnerHTML={{ __html: signalSvg(kind, 15) }} />
+                                <span>{label} <b className="tabular-nums">{n}</b></span>
+                            </span>
+                        ))}
+                    </div>
                 </div>
             )}
         </div>
