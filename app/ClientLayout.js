@@ -3,8 +3,8 @@
 import { cachedFetch } from '@/lib/cached-fetch';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import Navbar from "@/components/Navbar";
-import BottomDock from '@/components/BottomDock';
+import AppRail from "@/components/AppRail";
+import SectionTabs from "@/components/SectionTabs";
 import SessionTimeoutHandler from "@/components/SessionTimeoutHandler";
 import ConfirmHost from '@/components/ConfirmHost';
 import ErrorReporter from '@/components/ErrorReporter';
@@ -42,17 +42,14 @@ export default function ClientLayout({ children }) {
                     <ConfirmHost />
                     <ErrorReporter />
 
-                    {!isPublicPage && (
-                        <>
-                            <Navbar />
-                        </>
-                    )}
+                    {!isPublicPage && <AppRail />}
 
                     {/* Transisi halaman: fade CSS singkat (tanpa pustaka animasi di setiap halaman) */}
                     <div
                         key={pathname}
-                        className={`page-enter relative z-10 min-h-screen ${!isPublicPage ? 'w-full max-w-none pt-20 px-2 sm:px-3 md:pt-20 md:px-4 pb-10 md:pb-6' : ''}`}
+                        className={`page-enter relative z-10 min-h-screen ${!isPublicPage ? 'w-full max-w-none pt-[72px] px-3 pb-10 md:pl-[112px] md:pr-8 md:pt-7 md:pb-8' : ''}`}
                     >
+                        {!isPublicPage && <SectionTabs />}
                         {children}
                     </div>
                 </div>

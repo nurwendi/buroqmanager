@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Bell, RefreshCw, Activity, TrendingUp, Wallet, DollarSign, AlertCircle, UserPlus, CreditCard,
+  Bell, RefreshCw, Search, Activity, TrendingUp, Wallet, DollarSign, AlertCircle, UserPlus, CreditCard,
   ChevronRight, Settings, LogOut, Clock, Server, Users, Map, Megaphone, Ticket, ShieldCheck, Scale,
   ArrowUpRight, Smartphone, Download,
 } from "lucide-react";
@@ -25,7 +25,7 @@ const RevenueChart = dynamic(() => import("./RevenueChart"), { ssr: false });
 
 const ROLE_LABEL = { admin: "ADMINISTRATOR", superadmin: "SUPER ADMIN", manager: "MANAJER", editor: "EDITOR" };
 const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;
-const card = "rounded-lg border border-border bg-card";
+const card = "rounded-[20px] border border-brand-500/25 bg-card/70 backdrop-blur-sm";
 const gold = "text-brand-700 dark:text-brand-300";
 
 async function getJson(url) {
@@ -181,6 +181,45 @@ function Bar({ label, value, pct, color }) {
   );
 }
 
+// --- Komponen gaya "Hitam Emas" ---
+function Kpi({ label, value, sub, subTone = "text-muted-foreground", tone, warn, href, children }) {
+  const cls = `block rounded-[20px] border p-5 transition-colors ${warn ? "border-warning-500/40 bg-warning-500/[0.06] hover:border-warning-500/70" : "border-brand-500/25 bg-card/70 hover:border-brand-500/50"}`;
+  const body = (
+    <>
+      <div className={`text-[13px] ${warn ? "text-warning-600 dark:text-warning-400" : "text-muted-foreground"}`}>{label}</div>
+      <div className={`mt-1.5 text-[28px] font-semibold leading-tight tabular-nums ${tone || "text-foreground"}`}>{value}</div>
+      {children}
+      {sub && <div className={`mt-2 text-xs ${subTone}`}>{sub}</div>}
+    </>
+  );
+  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+function GoldLineChart({ data }) {
+  const pts = (data || []).slice(-6);
+  if (pts.length < 2) return <p className="py-16 text-center text-sm text-muted-foreground">Belum ada data pendapatan</p>;
+  const vals = pts.map((d) => Number(d.revenue) || 0);
+  const max = Math.max(...vals, 1);
+  const W = 600, H = 170, top = 20, bottom = 150;
+  const xy = vals.map((v, i) => [Math.round((i / (vals.length - 1)) * W), Math.round(bottom - (v / max) * (bottom - top))]);
+  const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-[200px] w-full" preserveAspectRatio="none" role="img" aria-label={`Grafik pendapatan ${pts[0].name} sampai ${pts[pts.length - 1].name}`}>
+        <defs><linearGradient id="goldFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--brand-400)" stopOpacity=".35" /><stop offset="1" stopColor="var(--brand-400)" stopOpacity="0" /></linearGradient></defs>
+        <g stroke="currentColor" className="text-foreground/10"><path d={`M0 ${top}H${W}M0 ${(top + bottom) / 2}H${W}M0 ${bottom}H${W}`} /></g>
+        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="url(#goldFill)" />
+        <path d={line} fill="none" stroke="var(--brand-300)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+        <circle cx={lx} cy={ly} r="5" fill="var(--brand-300)" />
+      </svg>
+      <div className="flex justify-between text-xs text-muted-foreground">
+        {pts.map((d, i) => <span key={i} className={i === pts.length - 1 ? "text-brand-600 dark:text-brand-300" : ""}>{d.name}</span>)}
+      </div>
+    </>
+  );
+}
+
 export default function AppDashboard() {
   const { resolvedLanguage } = useLanguage();
   const router = useRouter();
@@ -248,34 +287,29 @@ export default function AppDashboard() {
 
   return (
     <div className="w-full space-y-4 pb-6">
-      {/* Bar atas: foto, peran & nama, notifikasi */}
-      <div className={`${card} flex items-center gap-3 p-3`}>
-        <Link href="/app-settings" className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-brand-600 text-lg font-extrabold text-white">
-          {me.avatar ? <img src={me.avatar} alt="" className="h-full w-full object-cover" /> : (name || "U").charAt(0).toUpperCase()}
-        </Link>
-        <div className="min-w-0 flex-1 text-center">
-          <p className={`text-[11px] font-extrabold tracking-[0.2em] ${gold}`}>{roleLabel}</p>
-          <p className="truncate text-base font-bold text-foreground">{name}</p>
+      {/* Kepala halaman */}
+      <header className="flex flex-wrap items-center gap-3.5">
+        <div className="min-w-[240px] flex-1">
+          <p className={`text-xs font-semibold tracking-[0.24em] ${gold}`}>{roleLabel}</p>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight text-foreground">Dashboard</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            Halo, {name} · {new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}
+            <button type="button" onClick={load} className="ml-2 inline-flex items-center gap-1 align-middle hover:text-foreground" aria-label="Muat ulang">
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            </button>
+          </p>
         </div>
-        <button type="button" onClick={load} title="Muat ulang" className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground hover:border-brand-500">
-          <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
-        </button>
-        <Link href="/notifications" title="Notifikasi" className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground hover:border-brand-500">
-          <Bell size={18} />
-        </Link>
-      </div>
-
-      {/* Pil pintasan */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        <Pill href="/users" label="Semua" badge={s.totalCustomers} active />
-        <Pill href="/users?status=online" label="Online" badge={s.pppoeActive} />
-        <Pill href="/users?status=offline" label="Offline" badge={s.pppoeOffline} />
-        {isAdmin && s.pendingRegistrationsCount > 0 && <Pill href="/users" label="Persetujuan" badge={s.pendingRegistrationsCount} />}
-        {isAdmin && <Pill href="/billing" label="Tagihan" badge={s.totalUnpaid > 0 ? "!" : 0} />}
-        {(isTech || isSuper) && <Pill href="/maps" label="Peta Pelanggan" icon={Map} />}
-        {isSuper && <Pill href="/superadmin/users" label="Semua Pengguna" icon={Users} />}
-        {!isSuper && <Pill href="/active" label="Monitor" icon={Activity} />}
-      </div>
+        <form role="search" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get("q"); router.push(`${isSuper ? "/superadmin/users" : "/users"}${q ? `?q=${encodeURIComponent(q)}` : ""}`); }}
+          className="flex h-11 w-full items-center gap-2 rounded-xl border border-brand-500/25 bg-card/60 px-3.5 text-[13px] text-muted-foreground sm:w-[300px]">
+          <Search size={16} aria-hidden="true" />
+          <input name="q" type="search" aria-label="Cari pelanggan" placeholder="Nama, ID, nomor HP…" className="flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+        </form>
+        {!isSuper && (
+          <Link href="/users?add=1" className="inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold text-black" style={{ background: "linear-gradient(135deg,var(--brand-300),var(--brand-600))" }}>
+            + Pelanggan baru
+          </Link>
+        )}
+      </header>
 
       {isSuper ? (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -314,148 +348,92 @@ export default function AppDashboard() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            {role === "admin" && <GettingStarted stats={s} />}
+        <>
+          {role === "admin" && <GettingStarted stats={s} />}
 
-            {/* Daftarkan pelanggan baru */}
-            <div className={`${card} overflow-hidden`}>
-              <Link href="/users?add=1" className="flex items-center gap-3 p-4 hover:bg-brand-500/5">
-                <span className="rounded-lg bg-brand-500/15 p-2.5 text-brand-700 dark:text-brand-300"><UserPlus size={20} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-foreground">Daftarkan pelanggan baru</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {isTech ? "Data dikirim ke admin untuk disetujui" : "Akun PPPoE & data pelanggan dibuat langsung"}
-                  </span>
-                </span>
-                <ChevronRight size={18} className={gold} />
-              </Link>
-              {s.pendingRegistrationsCount > 0 && (
-                <Link href="/users" className="flex items-center gap-2 border-t border-border bg-warning-500/10 px-4 py-2.5 text-sm font-bold text-warning-700 dark:text-warning-400">
-                  <Clock size={16} />
-                  <span className="flex-1">{s.pendingRegistrationsCount} pendaftaran menunggu persetujuan</span>
-                  <ChevronRight size={16} />
-                </Link>
-              )}
+          {/* Angka utama */}
+          <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <Kpi href="/active" label="Pelanggan online" value={<>{s.pppoeActive}<span className="text-[15px] font-normal text-muted-foreground"> / {s.totalCustomers}</span></>}
+              sub={`${memPct(s.pppoeActive, s.totalCustomers)}% terhubung · ${s.pppoeOffline} offline`} subTone="text-success-600 dark:text-success-400">
+              <div className="mt-3 h-1 rounded-full bg-foreground/10"><div className="h-full rounded-full bg-brand-500" style={{ width: `${memPct(s.pppoeActive, s.totalCustomers)}%` }} /></div>
+            </Kpi>
+            <Kpi href={isTech ? "/billing/staff" : "/reports/financial"} label="Pendapatan bulan ini" value={fmtRp(s.grossRevenue)} tone="text-brand-600 dark:text-brand-300"
+              sub={`Bersih ${fmtRp(s.netRevenue)} · ${isTech ? "komisi saya" : "komisi teknisi"} ${fmtRp(s.commission)}`} />
+            <Kpi href="/billing" warn label="Tunggakan" value={fmtRp(s.totalUnpaid)} tone="text-warning-600 dark:text-warning-400" sub="Belum dibayar bulan ini" />
+            <Kpi href="/users" label="Perlu ditangani" value={(s.pendingRegistrationsCount || 0) + (s.pendingPaymentsCount || 0)}
+              sub={`${s.pendingRegistrationsCount || 0} pendaftaran · ${s.pendingPaymentsCount || 0} pembayaran`} />
+          </section>
+
+          {/* Grafik + router */}
+          <section className="grid gap-4 xl:grid-cols-3">
+            <div className={`${card} p-5 xl:col-span-2`}>
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-base font-semibold text-foreground">Pendapatan 6 bulan</h2>
+                {!isTech && <Link href="/reports/financial" className={`text-[13px] ${gold}`}>Laporan lengkap</Link>}
+              </div>
+              <GoldLineChart data={s.monthlyRevenue} />
             </div>
-
-            {/* Status pelanggan */}
-            <section className={`${card} p-5`}>
-              <SectionTitle title="Status Pelanggan" href="/users" linkLabel="Detail" />
-              <Donut online={s.pppoeActive} offline={s.pppoeOffline} total={s.totalCustomers} labels={donutLabels} />
-            </section>
-
-            {/* Grafik pendapatan bulanan */}
-            <RevenueChart data={s.monthlyRevenue} />
-          </div>
-
-          <div className="space-y-4">
-            {/* Keuangan bulan ini */}
-            <div>
-              <FinancialWidget
-                gross={s.grossRevenue} commission={s.commission} net={s.netRevenue} unpaid={s.totalUnpaid}
-                commissionLabel={isTech ? "Komisi Saya" : "Komisi Teknisi"}
-                href={isTech ? "/billing/staff" : "/reports/financial"}
-              />
-              {(s.pendingRegistrationsCount > 0 || s.pendingPaymentsCount > 0) && (
-                <div className="mt-3 flex gap-3">
-                  {s.pendingRegistrationsCount > 0 && (
-                    <StatCard href="/users" title="Persetujuan Pengguna" value={s.pendingRegistrationsCount} subtitle="Menunggu validasi" icon={UserPlus} tone="bg-warning-500/15 text-warning-700 dark:text-warning-400" />
-                  )}
-                  {s.pendingPaymentsCount > 0 && (
-                    <StatCard href="/billing" title="Tagihan Pending" value={s.pendingPaymentsCount} subtitle="Menunggu bayar" icon={CreditCard} tone="bg-brand-500/15 text-brand-700 dark:text-brand-300" />
-                  )}
-                </div>
-              )}
+            <div className={`${card} flex flex-col gap-3.5 p-5`}>
+              <h2 className="text-base font-semibold text-foreground">Status router</h2>
+              {s.routers.length === 0 && <p className="text-sm text-muted-foreground">Belum ada router.</p>}
+              {s.routers.slice(0, 6).map((r) => {
+                const on = r.status === "online";
+                return (
+                  <div key={r.id} className="flex items-center gap-2.5 text-sm">
+                    <span className={`h-2 w-2 rounded-full ${on ? "bg-success-500" : "bg-danger-500"}`} />
+                    <span className="flex-1 truncate text-foreground">{r.name || "Router"}</span>
+                    <span className={`text-xs ${on ? "text-muted-foreground" : "text-danger-500"}`}>{on ? `CPU ${r.cpuLoad || 0}% · RAM ${memPct(r.memoryUsed, r.memoryTotal)}%` : "Offline"}</span>
+                  </div>
+                );
+              })}
+              {isAdmin && <Link href="/routers" className={`mt-auto text-[13px] ${gold}`}>Semua router</Link>}
             </div>
+          </section>
 
-            {/* Status router (admin) */}
-            {isAdmin && s.routers.length > 0 && (
-              <section>
-                <SectionTitle title="Status Router" icon={Activity} />
-                <div className="space-y-3">
-                  {s.routers.map((r) => {
-                    const on = r.status === "online";
-                    const cpu = r.cpuLoad || 0;
-                    const mp = memPct(r.memoryUsed, r.memoryTotal);
-                    return (
-                      <div key={r.id} className={`${card} p-4`}>
-                        <div className="mb-2 flex items-center gap-2">
-                          <span className={`h-2.5 w-2.5 rounded-full ${on ? "bg-success-500" : "bg-danger-500"}`} />
-                          <span className="font-bold text-foreground">{r.name || "Router"}</span>
-                          {on && r.identity && <span className={`text-xs ${gold}`}>{r.identity}</span>}
-                          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-extrabold ${on ? "bg-success-500/15 text-success-600" : "bg-danger-500/15 text-danger-500"}`}>{on ? "Online" : "Offline"}</span>
-                        </div>
-                        {on && (
-                          <div className="space-y-2">
-                            <Bar label="CPU Load" value={`${cpu}%`} pct={cpu} color={cpu > 80 ? "var(--danger-500)" : "var(--brand-500)"} />
-                            <Bar label={`RAM (${mb(r.memoryUsed)})`} value={`${mp}%`} pct={mp} color="var(--brand-400)" />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+          {/* Pembayaran terbaru */}
+          <section className={`${card} p-5`}>
+            <div className="mb-2.5 flex items-baseline justify-between">
+              <h2 className="text-base font-semibold text-foreground">Pembayaran terbaru</h2>
+              <Link href={isTech ? "/billing/staff" : "/billing"} className={`text-[13px] ${gold}`}>Semua tagihan</Link>
+            </div>
+            {s.recentTransactions.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th className="px-2 py-2 font-medium">Pelanggan</th>
+                      <th className="px-2 py-2 font-medium">Invoice</th>
+                      <th className="px-2 py-2 font-medium">Tanggal</th>
+                      <th className="px-2 py-2 font-medium">Metode</th>
+                      <th className="px-2 py-2 text-right font-medium">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.recentTransactions.slice(0, 8).map((it) => (
+                      <tr key={it.id} className="border-t border-foreground/[0.06]">
+                        <td className="px-2 py-3 text-foreground">{it.customerName || "-"}</td>
+                        <td className="px-2 py-3 text-muted-foreground">{it.invoiceNumber || "-"}</td>
+                        <td className="px-2 py-3 text-foreground">{it.date ? new Date(it.date).toLocaleDateString(resolvedLanguage === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-"}</td>
+                        <td className="px-2 py-3 text-foreground">{String(it.method || "cash").toUpperCase()}</td>
+                        <td className={`px-2 py-3 text-right font-semibold tabular-nums ${gold}`}>{fmtRp(it.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">Belum ada transaksi</p>
             )}
+          </section>
 
-            {/* 5 invoice terbaru (ringkas) */}
-            <section className={`${card} p-5`}>
-              <SectionTitle title="Invoice Terbaru" subtitle="Transaksi terbayar terakhir" href={isTech ? "/billing/staff" : "/billing"} linkLabel="Semua" />
-              {s.recentTransactions.length > 0 ? (
-                <div className="divide-y divide-border">
-                  {s.recentTransactions.slice(0, 5).map((it) => (
-                    <div key={it.id} className="flex items-center gap-3 py-2.5">
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-sm font-extrabold ${gold}`}>
-                        {it.customerName ? String(it.customerName).charAt(0).toUpperCase() : "?"}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-foreground">{it.customerName}</span>
-                        {it.invoiceNumber && <span className="block text-xs text-muted-foreground">{it.invoiceNumber}</span>}
-                        <span className="flex items-center gap-1 text-[11px] font-bold text-success-600 dark:text-success-400">
-                          <ArrowUpRight size={11} />{String(it.method || "cash").toUpperCase()}
-                        </span>
-                      </span>
-                      <span className="text-right">
-                        <span className="block rounded-md bg-success-500/10 px-2 py-0.5 text-sm font-bold text-success-700 dark:text-success-400">{fmtRp(it.amount)}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {new Date(it.date).toLocaleDateString(resolvedLanguage === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short" })}
-                        </span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="py-4 text-center text-sm text-muted-foreground">Belum ada transaksi</p>
-              )}
-            </section>
-
-            {/* Banner unduh aplikasi Android */}
-            <div className={`${card} p-4`}>
-              <div className="flex items-center gap-3">
-                <span className="rounded-lg bg-brand-600 p-2.5 text-white"><Smartphone size={20} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-foreground">Aplikasi Android Buroq</span>
-                  <span className="block text-xs text-muted-foreground">Unduh APK terbaru untuk pengelola (Manager) maupun pelanggan (Portal).</span>
-                </span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a href="/billing-app.apk" download="billing-app.apk" className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700">
-                  <Download size={15} /> Manager APK
-                </a>
-                <a href="/portal-app.apk" download="portal-app.apk" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-xs font-bold text-foreground hover:border-brand-500">
-                  <Download size={15} /> Portal Pelanggan APK
-                </a>
-              </div>
-            </div>
-
-            {/* Pengaturan & keluar */}
-            <div className="space-y-3">
-              <MenuRow href="/app-settings" icon={Settings} title="Pengaturan" subtitle="Konfigurasi sistem & aplikasi" />
-              <MenuRow onClick={logout} icon={LogOut} title="Keluar" subtitle="Akhiri sesi sekarang" danger />
-            </div>
-          </div>
-        </div>
+          {/* Unduh aplikasi Android (web saja) */}
+          <section className={`${card} flex flex-wrap items-center gap-3 p-4`}>
+            <Smartphone size={20} className={gold} aria-hidden="true" />
+            <span className="min-w-[200px] flex-1 text-sm text-foreground">Aplikasi Android Buroq <span className="text-muted-foreground">· untuk pengelola dan pelanggan</span></span>
+            <a href="/billing-app.apk" download="billing-app.apk" className="inline-flex items-center gap-2 rounded-xl border border-brand-500/40 px-4 py-2 text-xs font-bold text-foreground hover:border-brand-500"><Download size={14} /> Manager APK</a>
+            <a href="/portal-app.apk" download="portal-app.apk" className="inline-flex items-center gap-2 rounded-xl border border-brand-500/25 px-4 py-2 text-xs font-bold text-foreground hover:border-brand-500"><Download size={14} /> Portal APK</a>
+          </section>
+        </>
       )}
     </div>
   );
