@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+<g stroke="#c9a24e" fill="none" stroke-opacity=".10" stroke-width="1.2" transform="rotate(-35 120 120)">
+<path d="M-60 60 C-40 30 -20 30 0 60 S40 90 60 60 S100 30 120 60 S160 90 180 60 S220 30 240 60 S280 90 300 60"/>
+<path d="M-60 140 C-40 110 -20 110 0 140 S40 170 60 140 S100 110 120 140 S160 170 180 140 S220 110 240 140 S280 170 300 140"/>
+<path d="M-60 220 C-40 190 -20 190 0 220 S40 250 60 220 S100 190 120 220 S160 250 180 220 S220 190 240 220 S280 250 300 220"/>
+</g>
+<g stroke="#c9a24e" fill="none" stroke-opacity=".13" stroke-width="1">
+<g transform="translate(60 180)"><ellipse cx="0" cy="-9" rx="5" ry="8"/><ellipse cx="0" cy="9" rx="5" ry="8"/><ellipse cx="-9" cy="0" rx="8" ry="5"/><ellipse cx="9" cy="0" rx="8" ry="5"/></g>
+<g transform="translate(190 40)"><ellipse cx="0" cy="-9" rx="5" ry="8"/><ellipse cx="0" cy="9" rx="5" ry="8"/><ellipse cx="-9" cy="0" rx="8" ry="5"/><ellipse cx="9" cy="0" rx="8" ry="5"/></g>
+</g>
+<g stroke="#c9a24e" fill="none" stroke-opacity=".11" stroke-width="1.1">
+<path d="M120 112 q8 -12 18 -5 q5 -11 16 -7 q10 -7 17 2 q11 -3 14 7 q-6 7 -15 5 l-34 0 q-10 4 -16 -2z"/>
+<path d="M14 40 q6 -8 13 -3 q4 -8 12 -5 q8 -5 12 2"/>
+</g>
+<g fill="#c9a24e" fill-opacity=".13"><circle cx="60" cy="180" r="1.6"/><circle cx="190" cy="40" r="1.6"/><circle cx="20" cy="110" r="1.2"/><circle cx="220" cy="200" r="1.2"/></g>
+</svg>

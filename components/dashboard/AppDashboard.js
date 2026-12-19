@@ -23,7 +23,7 @@ import GettingStarted from "./GettingStarted";
 
 const ROLE_LABEL = { admin: "ADMINISTRATOR", superadmin: "SUPER ADMIN", manager: "MANAJER", editor: "EDITOR" };
 const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;
-const card = "rounded-[20px] border border-brand-500/25 bg-card/70 backdrop-blur-sm";
+const card = "rounded-[20px] border border-brand-500/25 bg-card/90 backdrop-blur-sm";
 const gold = "text-brand-700 dark:text-brand-300";
 
 async function getJson(url) {
@@ -181,7 +181,7 @@ function Bar({ label, value, pct, color }) {
 
 // --- Komponen gaya "Hitam Emas" ---
 function Kpi({ label, value, sub, subTone = "text-muted-foreground", tone, warn, href, children }) {
-  const cls = `block rounded-[20px] border p-5 transition-colors ${warn ? "border-warning-500/40 bg-warning-500/[0.06] hover:border-warning-500/70" : "border-brand-500/25 bg-card/70 hover:border-brand-500/50"}`;
+  const cls = `block rounded-[20px] border p-5 transition-colors ${warn ? "border-warning-500/40 bg-warning-500/[0.06] hover:border-warning-500/70" : "border-brand-500/25 bg-card/90 hover:border-brand-500/50"}`;
   const body = (
     <>
       <div className={`text-[13px] ${warn ? "text-warning-600 dark:text-warning-400" : "text-muted-foreground"}`}>{label}</div>

@@ -177,7 +177,7 @@ input[type="number"]::-webkit-inner-spin-button { opacity: .4; }
   box-shadow: none;
 }
 .dark .page-enter :is(div, section)[class*="rounded"][class*="shadow"]:is([class*="bg-white"], [class*="bg-card"]):not(button):not(.fixed):not([class*="rounded-full"]) {
-  background-color: color-mix(in oklch, var(--card) 72%, transparent);
+  background-color: color-mix(in oklch, var(--card) 90%, transparent);
   backdrop-filter: blur(6px);
 }
 /* Kepala tabel: label kecil keemasan, seperti judul kolom di aplikasi */

@@ -668,12 +668,20 @@
 
 /* Latar abstrak (gelombang emas + bentuk geometris); gambar dari Pengaturan tetap bisa menimpa */
 .app-space-bg {
-  background-image: url('/bg/abstract-light.png');
-  background-size: cover;
-  background-position: center;
+  /* Latar batik tipis (parang + kawung + mega mendung) dengan cahaya emas lembut di pojok kanan atas */
+  background-color: var(--background);
+  background-image:
+    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-400) 16%, transparent), transparent 65%),
+    url('/bg/batik-light.svg');
+  background-size: auto, 240px 240px;
+  background-repeat: no-repeat, repeat;
   background-attachment: fixed;
 }
-.dark .app-space-bg { background-image: url('/bg/abstract-dark.png'); }
+.dark .app-space-bg {
+  background-image:
+    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-500) 14%, transparent), transparent 65%),
+    url('/bg/batik-dark.svg');
+}
 
 @layer base {
   * {
