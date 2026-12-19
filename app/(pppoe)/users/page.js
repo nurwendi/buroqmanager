@@ -468,7 +468,7 @@ export default function UsersPage() {
                 setCurrentUserId(data.user.id);
                 setCurrentUser(data.user);
 
-                let isAgent = data.user.isAgent || ['agent', 'staff', 'technician'].includes(data.user.role);
+                let isAgent = data.user.isAgent || [ 'technician'].includes(data.user.role);
                 let isTech = data.user.isTechnician || data.user.role === 'technician';
                 if (data.user.role === 'partner' && data.user.isAgent && data.user.isTechnician) {
                     isAgent = true;
@@ -793,12 +793,12 @@ export default function UsersPage() {
         if (!formData.customerName) missingFields.push(t('users.fullName'));
         if (!formData.customerAddress) missingFields.push(t('users.address'));
         // Determine effective Unified Staff ID (Sales / Technician)
-        const selectedStaffId = formData.technicianId || formData.agentId || (['staff', 'agent', 'technician'].includes(userRole) ? currentUserId : '');
+        const selectedStaffId = formData.technicianId || formData.agentId || ([ 'technician'].includes(userRole) ? currentUserId : '');
         const effectiveAgentId = selectedStaffId;
         const effectiveTechnicianId = selectedStaffId;
 
         if (missingFields.length === 0) {
-            if (!selectedStaffId && ['superadmin', 'admin', 'manager', 'staff', 'agent', 'technician'].includes(userRole)) {
+            if (!selectedStaffId && ['superadmin', 'admin', 'manager', 'technician'].includes(userRole)) {
                 missingFields.push('Teknisi Penanggung Jawab');
             }
         }
@@ -810,7 +810,7 @@ export default function UsersPage() {
 
 
         // Staff/Editor/Agent/Technician Edit Request
-        if (['staff', 'editor', 'agent', 'technician'].includes(userRole) && editMode) {
+        if ([ 'technician'].includes(userRole) && editMode) {
             const hasPppoeChanges = (
                 formData.name !== formData.originalName ||
                 Boolean(formData.password && formData.password !== '') ||
@@ -1098,7 +1098,7 @@ export default function UsersPage() {
         if (!await confirmDialog(t('messages.confirmDeleteUser', { name: user.name }))) return;
 
         // Staff/Editor/Agent/Technician Delete Request
-        if (['staff', 'editor', 'agent', 'technician'].includes(userRole)) {
+        if ([ 'technician'].includes(userRole)) {
             try {
                 const res = await fetch('/api/registrations', {
                     method: 'POST',
@@ -1302,7 +1302,7 @@ export default function UsersPage() {
                         Cek selisih data
                     </a>
                 )}
-                {selectedUsers.size > 0 && !['staff', 'editor', 'agent', 'technician'].includes(userRole) && (
+                {selectedUsers.size > 0 && ![ 'technician'].includes(userRole) && (
                     <button
                         onClick={() => setShowBulkEditModal(true)}
                         className="bg-purple-600/80 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-purple-700 transition-colors shadow-md text-xs sm:text-sm font-semibold border border-purple-500/30 animate-pulse"
@@ -1321,7 +1321,7 @@ export default function UsersPage() {
 
             {/* Mobile Actions Container (stacked cleanly below banner on mobile) */}
             <div className="flex flex-col sm:flex-row gap-2 w-full md:hidden mb-4 print:hidden">
-                {selectedUsers.size > 0 && !['staff', 'editor', 'agent', 'technician'].includes(userRole) && (
+                {selectedUsers.size > 0 && ![ 'technician'].includes(userRole) && (
                     <button
                         onClick={() => setShowBulkEditModal(true)}
                         className="w-full bg-purple-600 text-white px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 hover:bg-purple-700 transition-colors shadow-lg text-sm font-medium"
@@ -1339,22 +1339,22 @@ export default function UsersPage() {
             </div>
 
             {/* Pending Registrations (Admin, Editor, Staff, Technician) */}
-            {((['superadmin', 'admin', 'manager', 'editor', 'staff', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && pendingRegistrations.length > 0) && (
+            {((['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && pendingRegistrations.length > 0) && (
                 <div className="bg-yellow-50/30 dark:bg-yellow-900/30 backdrop-blur-xl border border-yellow-200/50 dark:border-yellow-800/50 rounded-xl p-4 md:p-6 shadow-lg">
                     <h2 className="text-lg md:text-xl font-bold text-yellow-800 dark:text-yellow-200 mb-4 flex items-center gap-2">
                         <Clock className="text-yellow-600 dark:text-yellow-400" size={20} /> {t('pppoe.pendingRegistrations')}
                         <span className="ml-1 px-2 py-0.5 bg-yellow-200 dark:bg-yellow-800 text-yellow-900 dark:text-yellow-100 rounded-full text-sm font-semibold">
-                            {pendingRegistrations.filter(reg => ['superadmin', 'admin', 'manager', 'editor'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation')).length}
+                            {pendingRegistrations.filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation')).length}
                         </span>
                     </h2>
 
                     {/* Mobile Cards */}
                     <div className="md:hidden space-y-3">
                         {pendingRegistrations
-                            .filter(reg => ['superadmin', 'admin', 'manager', 'editor'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
+                            .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
                             .map((reg) => {
                                 const agent = systemUsers.find(u => u.id === (reg.technicianId || reg.agentId));
-                                const canReviewReg = ['superadmin', 'admin', 'manager', 'editor'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
+                                const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
                                 const typeBadge = reg.type === 'activation'
                                     ? { label: 'Aktivasi Identitas', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' }
                                     : reg.type === 'edit'
@@ -1413,16 +1413,16 @@ export default function UsersPage() {
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Petugas</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('users.phone')} / {t('users.profile')}</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.status')}</th>
-                                    {(['superadmin', 'admin', 'manager', 'editor', 'staff', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
+                                    {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
                                         <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.actions')}</th>
                                     )}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                 {pendingRegistrations
-                                    .filter(reg => ['superadmin', 'admin', 'manager', 'editor'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
+                                    .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
                                     .map((reg) => {
-                                        const canReviewReg = ['superadmin', 'admin', 'manager', 'editor'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
+                                        const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
                                         return (
                                             <tr key={reg.username} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">{reg.targetUsername || reg.username}</td>
@@ -1441,7 +1441,7 @@ export default function UsersPage() {
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm text-yellow-600 dark:text-yellow-400 font-medium">
                                                     {t('pppoe.pendingReview')}
                                                 </td>
-                                                {(['superadmin', 'admin', 'manager', 'editor', 'staff', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
+                                                {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
                                                     <td className="px-5 py-3.5 whitespace-nowrap text-sm font-medium">
                                                         {canReviewReg && (
                                                             <button
@@ -2409,7 +2409,7 @@ export default function UsersPage() {
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                         >
                                             <option value="">-- Pilih Teknisi --</option>
-                                            {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
+                                            {systemUsers.filter(u => u.isTechnician || u.isAgent || [ 'manager', 'technician'].includes(u.role)).map(user => (
                                                 <option key={user.id} value={user.id}>
                                                     {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                 </option>
@@ -2721,7 +2721,7 @@ export default function UsersPage() {
                                                     }`}
                                                 >
                                                     <option value="">-- Pilih teknisi --</option>
-                                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(user => (
+                                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || [ 'manager', 'technician'].includes(u.role)).map(user => (
                                                         <option key={user.id} value={user.id}>
                                                             {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
                                                         </option>

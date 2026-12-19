@@ -46,7 +46,7 @@ export default function BulkEditModal({ bulkEditData, handleBulkEditSubmit, load
                                     className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 >
                                     <option value="">{t('pppoe.noChange')}</option>
-                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || ['staff', 'editor', 'manager', 'technician'].includes(u.role)).map(u => (
+                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || [ 'manager', 'technician'].includes(u.role)).map(u => (
                                         <option key={u.id} value={u.id}>
                                             {u.agentNumber ? `[${u.agentNumber}] ` : ''}{u.fullName || u.username}
                                         </option>

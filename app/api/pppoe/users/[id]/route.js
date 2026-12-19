@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getMikrotikClient, clearSharedRouterCache } from '@/lib/mikrotik';
 import { isManagement } from '@/lib/permissions';
 
-const ALLOWED_DIRECT_MUTATE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'technician'];
+const ALLOWED_DIRECT_MUTATE_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
 
 function withTimeout(promise, ms = 5000, label = 'Router operation') {
     let timer;

@@ -557,7 +557,6 @@ export default function SystemUsersPage() {
                                             <>
                                                 <option value="technician">Teknisi — pasang, tagih & tangani pelanggan</option>
                                                 <option value="manager">{t('systemUsers.managerNoUsers')}</option>
-                                                <option value="editor">{t('systemUsers.editorCanEdit')}</option>
                                             </>
                                         )}
                                     </Select>

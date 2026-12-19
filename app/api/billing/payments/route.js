@@ -6,9 +6,9 @@ import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { isOwner, tenantOwnerId } from '@/lib/permissions';
 import { afterPaymentCompleted } from '@/lib/payment-effects';
 
-const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician', 'customer'];
-const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
-const FIELD_STAFF_ROLES = ['staff', 'agent', 'partner', 'technician'];
+const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'technician', 'customer'];
+const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
+const FIELD_STAFF_ROLES = [ 'technician'];
 
 async function calculateCommissions(amount, username, ownerId = null) {
     const customer = await db.customer.findFirst({

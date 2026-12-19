@@ -6,7 +6,8 @@ const SETTINGS_KEY = "app_settings";
 // Default background login: foto acak hitam-putih (Picsum).
 // "none" disimpan bila superadmin sengaja mematikan semua background (pakai latar bawaan).
 const DEFAULT_LOGIN_BG = "/api/random-wallpaper";
-const publicLoginBg = (v) => (v === "none" ? "" : v || DEFAULT_LOGIN_BG);
+// Bing Wallpaper sudah dihapus: pengaturan lama yang memakainya otomatis jadi foto acak (Picsum)
+const publicLoginBg = (v) => (v === "none" ? "" : v === "/api/bing-wallpaper" ? DEFAULT_LOGIN_BG : v || DEFAULT_LOGIN_BG);
 
 function isSafeAssetUrl(val) {
   if (!val) return true;
@@ -27,8 +28,7 @@ export async function GET() {
         logoUrl: parsed.logoUrl || "",
         faviconUrl: parsed.faviconUrl || "",
         dashboardBgUrl: parsed.dashboardBgUrl || "",
-        loginBgUrl: parsed.loginBgUseBing ? "/api/bing-wallpaper" : publicLoginBg(parsed.loginBgUrl),
-        loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === "/api/bing-wallpaper"),
+        loginBgUrl: parsed.loginBgUseBing ? DEFAULT_LOGIN_BG : publicLoginBg(parsed.loginBgUrl),
       });
     }
 
@@ -37,7 +37,6 @@ export async function GET() {
       logoUrl: "",
       dashboardBgUrl: "",
       loginBgUrl: DEFAULT_LOGIN_BG,
-      loginBgUseBing: false,
     });
   } catch (error) {
     return NextResponse.json(
@@ -56,7 +55,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { appName, logoUrl, dashboardBgUrl, loginBgUrl, loginBgUseBing } = body;
+    const { appName, logoUrl, dashboardBgUrl, loginBgUrl } = body;
 
     if (!isSafeAssetUrl(logoUrl) || !isSafeAssetUrl(dashboardBgUrl) || (loginBgUrl !== "none" && !isSafeAssetUrl(loginBgUrl))) {
       return NextResponse.json({ error: "URL aset tidak valid" }, { status: 400 });
@@ -71,18 +70,12 @@ export async function POST(request) {
       currentSettings = JSON.parse(existingRecord.value);
     }
 
-    const useBing =
-      loginBgUseBing !== undefined
-        ? Boolean(loginBgUseBing)
-        : Boolean(currentSettings.loginBgUseBing);
-
-    const resolvedLoginBgUrl = useBing
-      ? "/api/bing-wallpaper"
-      : loginBgUrl !== undefined
-      ? loginBgUrl
-      : currentSettings.loginBgUrl === "/api/bing-wallpaper"
-      ? ""
-      : currentSettings.loginBgUrl || "";
+    const resolvedLoginBgUrl =
+      loginBgUrl !== undefined
+        ? loginBgUrl
+        : currentSettings.loginBgUrl === "/api/bing-wallpaper"
+        ? ""
+        : currentSettings.loginBgUrl || "";
 
     const settings = {
       ...currentSettings,
@@ -93,7 +86,7 @@ export async function POST(request) {
           ? dashboardBgUrl
           : currentSettings.dashboardBgUrl || "",
       loginBgUrl: resolvedLoginBgUrl,
-      loginBgUseBing: useBing,
+      loginBgUseBing: false,
     };
 
     await db.systemSetting.upsert({

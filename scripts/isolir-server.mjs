@@ -56,8 +56,8 @@ const server = http.createServer(async (req, res) => {
                     logoUrl: parsed.logoUrl || '',
                     faviconUrl: parsed.faviconUrl || '',
                     dashboardBgUrl: parsed.dashboardBgUrl || '',
-                    loginBgUrl: parsed.loginBgUrl || '',
-                    loginBgUseBing: Boolean(parsed.loginBgUseBing || parsed.loginBgUrl === '/api/bing-wallpaper')
+                    // URL /api/... hanya ada di server billing (port 2000), bukan di server isolir
+                    loginBgUrl: String(parsed.loginBgUrl || '').startsWith('/api/') ? '' : (parsed.loginBgUrl || ''),
                 }));
                 return;
             }
@@ -68,26 +68,6 @@ const server = http.createServer(async (req, res) => {
             res.writeHead(500, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'Internal Server Error' }));
         }
-        return;
-    }
-
-    if (pathname === '/api/bing-wallpaper') {
-        try {
-            const bingRes = await fetch('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=id-ID');
-            if (bingRes.ok) {
-                const bingData = await bingRes.json();
-                if (bingData.images && bingData.images.length > 0) {
-                    const imageUrl = `https://www.bing.com${bingData.images[0].url}`;
-                    res.writeHead(302, { Location: imageUrl });
-                    res.end();
-                    return;
-                }
-            }
-        } catch (e) {
-            console.error('Error fetching Bing wallpaper:', e);
-        }
-        res.writeHead(302, { Location: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1920&q=80' });
-        res.end();
         return;
     }
 

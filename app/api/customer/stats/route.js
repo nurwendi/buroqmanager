@@ -12,7 +12,7 @@ export async function GET(request) {
         if (!decoded) return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
 
         let username = decoded.username;
-        const isUserAdmin = ['admin', 'superadmin', 'manager', 'editor', 'partner', 'staff', 'agent', 'technician'].includes(decoded.role);
+        const isUserAdmin = ['admin', 'superadmin', 'manager', 'technician'].includes(decoded.role);
         // Batasi ke pemilik (tenant) yang benar: admin = dirinya sendiri, staf = admin pemiliknya, superadmin = semua.
         // Sebelumnya admin tidak dibatasi, sehingga ID pelanggan yang sama milik admin lain bisa terambil -> ditolak,
         // dan aplikasi menampilkan "Lunas", offline, dan 0 B.

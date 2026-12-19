@@ -200,41 +200,6 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                 </div>
 
                 <div className="mb-6 space-y-4">
-                  {/* Bing Daily Wallpaper Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/50">
-                    <div className="space-y-0.5 pr-4">
-                      <div className="flex items-center gap-2">
-                        <Globe size={16} className="text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm font-medium text-gray-800 dark:text-white">
-                          Gunakan Bing Daily Wallpaper
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Background halaman login akan berganti secara otomatis setiap hari mengikuti Bing Daily Wallpaper.
-                      </p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={Boolean(settings.loginBgUseBing)}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setSettings((prev) => ({
-                            ...prev,
-                            loginBgUseBing: checked,
-                            loginBgUrl: checked
-                              ? "/api/bing-wallpaper"
-                              : prev.loginBgUrl === "/api/bing-wallpaper"
-                              ? ""
-                              : prev.loginBgUrl,
-                          }));
-                        }}
-                      />
-                      <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500/40 dark:bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
-                    </label>
-                  </div>
-
                   {/* Foto acak hitam-putih (Picsum) */}
                   <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/50">
                     <div className="space-y-0.5 pr-4">
@@ -257,7 +222,6 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                           const checked = e.target.checked;
                           setSettings((prev) => ({
                             ...prev,
-                            loginBgUseBing: false,
                             loginBgUrl: checked ? "/api/random-wallpaper" : "",
                           }));
                         }}
@@ -266,7 +230,7 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                     </label>
                   </div>
 
-                  {!settings.loginBgUseBing && !String(settings.loginBgUrl || "").startsWith("/api/random-wallpaper") && (
+                  {!String(settings.loginBgUrl || "").startsWith("/api/random-wallpaper") && (
                     <>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -299,8 +263,7 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                             setSettings({
                               ...settings,
                               loginBgUrl: e.target.value,
-                              loginBgUseBing: false,
-                            })
+                              })
                           }
                           className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                           placeholder="/login-bg.png atau https://..."
@@ -309,20 +272,14 @@ export default function AppearanceTab({ activeTab, handleFileUpload, handleSaveA
                     </>
                   )}
 
-                  {(settings.loginBgUseBing || settings.loginBgUrl) && (
+                  {settings.loginBgUrl && (
                     <div className="mt-4">
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        {settings.loginBgUseBing
-                          ? "Preview Bing Daily Wallpaper Hari Ini"
-                          : "Preview"}
+                        Preview
                       </label>
                       <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700/50">
                         <img loading="lazy" decoding="async"
-                          src={
-                            settings.loginBgUseBing
-                              ? "/api/bing-wallpaper"
-                              : settings.loginBgUrl
-                          }
+                          src={settings.loginBgUrl}
                           alt="Login Background preview"
                           className="w-full h-32 object-cover object-center"
                           onError={(e) => {

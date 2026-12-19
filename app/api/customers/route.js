@@ -176,7 +176,7 @@ export async function POST(request) {
         const user = await getUserFromRequest(request);
         if (!user) return NextResponse.json({ error: "Sesi Anda berakhir. Silakan login kembali." }, { status: 401 });
 
-        const allowedWriteRoles = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
+        const allowedWriteRoles = ['superadmin', 'admin', 'manager', 'technician'];
         if (!allowedWriteRoles.includes(user.role)) {
             return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }

@@ -38,7 +38,6 @@ export default function SettingsPage() {
     });
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState(null);
-    const [interfaces, setInterfaces] = useState([]);
     const [identities, setIdentities] = useState({});
     const [checkingStatus, setCheckingStatus] = useState({});
 
@@ -67,111 +66,11 @@ export default function SettingsPage() {
     const [syncing, setSyncing] = useState(false);
     const [copied, setCopied] = useState(false);
 
-    // Radius NAS State
-    const [nasList, setNasList] = useState([]);
-    const [showNasModal, setShowNasModal] = useState(false);
-    const [nasForm, setNasForm] = useState({ nasname: '', secret: '', description: '' });
-    const [syncingNas, setSyncingNas] = useState(false);
 
     useEffect(() => {
         fetchSettings();
-        fetchInterfaces();
         fetchConfig();
-        fetchNasList();
     }, []);
-
-    const fetchNasList = async () => {
-        try {
-            const res = await fetch('/api/radius/nas');
-            if (res.ok) setNasList(await res.json());
-        } catch (e) {
-            console.error("Failed to fetch NAS list", e);
-        }
-    };
-
-    const handleSaveNas = async (e) => {
-        e.preventDefault();
-        try {
-            const res = await fetch('/api/radius/nas', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(nasForm)
-            });
-            if (res.ok) {
-                setMessage({ type: 'success', text: t('routers.radiusClientAdded') });
-                setShowNasModal(false);
-                setNasForm({ nasname: '', secret: '', description: '' });
-                fetchNasList();
-            } else {
-                const data = await res.json();
-                setMessage({ type: 'error', text: data.error || t('routers.failedToAddNas') });
-            }
-        } catch (e) {
-            setMessage({ type: 'error', text: t('routers.errorAddingNas') });
-        }
-    };
-
-    const handleDeleteNas = async (id) => {
-        if (!await confirmDialog(t('routers.deleteRadiusClientConfirm'))) return;
-        try {
-            await fetch(`/api/radius/nas?id=${id}`, { method: 'DELETE' });
-            fetchNasList();
-        } catch (e) { console.error(e); }
-    };
-
-    const handleSyncMikrotikToNas = async () => {
-        if (!settings.connections || settings.connections.length === 0) {
-            notify(t('routers.noConnectionsToSync'));
-            return;
-        }
-
-        if (!await confirmDialog(t('routers.syncNasConfirm'))) return;
-
-        setSyncingNas(true);
-        let successCount = 0;
-        let failCount = 0;
-
-        try {
-            for (const conn of settings.connections) {
-                // Use Mikrotik IP/Host as NAS Name
-                // We assumption secret is 'buroq-radius' or same as Mikrotik?
-                // Usually Mikrotik connection is API port 8728, but NAS is for RADIUS (Port 1812/1813).
-                // We just need to register the IP in the `nas` table.
-                const res = await fetch('/api/radius/nas', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        nasname: conn.host,
-                        secret: 'buroq-radius', // Default secret for auto-sync
-                        shortname: conn.name,
-                        description: `Auto-synced from Mikrotik Connection: ${conn.name}`
-                    })
-                });
-
-                if (res.ok) successCount++;
-                else failCount++;
-            }
-
-            notify(t('routers.syncNasComplete', { success: successCount, fail: failCount }));
-            fetchNasList();
-        } catch (error) {
-            console.error("Sync NAS failed", error);
-            notify(t('routers.syncNasError'));
-        } finally {
-            setSyncingNas(false);
-        }
-    };
-
-    const fetchInterfaces = async () => {
-        try {
-            const res = await fetch('/api/interfaces');
-            if (res.ok) {
-                setInterfaces(await res.json());
-            }
-        } catch (error) {
-            console.error('Failed to fetch interfaces', error);
-        }
-    };
 
     const fetchSettings = async () => {
         try {
@@ -570,64 +469,6 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            {/* Radius Client (NAS) Management */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-                <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
-                    <div>
-                        <h2 className="text-xl font-semibold text-gray-800 dark:text-white">{t('routers.radiusClients')}</h2>
-                        <p className="text-sm text-gray-500">{t('routers.radiusClientsDesc')}</p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button
-                            onClick={handleSyncMikrotikToNas}
-                            disabled={syncingNas}
-                            className="w-full md:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/30 disabled:opacity-50"
-                        >
-                            {syncingNas ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}
-                            {syncingNas ? t('routers.syncing') : t('routers.syncFromMikrotik')}
-                        </button>
-                        <button
-                            onClick={() => setShowNasModal(true)}
-                            className="w-full md:w-auto flex items-center justify-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/30"
-                        >
-                            <Plus size={18} /> {t('routers.addRadiusClient')}
-                        </button>
-                    </div>
-                </div>
-
-                <div className="space-y-4">
-                    {nasList.length === 0 ? (
-                        <p className="text-gray-500 text-center py-4">{t('routers.noRadiusClients')}</p>
-                    ) : (
-                        <div className="grid gap-4">
-                            {nasList.map(nas => (
-                                <div key={nas.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                    <div className="flex items-center gap-4">
-                                        <div className="p-2 rounded-full bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400">
-                                            <Shield size={20} />
-                                        </div>
-                                        <div>
-                                            <h3 className="font-semibold text-gray-800 dark:text-white">{nas.nasname}</h3>
-                                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('routers.radiusSecret')}: <span className="font-mono bg-gray-100 dark:bg-gray-900 px-1 rounded">{nas.secret}</span></p>
-                                            {nas.description && <p className="text-xs text-gray-400 italic">{nas.description}</p>}
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => handleDeleteNas(nas.id)}
-                                        className="p-2 text-red-600 hover:bg-red-50 rounded-md"
-                                        title={t('common.delete')}
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-
-
             {/* Isolir Settings */}
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
                 <div className="flex justify-between items-center mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
@@ -916,72 +757,6 @@ export default function SettingsPage() {
                 )
             }
 
-            {/* Add NAS Modal */}
-            {
-                showNasModal && (
-                    <div className="fixed inset-0 flex items-center justify-center z-50 p-4 popup-overlay">
-                        <div className="popup-panel p-6 w-full max-w-md">
-                            <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{t('routers.addRadiusClient')}</h3>
-                                <button onClick={() => setShowNasModal(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                                    <X size={20} />
-                                </button>
-                            </div>
-                            <form onSubmit={handleSaveNas}>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('routers.routerIpAddress')}</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder={t('routers.ipAddressPlaceholder')}
-                                            className="w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            value={nasForm.nasname}
-                                            onChange={(e) => setNasForm({ ...nasForm, nasname: e.target.value })}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('routers.radiusSecret')}</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder={t('routers.radiusSecretPlaceholder')}
-                                            className="w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            value={nasForm.secret}
-                                            onChange={(e) => setNasForm({ ...nasForm, secret: e.target.value })}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('routers.description')}</label>
-                                        <input
-                                            type="text"
-                                            placeholder={t('routers.descriptionPlaceholder')}
-                                            className="w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                            value={nasForm.description}
-                                            onChange={(e) => setNasForm({ ...nasForm, description: e.target.value })}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="flex justify-end gap-3 mt-6">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowNasModal(false)}
-                                        className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 rounded-md"
-                                    >
-                                        {t('common.cancel')}
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700"
-                                    >
-                                        {t('routers.saveClient')}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                )
-            }
         </div >
     );
 }

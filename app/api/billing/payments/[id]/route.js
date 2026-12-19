@@ -3,8 +3,8 @@ import db from '@/lib/db';
 import { getUserFromRequest, unauthorizedResponse } from '@/lib/api-auth';
 import { tenantOwnerId } from '@/lib/permissions';
 
-const ALLOWED_PAYMENT_EDIT_ROLES = ['superadmin', 'admin', 'manager', 'editor'];
-const FIELD_STAFF_ROLES = ['staff', 'agent', 'partner', 'technician'];
+const ALLOWED_PAYMENT_EDIT_ROLES = ['superadmin', 'admin', 'manager'];
+const FIELD_STAFF_ROLES = [ 'technician'];
 
 export async function PUT(request, { params }) {
     try {

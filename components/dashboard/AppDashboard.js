@@ -20,8 +20,6 @@ import { useLiveEvent } from "@/lib/live-events";
 import { invalidateCachedFetch } from "@/lib/cached-fetch";
 import { confirmDialog } from "@/lib/notify";
 import GettingStarted from "./GettingStarted";
-import dynamic from "next/dynamic";
-const RevenueChart = dynamic(() => import("./RevenueChart"), { ssr: false });
 
 const ROLE_LABEL = { admin: "ADMINISTRATOR", superadmin: "SUPER ADMIN", manager: "MANAJER", editor: "EDITOR" };
 const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;

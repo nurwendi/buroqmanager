@@ -9,7 +9,7 @@ export async function POST(request) {
     try {
         const user = await getUserFromRequest(request);
 
-        if (!user || !['superadmin', 'admin', 'manager', 'staff', 'technician', 'customer'].includes(user.role)) {
+        if (!user || !['superadmin', 'admin', 'manager', 'technician', 'customer'].includes(user.role)) {
             return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 

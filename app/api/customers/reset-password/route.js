@@ -14,7 +14,7 @@ export async function POST(request) {
         }
 
         // Only authorized staff/admin can reset customer portal password
-        const allowedRoles = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'technician'];
+        const allowedRoles = ['superadmin', 'admin', 'manager', 'technician'];
         if (!allowedRoles.includes(user.role)) {
             return NextResponse.json({ error: 'Akses ditolak: role Anda tidak memiliki izin untuk mereset password pelanggan' }, { status: 403 });
         }
@@ -44,7 +44,7 @@ export async function POST(request) {
         }
 
         // Additional tenant check for staff/agent/technician if restricted to assigned customers
-        if (['agent', 'technician'].includes(user.role) && !user.isTechnician && !user.isAgent) {
+        if ([ 'technician'].includes(user.role) && !user.isTechnician && !user.isAgent) {
             if (customer.agentId !== user.id && customer.technicianId !== user.id) {
                 return NextResponse.json({ error: 'Akses ditolak: Anda hanya dapat mereset pelanggan yang ditugaskan kepada Anda' }, { status: 403 });
             }

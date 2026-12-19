@@ -4,7 +4,7 @@ import db from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-const STAFF_ROLES = ['admin', 'superadmin', 'staff', 'technician', 'manager', 'editor', 'agent', 'partner'];
+const STAFF_ROLES = ['admin', 'superadmin', 'technician', 'manager'];
 const GLOBAL_GROUP_NAME = 'Buroq Group';
 const GROUP_ICON_URL = '/uploads/buroq-group-icon.png';
 

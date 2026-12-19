@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { WifiOff, AlertTriangle } from 'lucide-react';
 
 export default function IsolirPage() {
-    const [settings, setSettings] = useState({ logoUrl: '/logo.png', appName: 'Buroq Billing', loginBgUrl: '', loginBgUseBing: false });
+    const [settings, setSettings] = useState({ logoUrl: '/logo.png', appName: 'Buroq Billing', loginBgUrl: '' });
 
     useEffect(() => {
         cachedFetch('/api/app-settings').then(res => res.json()).then(settingsData => {
@@ -16,9 +16,7 @@ export default function IsolirPage() {
     }, []);
 
     let bgUrl = '';
-    if (settings.loginBgUseBing) {
-        bgUrl = '/api/bing-wallpaper';
-    } else if (settings.loginBgUrl) {
+    if (settings.loginBgUrl) {
         bgUrl = settings.loginBgUrl;
     }
 

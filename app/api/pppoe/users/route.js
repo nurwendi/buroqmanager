@@ -10,7 +10,7 @@ const SECRET_CACHE_TTL_MS = 300000; // 5 minutes cache for PPPoE secrets across 
 const ACTIVE_CACHE_TTL_MS = 25000;  // 25 seconds cache for active sessions
 const revalidatingUserRouters = new Set();
 
-const ALLOWED_STAFF_ROLES = ['superadmin', 'admin', 'manager', 'editor', 'staff', 'agent', 'partner', 'technician'];
+const ALLOWED_STAFF_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
 const CAN_SEE_PPPOE_SECRET_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
 
 export const dynamic = 'force-dynamic';
@@ -343,7 +343,7 @@ export async function POST(request) {
             finalUsername = `${prefix}${name}`;
         }
 
-        if (['partner', 'staff', 'agent', 'technician'].includes(userRole)) {
+        if ([ 'technician'].includes(userRole)) {
             const existingReg = await db.registration.findFirst({
                 where: {
                     username: finalUsername,
@@ -399,7 +399,7 @@ export async function POST(request) {
         }
 
         // Hanya superadmin, admin, manager, editor yang dapat langsung membuat akun di MikroTik
-        if (!['superadmin', 'admin', 'manager', 'editor'].includes(userRole)) {
+        if (!['superadmin', 'admin', 'manager'].includes(userRole)) {
             return NextResponse.json({ error: "Anda tidak punya izin untuk melakukan ini." }, { status: 403 });
         }
 

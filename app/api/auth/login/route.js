@@ -168,7 +168,7 @@ export async function POST(request) {
                                         OR: [
                                             { isTechnician: true },
                                             { isAgent: true },
-                                            { role: { in: ['staff', 'technician', 'agent', 'editor', 'manager'] } }
+                                            { role: { in: [ 'technician', 'manager'] } }
                                         ]
                                     },
                                     { id: customer.ownerId }
@@ -178,7 +178,7 @@ export async function POST(request) {
                                 OR: [
                                     { isTechnician: true },
                                     { isAgent: true },
-                                    { role: { in: ['staff', 'technician', 'agent', 'editor', 'manager'] } }
+                                    { role: { in: [ 'technician', 'manager'] } }
                                 ]
                             };
                         const staffList = await db.user.findMany({

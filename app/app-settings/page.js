@@ -136,7 +136,6 @@ export default function AppSettingsPage() {
     logoUrl: "",
     dashboardBgUrl: "",
     loginBgUrl: "",
-    loginBgUseBing: false,
     adminUsername: "",
     adminPassword: "",
     newPassword: "",
@@ -246,16 +245,12 @@ export default function AppSettingsPage() {
       const res = await cachedFetch("/api/app-settings");
       if (res.ok) {
         const data = await res.json();
-        const useBing = Boolean(
-          data.loginBgUseBing || data.loginBgUrl === "/api/bing-wallpaper"
-        );
         setSettings((prev) => ({
           ...prev,
           appName: data.appName || "Mikrotik Manager",
           logoUrl: data.logoUrl || "",
           dashboardBgUrl: data.dashboardBgUrl || "",
-          loginBgUrl: useBing ? "/api/bing-wallpaper" : data.loginBgUrl || "",
-          loginBgUseBing: useBing,
+          loginBgUrl: data.loginBgUrl || "",
         }));
       }
     } catch (error) {
@@ -349,10 +344,7 @@ export default function AppSettingsPage() {
           logoUrl: settings.logoUrl,
           dashboardBgUrl: settings.dashboardBgUrl,
           // Kosong = sengaja tanpa background (bukan default foto acak)
-          loginBgUrl: settings.loginBgUseBing
-            ? "/api/bing-wallpaper"
-            : settings.loginBgUrl || "none",
-          loginBgUseBing: settings.loginBgUseBing,
+          loginBgUrl: settings.loginBgUrl || "none",
         }),
       });
 

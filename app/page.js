@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DashboardProvider } from '@/contexts/DashboardContext';
-import DashboardContent from '@/components/dashboard/DashboardContent';
+import CustomerDashboard from '@/components/dashboard/CustomerDashboard';
 import AppDashboard from '@/components/dashboard/AppDashboard';
 import { cachedFetch } from '@/lib/cached-fetch';
 
@@ -27,9 +26,5 @@ export default function DashboardPage() {
         return <div className="flex h-64 items-center justify-center text-muted-foreground">Memuat...</div>;
     }
     if (role !== 'customer') return <AppDashboard />;
-    return (
-        <DashboardProvider>
-            <DashboardContent />
-        </DashboardProvider>
-    );
+    return <CustomerDashboard />;
 }

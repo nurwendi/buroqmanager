@@ -193,7 +193,7 @@ export async function POST(request) {
             return NextResponse.json({ error: "Permintaan tidak ditemukan atau sudah diproses." }, { status: 404 });
         }
 
-        const isAdminOrEditor = ['admin', 'superadmin', 'manager', 'editor'].includes(user.role);
+        const isAdminOrEditor = ['admin', 'superadmin', 'manager'].includes(user.role);
         const isAssignedStaffApprovingActivation =
             registration.type === 'activation' &&
             (
