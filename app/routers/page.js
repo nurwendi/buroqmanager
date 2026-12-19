@@ -370,16 +370,39 @@ export default function SettingsPage() {
 
     const generateScript = () => {
         const port = config.appPort || '1500';
-        return `/ip pool add name="${config.poolName}" ranges=${config.poolRange} comment="Buroq Autoisolir Pool"
-/ppp profile add name="DROP" local-address=${config.gatewayIp} remote-address="${config.poolName}" dns-server=8.8.8.8,8.8.4.4 comment="Buroq Autoisolir Profile"
+        const net = config.networkCidr;
+        const srv = config.billingIp;
+        const pool = config.poolName;
+        // Script aman dijalankan berulang: hapus konfigurasi isolir lama, buat ulang,
+        // lalu pindahkan rule ke PALING ATAS agar tidak kalah oleh rule lain di router.
+        return `# ===== Buroq Auto-Isolir =====
+# Network isolir: ${net} | Halaman isolir: ${srv}:${port}
+/ip firewall filter remove [find comment~"Buroq Autoisolir"]
+/ip firewall nat remove [find comment~"Buroq Autoisolir"]
 
-# Firewall Rules
-/ip firewall filter add chain=forward protocol=udp dst-port=53 src-address=${config.networkCidr} action=accept comment="Buroq Autoisolir - Allow DNS ID-${config.poolName}" place-before=0
-/ip firewall filter add chain=forward protocol=tcp dst-port=53 src-address=${config.networkCidr} action=accept comment="Buroq Autoisolir - Allow DNS TCP ID-${config.poolName}"
-/ip firewall filter add chain=forward src-address=${config.networkCidr} dst-address=${config.billingIp} action=accept comment="Buroq Autoisolir - Allow to Billing"
-/ip firewall nat add chain=dstnat protocol=tcp dst-port=80 src-address=${config.networkCidr} action=dst-nat to-addresses=${config.billingIp} to-ports=${port} comment="Buroq Autoisolir - Redirect HTTP to Isolir (Port ${port})"
-/ip firewall filter add chain=forward protocol=tcp dst-port=443 src-address=${config.networkCidr} action=reject reject-with=icmp-network-unreachable comment="Buroq Autoisolir - Reject HTTPS Isolir"
-/ip firewall filter add chain=forward src-address=${config.networkCidr} action=drop comment="Buroq Autoisolir - Drop All Other Traffic Isolir"`;
+# 1. Pool & profil DROP
+:if ([:len [/ip pool find name="${pool}"]] = 0) do={ /ip pool add name="${pool}" ranges=${config.poolRange} comment="Buroq Autoisolir Pool" } else={ /ip pool set [find name="${pool}"] ranges=${config.poolRange} }
+:if ([:len [/ppp profile find name="DROP"]] = 0) do={ /ppp profile add name="DROP" local-address=${config.gatewayIp} remote-address="${pool}" dns-server=8.8.8.8,8.8.4.4 comment="Buroq Autoisolir Profile" } else={ /ppp profile set [find name="DROP"] local-address=${config.gatewayIp} remote-address="${pool}" dns-server=8.8.8.8,8.8.4.4 }
+
+# 2. Redirect HTTP ke halaman isolir (paling atas)
+/ip firewall nat add chain=dstnat protocol=tcp dst-port=80 src-address=${net} dst-address=!${srv} action=dst-nat to-addresses=${srv} to-ports=${port} comment="Buroq Autoisolir - Redirect HTTP to Isolir (Port ${port})"
+/ip firewall nat move [find comment~"Buroq Autoisolir - Redirect"] destination=0
+
+# 3. Filter: izinkan DNS & server billing, tolak HTTPS, blokir sisanya
+/ip firewall filter add chain=forward src-address=${net} action=drop comment="Buroq Autoisolir - Drop All Other Traffic Isolir"
+/ip firewall filter add chain=forward src-address=${net} protocol=tcp dst-port=443 action=reject reject-with=icmp-network-unreachable comment="Buroq Autoisolir - Reject HTTPS Isolir"
+/ip firewall filter add chain=forward src-address=${net} dst-address=${srv} action=accept comment="Buroq Autoisolir - Allow to Billing"
+/ip firewall filter add chain=forward src-address=${net} protocol=tcp dst-port=53 action=accept comment="Buroq Autoisolir - Allow DNS TCP ID-${pool}"
+/ip firewall filter add chain=forward src-address=${net} protocol=udp dst-port=53 action=accept comment="Buroq Autoisolir - Allow DNS ID-${pool}"
+/ip firewall filter move [find comment="Buroq Autoisolir - Drop All Other Traffic Isolir"] destination=0
+/ip firewall filter move [find comment="Buroq Autoisolir - Reject HTTPS Isolir"] destination=0
+/ip firewall filter move [find comment="Buroq Autoisolir - Allow to Billing"] destination=0
+/ip firewall filter move [find comment="Buroq Autoisolir - Allow DNS TCP ID-${pool}"] destination=0
+/ip firewall filter move [find comment="Buroq Autoisolir - Allow DNS ID-${pool}"] destination=0
+
+# 4. Putus sesi pelanggan berprofil DROP agar login ulang dengan IP isolir
+:foreach s in=[/ppp secret find profile="DROP"] do={ :local n [/ppp secret get $s name]; /ppp active remove [find name=$n] }
+:put "Buroq Auto-Isolir selesai diterapkan"`;
     };
 
     const copyScript = () => {
