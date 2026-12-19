@@ -195,3 +195,41 @@ input[type="number"]::-webkit-inner-spin-button { opacity: .4; }
 /* Tabel lebar selalu bisa digeser di layar kecil */
 .page-enter table { min-width: 100%; }
 .page-enter :is(div)[class*="overflow-hidden"]:has(> table) { overflow-x: auto; }
+
+
+/* ===== Warna teks dinamis & global =====
+   Banyak halaman memakai kelas abu-abu tetap (text-gray-800 dsb.) tanpa varian dark:.
+   Di mode gelap abu-abu tua dipetakan ke hitam sehingga teks tak terbaca; di mode terang abu-abu muda terlalu pucat.
+   Aturan ini mengikuti tema: hanya berlaku jika elemen TIDAK punya varian dark:text- sendiri
+   dan tidak berada di atas latar warnanya sendiri (lencana/tombol). */
+.dark :is([class*="text-gray-700"], [class*="text-gray-800"], [class*="text-gray-900"], [class*="text-gray-950"], [class*="text-slate-700"], [class*="text-slate-800"], [class*="text-slate-900"], [class*="text-slate-950"], [class*="text-zinc-700"], [class*="text-zinc-800"], [class*="text-zinc-900"], [class*="text-zinc-950"], [class*="text-neutral-700"], [class*="text-neutral-800"], [class*="text-neutral-900"], [class*="text-neutral-950"], [class*="text-stone-700"], [class*="text-stone-800"], [class*="text-stone-900"], [class*="text-stone-950"], [class~="text-black"]):not([class*="dark:text-"]):not(:is([class*="bg-"]:not([class*="dark:bg-"]))) { color: var(--foreground); }
+.dark :is([class*="text-gray-500"], [class*="text-gray-600"], [class*="text-slate-500"], [class*="text-slate-600"], [class*="text-zinc-500"], [class*="text-zinc-600"], [class*="text-neutral-500"], [class*="text-neutral-600"], [class*="text-stone-500"], [class*="text-stone-600"]):not([class*="dark:text-"]):not(:is([class*="bg-"]:not([class*="dark:bg-"]))) { color: var(--muted-foreground); }
+:root:not(.dark) :is([class*="text-gray-100"], [class*="text-gray-200"], [class*="text-gray-300"], [class*="text-slate-100"], [class*="text-slate-200"], [class*="text-slate-300"], [class*="text-zinc-100"], [class*="text-zinc-200"], [class*="text-zinc-300"], [class*="text-neutral-100"], [class*="text-neutral-200"], [class*="text-neutral-300"], [class*="text-stone-100"], [class*="text-stone-200"], [class*="text-stone-300"]):not([class*="dark:text-"]):not(:is([class*="bg-"]:not([class*="dark:bg-"]))) { color: var(--muted-foreground); }
+:root:not(.dark) :is([class*="text-gray-400"], [class*="text-slate-400"], [class*="text-zinc-400"], [class*="text-neutral-400"], [class*="text-stone-400"]):not([class*="dark:text-"]):not(:is([class*="bg-"]:not([class*="dark:bg-"]))) { color: var(--muted-foreground); }
+/* Placeholder ikut tema */
+.dark ::placeholder { color: color-mix(in oklch, var(--foreground) 45%, transparent); }
+:root:not(.dark) ::placeholder { color: color-mix(in oklch, var(--foreground) 45%, transparent); }
+/* Varian dark: yang keliru memakai abu-abu tua juga dinaikkan kontrasnya */
+.dark :is([class*="dark:text-gray-600"], [class*="dark:text-gray-700"], [class*="dark:text-gray-800"], [class*="dark:text-gray-900"], [class*="dark:text-gray-950"], [class*="dark:text-slate-600"], [class*="dark:text-slate-700"], [class*="dark:text-slate-800"], [class*="dark:text-slate-900"], [class*="dark:text-slate-950"], [class*="dark:text-zinc-600"], [class*="dark:text-zinc-700"], [class*="dark:text-zinc-800"], [class*="dark:text-zinc-900"], [class*="dark:text-zinc-950"], [class*="dark:text-neutral-600"], [class*="dark:text-neutral-700"], [class*="dark:text-neutral-800"], [class*="dark:text-neutral-900"], [class*="dark:text-neutral-950"], [class*="dark:text-stone-600"], [class*="dark:text-stone-700"], [class*="dark:text-stone-800"], [class*="dark:text-stone-900"], [class*="dark:text-stone-950"]) { color: var(--foreground); }
+/* Tombol/teks yang dulu dirancang untuk banner gelap (latar putih transparan + teks putih)
+   tidak terbaca di mode terang setelah banner dihapus: ikuti tema */
+:root:not(.dark) .page-enter [class*="bg-white/"]:is([class*="text-white"], [class*="text-white/"]) {
+  background-color: color-mix(in oklch, var(--brand-500) 12%, transparent);
+  border-color: color-mix(in oklch, var(--brand-500) 35%, transparent);
+  color: var(--brand-800);
+}
+:root:not(.dark) .page-enter header :is([class*="text-white/"], [class~="text-white"]):not([class*="bg-"]):not(button):not(a) {
+  color: var(--foreground);
+}
+:root:not(.dark) .page-enter header :is([class*="text-white/"]):not([class*="bg-"]) { color: var(--muted-foreground); }
+/* Pilihan bulan/tahun bergaya banner lama (hitam transparan + teks putih): ikuti tema */
+.page-enter .ui-select-trigger[class*="bg-black/"] {
+  background-color: var(--card);
+  border-color: color-mix(in oklch, var(--brand-500) 30%, transparent);
+  color: var(--foreground);
+}
+:root:not(.dark) .page-enter :is(input, textarea)[class*="bg-black/"] {
+  background-color: var(--card);
+  border-color: color-mix(in oklch, var(--brand-500) 30%, transparent);
+  color: var(--foreground);
+}
