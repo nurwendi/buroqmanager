@@ -102,7 +102,6 @@ export default function UsersPage() {
         customerAddress: '',
         customerPhone: '',
         customerEmail: '',
-        agentId: '',
         technicianId: '',
         coordinates: '',
         ownerId: '',
@@ -293,7 +292,7 @@ export default function UsersPage() {
 
     // Bulk Actions
     const [showBulkEditModal, setShowBulkEditModal] = useState(false);
-    const [bulkEditData, setBulkEditData] = useState({ agentId: '', technicianId: '' });
+    const [bulkEditData, setBulkEditData] = useState({ technicianId: '' });
 
     // Active Connection Actions State
     const [editingDevice, setEditingDevice] = useState(null);
@@ -468,11 +467,9 @@ export default function UsersPage() {
                 setCurrentUserId(data.user.id);
                 setCurrentUser(data.user);
 
-                const isAgent = data.user.isAgent || data.user.role === 'technician';
                 const isTech = data.user.isTechnician || data.user.role === 'technician';
                 setFormData(prev => ({
                     ...prev,
-                    agentId: isAgent ? data.user.id : prev.agentId,
                     technicianId: isTech ? data.user.id : prev.technicianId
                 }));
             })
@@ -568,7 +565,7 @@ export default function UsersPage() {
 
         if (reg.type === 'edit' || reg.type === 'activation') {
             const values = typeof reg.newValues === 'string' ? JSON.parse(reg.newValues) : (reg.newValues || {});
-            const unifiedStaffId = values.technicianId || values.agentId || reg.technicianId || reg.agentId || (reg.type === 'activation' && (currentUser?.isTechnician || currentUser?.isAgent) ? currentUser.id : '');
+            const unifiedStaffId = values.technicianId || reg.technicianId || (reg.type === 'activation' && (currentUser?.isTechnician) ? currentUser.id : '');
             setReviewFormData({
                 username: values.username || reg.targetUsername || '',
                 password: values.password || '',
@@ -579,7 +576,6 @@ export default function UsersPage() {
                 identityNumber: values.identityNumber || reg.identityNumber || '',
                 address: values.address || reg.address || '',
                 phone: values.phone || reg.phone || '',
-                agentId: reg.type === 'activation' ? unifiedStaffId : (values.agentId || reg.agentId || ''),
                 technicianId: reg.type === 'activation' ? unifiedStaffId : (values.technicianId || reg.technicianId || ''),
                 coordinates: values.coordinates || reg.coordinates || '',
                 comment: values.comment || reg.comment || ''
@@ -596,7 +592,6 @@ export default function UsersPage() {
                 name: reg.name || '',
                 address: reg.address || '',
                 phone: reg.phone || '',
-                agentId: reg.agentId || '',
                 technicianId: reg.technicianId || '',
                 coordinates: reg.coordinates || '',
                 comment: reg.comment || '',
@@ -608,7 +603,7 @@ export default function UsersPage() {
 
     const handleRegistrationAction = async (username, action) => {
         if (action === 'approve' && selectedRegistration?.type === 'activation') {
-            const unifiedStaffId = reviewFormData.technicianId || reviewFormData.agentId;
+            const unifiedStaffId = reviewFormData.technicianId;
             if (!unifiedStaffId) {
                 notify('Peringatan: Teknisi wajib dipilih sebelum menyetujui aktivasi pelanggan!');
                 return;
@@ -655,7 +650,7 @@ export default function UsersPage() {
     const unassignedUsersCount = useMemo(() => {
         return users.filter(user => {
             const customer = customersDataLowerCase[user.name.toLowerCase()];
-            return !customer || (!customer.agentId && !customer.technicianId);
+            return !customer || (!customer.technicianId);
         }).length;
     }, [users, customersDataLowerCase]);
 
@@ -666,7 +661,7 @@ export default function UsersPage() {
             // Online / Offline / Unassigned filter
             const isActive = Boolean(user._active || activeConnectionsMap.has(user.name));
             const customer = customersDataLowerCase[user.name.toLowerCase()];
-            const isUnassigned = !customer || (!customer.agentId && !customer.technicianId);
+            const isUnassigned = !customer || (!customer.technicianId);
 
             if (filterStatus === 'online' && !isActive) return false;
             if (filterStatus === 'offline' && isActive) return false;
@@ -789,8 +784,8 @@ export default function UsersPage() {
         if (!formData.customerName) missingFields.push(t('users.fullName'));
         if (!formData.customerAddress) missingFields.push(t('users.address'));
         // Determine effective Unified Staff ID (Sales / Technician)
-        const selectedStaffId = formData.technicianId || formData.agentId || ([ 'technician'].includes(userRole) ? currentUserId : '');
-        const effectiveAgentId = selectedStaffId;
+        const selectedStaffId = formData.technicianId || ([ 'technician'].includes(userRole) ? currentUserId : '');
+        const effectiveStaffId = selectedStaffId;
         const effectiveTechnicianId = selectedStaffId;
 
         if (missingFields.length === 0) {
@@ -826,7 +821,6 @@ export default function UsersPage() {
                             address: formData.customerAddress,
                             phone: formData.customerPhone,
                             email: formData.customerEmail,
-                            agentId: effectiveAgentId,
                             technicianId: effectiveTechnicianId,
                             ownerId: formData.ownerId,
                             coordinates: formData.coordinates,
@@ -877,13 +871,11 @@ export default function UsersPage() {
                             name: formData.customerName,
                             address: formData.customerAddress,
                             phone: formData.customerPhone,
-                            agentId: effectiveAgentId,
                             technicianId: effectiveTechnicianId,
                             coordinates: formData.coordinates,
                             comment: formData.comment,
                             identityNumber: formData.identityNumber
                         },
-                        agentId: currentUserId
                     }),
                 });
 
@@ -923,7 +915,6 @@ export default function UsersPage() {
                         address: formData.customerAddress,
                         phone: formData.customerPhone,
                         email: formData.customerEmail,
-                        agentId: effectiveAgentId,
                         technicianId: effectiveTechnicianId,
                         ownerId: formData.ownerId,
                         coordinates: formData.coordinates,
@@ -964,7 +955,6 @@ export default function UsersPage() {
                     customerAddress: formData.customerAddress,
                     customerPhone: formData.customerPhone,
                     customerEmail: formData.customerEmail,
-                    agentId: effectiveAgentId,
                     technicianId: effectiveTechnicianId,
                     identityNumber: formData.identityNumber,
                     coordinates: formData.coordinates,
@@ -993,7 +983,6 @@ export default function UsersPage() {
                         address: formData.customerAddress,
                         phone: formData.customerPhone,
                         email: formData.customerEmail,
-                        agentId: effectiveAgentId,
                         technicianId: effectiveTechnicianId,
                         ownerId: formData.ownerId,
                         coordinates: formData.coordinates,
@@ -1055,7 +1044,6 @@ export default function UsersPage() {
                 customerAddress: customerData.address || '',
                 customerPhone: customerData.phone || '',
                 customerEmail: customerData.email || '',
-                agentId: customerData.agentId || '',
                 technicianId: customerData.technicianId || '',
                 ownerId: customerData.ownerId || user._ownerId || '',
                 coordinates: customerData.coordinates || '',
@@ -1079,7 +1067,6 @@ export default function UsersPage() {
                 customerAddress: '',
                 customerPhone: '',
                 customerEmail: '',
-                agentId: '',
                 technicianId: '',
                 ownerId: user._ownerId || '',
                 comment: user.comment || '',
@@ -1103,7 +1090,7 @@ export default function UsersPage() {
                     body: JSON.stringify({
                         type: 'delete',
                         targetUsername: user.name,
-                        agentId: currentUserId
+                        technicianId: currentUserId
                     }),
                 });
 
@@ -1156,7 +1143,6 @@ export default function UsersPage() {
         setEditMode(false);
         setEditingUserId(null);
 
-        const isAgent = currentUser?.isAgent || isTechnicianRole(currentUser);
         const isTech = currentUser?.isTechnician || currentUser?.role === 'technician';
 
         setFormData({
@@ -1168,7 +1154,6 @@ export default function UsersPage() {
             customerName: '',
             customerAddress: '',
             customerPhone: '',
-            agentId: isAgent ? currentUser.id : '',
             technicianId: isTech ? currentUser.id : '',
             ownerId: '',
             coordinates: '',
@@ -1185,27 +1170,8 @@ export default function UsersPage() {
         const customer = customersDataLowerCase[username.toLowerCase()];
         if (!customer) return '-';
 
-        const agentId = customer.agentId;
-        const technicianId = customer.technicianId;
-
-        if (agentId && technicianId && agentId === technicianId) {
-            const staff = systemUsersMap.get(agentId);
-            if (staff) {
-                return `${staff.agentNumber ? `[${staff.agentNumber}] ` : ''}${staff.fullName || staff.username}`;
-            }
-        }
-
-        const parts = [];
-        if (agentId) {
-            const agent = systemUsersMap.get(agentId);
-            if (agent) parts.push(`${t('pppoe.agentLabel')}: ${agent.agentNumber ? `[${agent.agentNumber}] ` : ''}${agent.fullName || agent.username}`);
-        }
-        if (technicianId) {
-            const tech = systemUsersMap.get(technicianId);
-            if (tech) parts.push(`${t('pppoe.techLabel')}: ${tech.agentNumber ? `[${tech.agentNumber}] ` : ''}${tech.fullName || tech.username}`);
-        }
-
-        return parts.length > 0 ? parts.join(', ') : '-';
+        const staff = customer.technicianId ? systemUsersMap.get(customer.technicianId) : null;
+        return staff ? `${staff.staffNumber ? `[${staff.staffNumber}] ` : ''}${staff.fullName || staff.username}` : '-';
     };
 
 
@@ -1242,7 +1208,6 @@ export default function UsersPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     usernames: Array.from(selectedUsers),
-                    agentId: bulkEditData.agentId || undefined,
                     technicianId: bulkEditData.technicianId || undefined
                 })
             });
@@ -1251,7 +1216,7 @@ export default function UsersPage() {
             if (res.ok) {
                 notify(data.message);
                 setShowBulkEditModal(false);
-                setBulkEditData({ agentId: '', technicianId: '' });
+                setBulkEditData({ technicianId: '' });
                 setSelectedUsers(new Set());
                 fetchCustomersData();
             } else {
@@ -1332,22 +1297,22 @@ export default function UsersPage() {
             </div>
 
             {/* Pending Registrations (Admin, Editor, Staff, Technician) */}
-            {((['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && pendingRegistrations.length > 0) && (
+            {((['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician) && pendingRegistrations.length > 0) && (
                 <div className="bg-yellow-50/30 dark:bg-yellow-900/30 backdrop-blur-xl border border-yellow-200/50 dark:border-yellow-800/50 rounded-xl p-4 md:p-6 shadow-lg">
                     <h2 className="text-lg md:text-xl font-bold text-yellow-800 dark:text-yellow-200 mb-4 flex items-center gap-2">
                         <Clock className="text-yellow-600 dark:text-yellow-400" size={20} /> {t('pppoe.pendingRegistrations')}
                         <span className="ml-1 px-2 py-0.5 bg-yellow-200 dark:bg-yellow-800 text-yellow-900 dark:text-yellow-100 rounded-full text-sm font-semibold">
-                            {pendingRegistrations.filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation')).length}
+                            {pendingRegistrations.filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation')).length}
                         </span>
                     </h2>
 
                     {/* Mobile Cards */}
                     <div className="md:hidden space-y-3">
                         {pendingRegistrations
-                            .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
+                            .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
                             .map((reg) => {
-                                const agent = systemUsers.find(u => u.id === (reg.technicianId || reg.agentId));
-                                const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
+                                const agent = systemUsers.find(u => u.id === reg.technicianId);
+                                const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
                                 const typeBadge = reg.type === 'activation'
                                     ? { label: 'Aktivasi Identitas', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' }
                                     : reg.type === 'edit'
@@ -1375,7 +1340,7 @@ export default function UsersPage() {
                                             </div>
                                             <div>
                                                 <div className="text-gray-400 mb-0.5">Petugas</div>
-                                                <div className="font-medium text-gray-700 dark:text-gray-200">{agent ? `${agent.agentNumber ? `[${agent.agentNumber}] ` : ''}${agent.fullName || agent.username}` : '-'}</div>
+                                                <div className="font-medium text-gray-700 dark:text-gray-200">{agent ? `${agent.staffNumber ? `[${agent.staffNumber}] ` : ''}${agent.fullName || agent.username}` : '-'}</div>
                                             </div>
                                             <div>
                                                 <div className="text-gray-400 mb-0.5">{t('common.status')}</div>
@@ -1406,16 +1371,16 @@ export default function UsersPage() {
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Petugas</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('users.phone')} / {t('users.profile')}</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.status')}</th>
-                                    {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
+                                    {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician) && (
                                         <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.actions')}</th>
                                     )}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                 {pendingRegistrations
-                                    .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || reg.agentId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
+                                    .filter(reg => ['superadmin', 'admin', 'manager'].includes(userRole) || reg.technicianId === currentUserId || ((userRole === 'technician' || currentUser?.isTechnician) && reg.type === 'activation'))
                                     .map((reg) => {
-                                        const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || reg.agentId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
+                                        const canReviewReg = ['superadmin', 'admin', 'manager'].includes(userRole) || (reg.type === 'activation' && (reg.technicianId === currentUserId || userRole === 'technician' || currentUser?.isTechnician));
                                         return (
                                             <tr key={reg.username} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">{reg.targetUsername || reg.username}</td>
@@ -1426,7 +1391,7 @@ export default function UsersPage() {
                                                 </td>
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">{reg.name || '-'}</td>
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
-                                                    {(() => { const a = systemUsers.find(u => u.id === (reg.technicianId || reg.agentId)); return a ? `${a.agentNumber ? `[${a.agentNumber}] ` : ''}${a.fullName || a.username}` : '-'; })()}
+                                                    {(() => { const a = systemUsers.find(u => u.id === (reg.technicianId)); return a ? `${a.staffNumber ? `[${a.staffNumber}] ` : ''}${a.fullName || a.username}` : '-'; })()}
                                                 </td>
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
                                                     {reg.type === 'activation' ? (reg.phone || '-') : `${reg.registrationData?.profile || '-'} / ${reg.registrationData?.service || '-'}`}
@@ -1434,7 +1399,7 @@ export default function UsersPage() {
                                                 <td className="px-5 py-3.5 whitespace-nowrap text-sm text-yellow-600 dark:text-yellow-400 font-medium">
                                                     {t('pppoe.pendingReview')}
                                                 </td>
-                                                {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician || currentUser?.isAgent) && (
+                                                {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician) && (
                                                     <td className="px-5 py-3.5 whitespace-nowrap text-sm font-medium">
                                                         {canReviewReg && (
                                                             <button
@@ -2396,18 +2361,17 @@ export default function UsersPage() {
                                         </label>
                                         <Select
                                             required
-                                            value={formData.technicianId || formData.agentId || ''}
+                                            value={formData.technicianId || ''}
                                             onChange={(e) => setFormData({
                                                 ...formData,
-                                                agentId: e.target.value,
                                                 technicianId: e.target.value
                                             })}
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                         >
                                             <option value="">-- Pilih Teknisi --</option>
-                                            {systemUsers.filter(u => u.isTechnician || u.isAgent || [ 'manager', 'technician'].includes(u.role)).map(user => (
+                                            {systemUsers.filter(u => u.isTechnician || [ 'manager', 'technician'].includes(u.role)).map(user => (
                                                 <option key={user.id} value={user.id}>
-                                                    {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
+                                                    {user.staffNumber ? `[${user.staffNumber}] ` : ''}{user.fullName || user.username}
                                                 </option>
                                             ))}
                                         </Select>
@@ -2703,27 +2667,26 @@ export default function UsersPage() {
                                                     Teknisi Penanggung Jawab <span className="text-red-500">*</span>
                                                 </label>
                                                 <Select
-                                                    value={reviewFormData.technicianId || reviewFormData.agentId || ''}
+                                                    value={reviewFormData.technicianId || ''}
                                                     onChange={(e) => setReviewFormData({
                                                         ...reviewFormData,
-                                                        agentId: e.target.value,
                                                         technicianId: e.target.value
                                                     })}
                                                     required
                                                     className={`w-full px-3 py-2 text-sm bg-white dark:bg-gray-700 border rounded-lg text-gray-900 dark:text-white ${
-                                                        !(reviewFormData.technicianId || reviewFormData.agentId)
+                                                        !(reviewFormData.technicianId)
                                                             ? 'border-red-400 focus:ring-red-500'
                                                             : 'border-emerald-500 focus:ring-emerald-500'
                                                     }`}
                                                 >
                                                     <option value="">-- Pilih teknisi --</option>
-                                                    {systemUsers.filter(u => u.isTechnician || u.isAgent || [ 'manager', 'technician'].includes(u.role)).map(user => (
+                                                    {systemUsers.filter(u => u.isTechnician || [ 'manager', 'technician'].includes(u.role)).map(user => (
                                                         <option key={user.id} value={user.id}>
-                                                            {user.agentNumber ? `[${user.agentNumber}] ` : ''}{user.fullName || user.username}
+                                                            {user.staffNumber ? `[${user.staffNumber}] ` : ''}{user.fullName || user.username}
                                                         </option>
                                                     ))}
                                                 </Select>
-                                                {!(reviewFormData.technicianId || reviewFormData.agentId) && (
+                                                {!(reviewFormData.technicianId) && (
                                                     <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">
                                                         ⚠️ Wajib dipilih! Pilih teknisi yang menangani pelanggan ini sebelum menyetujui.
                                                     </p>
@@ -2751,7 +2714,7 @@ export default function UsersPage() {
                                         </button>
                                         <button
                                             onClick={() => handleRegistrationAction(selectedRegistration.username, 'approve')}
-                                            disabled={selectedRegistration.type === 'activation' && !(reviewFormData.technicianId || reviewFormData.agentId)}
+                                            disabled={selectedRegistration.type === 'activation' && !(reviewFormData.technicianId)}
                                             className="px-4 py-2 bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2"
                                         >
                                             <CheckCircle size={18} /> {t('pppoe.approve')}

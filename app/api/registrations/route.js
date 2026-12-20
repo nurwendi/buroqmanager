@@ -25,13 +25,9 @@ export async function GET(request) {
             if (ownerId) where.ownerId = ownerId;
             else if (user.role !== 'admin') where.ownerId = 'nothing';
 
-            // Restrict Staff/Agent to only their own registrations
-            // Technicians can also see activation requests assigned to them or unassigned in their tenant
-            if (isTechnicianRole(user) && !user.isTechnician) {
-                where.agentId = user.id;
-            } else if (user.role === 'technician' || user.isTechnician) {
+            // Teknisi: permintaan miliknya + aktivasi di tenant-nya
+            if (user.role === 'technician' || user.isTechnician) {
                 where.OR = [
-                    { agentId: user.id },
                     { technicianId: user.id },
                     { type: 'activation' }
                 ];
@@ -57,7 +53,9 @@ export async function GET(request) {
 export async function POST(request) {
     try {
         const body = await request.json();
-        const { username, action, updatedData, type, targetUsername, newValues, agentId, identityNumber } = body;
+        const { username, action, updatedData, type, targetUsername, newValues, identityNumber } = body;
+        // Teknisi penanggung jawab (klien lama mengirim agentId)
+        const staffId = body.technicianId || body.agentId || newValues?.technicianId || newValues?.agentId || null;
 
         // Auth check
         const user = await getUserFromRequest(request);
@@ -82,12 +80,12 @@ export async function POST(request) {
                     return NextResponse.json({ error: "Pendaftaran untuk username ini sudah menunggu persetujuan." }, { status: 400 });
                 }
 
-                // Infer Owner from Agent
+                // Pemilik diambil dari teknisi
                 let ownerId = null;
-                if (agentId) {
-                    const agent = await db.user.findUnique({ where: { id: agentId } });
-                    if (agent) {
-                        ownerId = tenantOwnerId(agent);
+                if (staffId) {
+                    const staff = await db.user.findUnique({ where: { id: staffId } });
+                    if (staff) {
+                        ownerId = tenantOwnerId(staff);
                     }
                 }
 
@@ -100,14 +98,13 @@ export async function POST(request) {
                         address: body.address,
                         phone: body.phone,
                         identityNumber: body.identityNumber,
-                        agentId: agentId,
                         ownerId: ownerId, // Save Owner
                         password: body.password,
                         profile: body.profile,
                         service: body.service,
                         comment: body.comment,
                         coordinates: body.coordinates,
-                        technicianId: body.technicianId,
+                        technicianId: staffId,
                         routerIds: body.routerIds ? JSON.stringify(body.routerIds) : null
                     }
                 });
@@ -136,10 +133,10 @@ export async function POST(request) {
 
                 // Resolve Owner ID
                 let ownerId = null;
-                if (agentId) {
-                    const agent = await db.user.findUnique({ where: { id: agentId } });
-                    if (agent) {
-                        ownerId = tenantOwnerId(agent);
+                if (staffId) {
+                    const staff = await db.user.findUnique({ where: { id: staffId } });
+                    if (staff) {
+                        ownerId = tenantOwnerId(staff);
                     }
                 }
 
@@ -149,7 +146,7 @@ export async function POST(request) {
                         status: 'pending',
                         username: `req_${Date.now()}_${targetUsername}`, // Unique ID for this request
                         targetUsername: targetUsername,
-                        agentId: agentId,
+                        technicianId: staffId,
                         ownerId: ownerId, // Save Owner
                         newValues: newValues ? JSON.stringify(newValues) : null,
                         name: body.name || targetUsername // For display
@@ -198,8 +195,7 @@ export async function POST(request) {
             registration.type === 'activation' &&
             (
                 registration.technicianId === user.id ||
-                registration.agentId === user.id ||
-                ((user.role === 'technician' || user.isTechnician || user.isAgent || user.role === 'staff') && !registration.technicianId && !registration.agentId)
+                ((user.role === 'technician' || user.isTechnician) && !registration.technicianId)
             );
 
         if (!isAdminOrEditor && !isAssignedStaffApprovingActivation) {
@@ -214,8 +210,8 @@ export async function POST(request) {
             // Delete to keep clean
             await db.registration.delete({ where: { id: registration.id } });
 
-            // Notify Agent
-            if (registration.agentId) {
+            // Beri tahu teknisi
+            if (registration.technicianId) {
                 try {
                     const { sendNotification } = await import('@/lib/notifications-db');
                     await sendNotification({
@@ -223,7 +219,7 @@ export async function POST(request) {
                         message: `Permintaan ${registration.type} untuk ${registration.name || registration.username} telah ditolak.`,
                         type: 'error',
                         ownerId: registration.ownerId,
-                        recipients: [{ userId: registration.agentId }]
+                        recipients: [{ userId: registration.technicianId }]
                     });
                 } catch (notifError) {
                     console.error('Failed to send rejection notification:', notifError);
@@ -236,7 +232,7 @@ export async function POST(request) {
         if (action === 'approve') {
             const requestType = registration.type;
 
-            const ctx = { registration, user, body, username, updatedData, type, targetUsername, newValues, agentId, identityNumber };
+            const ctx = { registration, user, body, username, updatedData, type, targetUsername, newValues, identityNumber };
             if (requestType === 'register') return await approveRegister(ctx);
             if (requestType === 'edit') return await approveEdit(ctx);
             if (requestType === 'activation') return await approveActivation(ctx);

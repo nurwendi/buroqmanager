@@ -85,7 +85,7 @@ export default function FinancialReportPage() {
             {/* Global Header Banner */}
             <HeaderBanner
                 title={t('billing.reports.title')}
-                description={data?.isAgentView 
+                description={data?.isStaffView 
                     ? `${resolvedLanguage === 'id' ? 'Laporan Teknisi:' : 'Technician Report:'} ${data.ownerName}` 
                     : 'Pantau analisis arus kas, pendapatan penagihan, fee teknisi, dan laba bersih.'
                 }
@@ -179,9 +179,9 @@ export default function FinancialReportPage() {
                     <div className="text-right font-serif">
                         <div className="text-sm font-bold uppercase">{months[selectedMonth]} {selectedYear}</div>
                         <div className="text-xs text-gray-600 space-y-0.5 mt-1 text-black">
-                            <p>{data?.isAgentView ? (resolvedLanguage === 'id' ? 'STATUS: DRAFT' : 'STATUS: DRAFT') : t('billing.reports.statusFinal')}</p>
+                            <p>{data?.isStaffView ? (resolvedLanguage === 'id' ? 'STATUS: DRAFT' : 'STATUS: DRAFT') : t('billing.reports.statusFinal')}</p>
                             <p>{t('common.date')}: {new Date().toLocaleDateString(resolvedLanguage === 'id' ? 'id-ID' : 'en-GB')}</p>
-                            {data?.isAgentView && <p>{resolvedLanguage === 'id' ? 'TEKNISI' : 'TECHNICIAN'}: {data.ownerName}</p>}
+                            {data?.isStaffView && <p>{resolvedLanguage === 'id' ? 'TEKNISI' : 'TECHNICIAN'}: {data.ownerName}</p>}
                         </div>
                     </div>
                 </div>
@@ -197,7 +197,7 @@ export default function FinancialReportPage() {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 print:grid-cols-4 print:gap-0 print:border-t print:border-l print:border-black">
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl p-3 rounded-lg shadow border border-white/20 dark:border-white/5 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
                             <p className="text-xs font-medium text-gray-500 uppercase print:text-black print:font-bold">
-                                {data.isAgentView ? (resolvedLanguage === 'id' ? 'TOTAL PENAGIHAN' : 'TOTAL BILLING') : t('billing.reports.revenue')}
+                                {data.isStaffView ? (resolvedLanguage === 'id' ? 'TOTAL PENAGIHAN' : 'TOTAL BILLING') : t('billing.reports.revenue')}
                             </p>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 print:text-black">{formatCurrency(data.summary.totalRevenue)}</h3>
                         </div>
@@ -207,22 +207,22 @@ export default function FinancialReportPage() {
                         </div>
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl p-3 rounded-lg shadow border border-white/20 dark:border-white/5 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
                             <p className="text-xs font-medium text-gray-500 uppercase print:text-black print:font-bold">
-                                {data.isAgentView ? (resolvedLanguage === 'id' ? 'STATUS LAPORAN' : 'REPORT STATUS') : t('billing.reports.expenses')}
+                                {data.isStaffView ? (resolvedLanguage === 'id' ? 'STATUS LAPORAN' : 'REPORT STATUS') : t('billing.reports.expenses')}
                             </p>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200 print:text-black">
-                                {data.isAgentView ? (resolvedLanguage === 'id' ? 'DRAFT' : 'DRAFT') : formatCurrency(data.summary.totalCommissions)}
+                                {data.isStaffView ? (resolvedLanguage === 'id' ? 'DRAFT' : 'DRAFT') : formatCurrency(data.summary.totalCommissions)}
                             </h3>
                         </div>
                         <div className="bg-primary/10 dark:bg-primary/20 backdrop-blur-xl p-3 rounded-lg shadow border border-primary/20 dark:border-primary/10 print:shadow-none print:bg-white print:border-b print:border-r print:border-black print:rounded-none">
                             <p className="text-xs font-medium text-gray-700 dark:text-gray-300 uppercase print:text-black print:font-bold">
-                                {data.isAgentView ? (resolvedLanguage === 'id' ? 'PENDAPATAN SAYA' : 'MY EARNINGS') : t('billing.reports.netIncome')}
+                                {data.isStaffView ? (resolvedLanguage === 'id' ? 'PENDAPATAN SAYA' : 'MY EARNINGS') : t('billing.reports.netIncome')}
                             </p>
                             <h3 className="text-lg text-gray-900 dark:text-white print:text-black" style={{ fontWeight: '700' }}>{formatCurrency(data.summary.netIncome)}</h3>
                         </div>
                     </div>
 
                     {/* Staff Performance Table (Compact) - Hide for Agents */}
-                    {!data.isAgentView && data.staffBreakdown && data.staffBreakdown.length > 0 && (
+                    {!data.isStaffView && data.staffBreakdown && data.staffBreakdown.length > 0 && (
                         <div className="bg-white/30 dark:bg-gray-900/30 backdrop-blur-xl rounded-lg shadow border border-white/20 dark:border-white/5 overflow-hidden print:shadow-none print:border-black print:rounded-none print:overflow-visible">
                             <div className="bg-black/5 dark:bg-white/5 px-4 py-2 border-b border-white/20 dark:border-white/5">
                                 <h3 className="text-xs font-bold uppercase tracking-wider">{t('billing.reports.staffPerformance')}</h3>

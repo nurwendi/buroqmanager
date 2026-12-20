@@ -129,7 +129,7 @@ export async function DELETE(request, { params }) {
                     status: 'pending',
                     username: `req_del_${Date.now()}_${username}`,
                     targetUsername: username,
-                    agentId: user.id,
+                    technicianId: user.id,
                     ownerId: ownerId,
                     name: username // Display name
                 }

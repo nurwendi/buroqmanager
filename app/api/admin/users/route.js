@@ -33,7 +33,8 @@ export async function GET(request) {
         const safeUsers = users.map(({ passwordHash, ...user }) => ({
             ...user,
             // Ensure owner is flattened or available for display
-            ownerName: user.owner?.username || null
+            ownerName: user.owner?.username || null,
+            agentNumber: user.staffNumber // alias sementara untuk aplikasi versi lama
         }));
         
         return NextResponse.json(safeUsers);
@@ -47,9 +48,9 @@ async function generateStaffId(db, ownerId, ownerPrefixInput = null) {
     if (!ownerPrefix && ownerId) {
         const owner = await db.user.findUnique({
             where: { id: ownerId },
-            select: { agentNumber: true }
+            select: { staffNumber: true }
         });
-        ownerPrefix = owner?.agentNumber;
+        ownerPrefix = owner?.staffNumber;
     }
     if (!ownerPrefix || ownerPrefix.trim() === '') {
         ownerPrefix = '01';
@@ -58,15 +59,15 @@ async function generateStaffId(db, ownerId, ownerPrefixInput = null) {
     const existingStaff = await db.user.findMany({
         where: {
             ownerId,
-            agentNumber: { startsWith: ownerPrefix }
+            staffNumber: { startsWith: ownerPrefix }
         },
-        select: { agentNumber: true }
+        select: { staffNumber: true }
     });
 
     let maxSeq = 0;
     for (const u of existingStaff) {
-        if (u.agentNumber && u.agentNumber.length > ownerPrefix.length) {
-            const seqPart = u.agentNumber.substring(ownerPrefix.length);
+        if (u.staffNumber && u.staffNumber.length > ownerPrefix.length) {
+            const seqPart = u.staffNumber.substring(ownerPrefix.length);
             const seq = parseInt(seqPart, 10);
             if (!isNaN(seq) && seq > maxSeq) {
                 maxSeq = seq;
@@ -89,14 +90,13 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif fee
+        // Petugas lapangan: role 'technician', satu tarif fee (technicianRate)
+        if (body.staffNumber === undefined && body.agentNumber !== undefined) body.staffNumber = body.agentNumber;
+        delete body.agentNumber; delete body.isAgent; delete body.agentRate;
         if (isTechnicianRole(body)) {
             body.role = 'technician';
-            body.isAgent = true;
             body.isTechnician = true;
-            const rate = Number(body.technicianRate || body.agentRate || 0);
-            body.agentRate = rate;
-            body.technicianRate = rate;
+            body.technicianRate = Number(body.technicianRate || 0);
         }
         const { radiusPool } = body;
 
@@ -118,7 +118,7 @@ export async function POST(request) {
             // SCOPED USERNAME LOGIC: username@owner
             const adminUser = await db.user.findUnique({
                 where: { id: currentUser.id },
-                select: { username: true, agentNumber: true }
+                select: { username: true, staffNumber: true }
             });
 
             if (adminUser) {
@@ -128,8 +128,8 @@ export async function POST(request) {
             }
 
             // Auto-generate standardized ID (ownerPrefix + 3-digit sequence) for manager, editor, staff
-            if (!body.agentNumber || !body.agentNumber.trim()) {
-                body.agentNumber = await generateStaffId(db, currentUser.id, adminUser?.agentNumber);
+            if (!body.staffNumber || !body.staffNumber.trim()) {
+                body.staffNumber = await generateStaffId(db, currentUser.id, adminUser?.staffNumber);
             }
 
         } else if (currentUser.role === 'superadmin') {
@@ -137,27 +137,27 @@ export async function POST(request) {
                 // Admin is a top-level tenant owner
                 body.ownerId = null;
 
-                // Generate Numeric Admin ID (agentNumber) if not provided
-                if (body.role === 'admin' && !body.agentNumber) {
+                // Generate Numeric Admin ID (staffNumber) if not provided
+                if (body.role === 'admin' && !body.staffNumber) {
                     const admins = await db.user.findMany({
                         where: { role: 'admin' },
-                        select: { agentNumber: true }
+                        select: { staffNumber: true }
                     });
 
                     let maxNum = 1; // Start at 01
                     for (const a of admins) {
-                        const n = parseInt(a.agentNumber);
+                        const n = parseInt(a.staffNumber);
                         if (!isNaN(n) && n >= maxNum) {
                             maxNum = n + 1;
                         }
                     }
-                    body.agentNumber = String(maxNum).padStart(2, '0');
+                    body.staffNumber = String(maxNum).padStart(2, '0');
                 }
             } else {
                 // Staff created by superadmin belongs to superadmin (unless explicit ownerId provided)
                 body.ownerId = body.ownerId || currentUser.id;
-                if (!body.agentNumber || !body.agentNumber.trim()) {
-                    body.agentNumber = await generateStaffId(db, body.ownerId);
+                if (!body.staffNumber || !body.staffNumber.trim()) {
+                    body.staffNumber = await generateStaffId(db, body.ownerId);
                 }
             }
         }

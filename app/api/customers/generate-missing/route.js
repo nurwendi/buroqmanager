@@ -60,7 +60,7 @@ export async function POST(request) {
                         name: '',
                         customerId: newCustomerId,
                         password: defaultPasswordHash,
-                        agentId: null,
+                        technicianId: null,
                         ownerId: ownerId
                     });
                 }

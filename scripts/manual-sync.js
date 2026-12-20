@@ -15,7 +15,7 @@ async function sync() {
             return;
         }
 
-        const agentNumber = (owner.agentNumber && owner.agentNumber.trim() !== '') ? owner.agentNumber : '99';
+        const staffNumber = (owner.staffNumber && owner.staffNumber.trim() !== '') ? owner.staffNumber : '99';
 
         // Connect to Mikrotik
         const client = new RouterOSAPI({
@@ -34,12 +34,12 @@ async function sync() {
 
         let currentSequence = 0;
         const lastCustomer = await prisma.customer.findFirst({
-            where: { customerId: { startsWith: agentNumber } },
+            where: { customerId: { startsWith: staffNumber } },
             orderBy: { customerId: 'desc' }
         });
 
         if (lastCustomer) {
-            const seqPart = lastCustomer.customerId.substring(agentNumber.length);
+            const seqPart = lastCustomer.customerId.substring(staffNumber.length);
             const seq = parseInt(seqPart);
             if (!isNaN(seq)) currentSequence = seq;
         }
@@ -52,7 +52,7 @@ async function sync() {
 
             if (!existing) {
                 currentSequence++;
-                const customerId = `${agentNumber}${currentSequence.toString().padStart(5, '0')}`;
+                const customerId = `${staffNumber}${currentSequence.toString().padStart(5, '0')}`;
                 
                 await prisma.customer.create({
                     data: {

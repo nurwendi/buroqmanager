@@ -92,7 +92,7 @@ export default function AdminTicketsPage() {
             if (res.ok) {
                 const data = await res.json();
                 // Filter users who are technicians or agents
-                setStaffList(data.filter(u => u.isTechnician || u.isAgent || u.role === 'admin'));
+                setStaffList(data.filter(u => u.isTechnician || u.role === 'admin'));
             }
         } catch {}
     };

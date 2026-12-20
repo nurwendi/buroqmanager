@@ -33,7 +33,7 @@ export async function POST(request) {
 
         if (action === 'restart') {
             const config = await getConfig();
-            const connectionId = getUserConnectionId({ role: 'agent', ownerId }, config);
+            const connectionId = getUserConnectionId({ role: 'technician', ownerId }, config);
             const client = await getMikrotikClient(connectionId);
 
             // Find active connection ID for this user using their PPPoE username

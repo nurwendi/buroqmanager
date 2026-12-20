@@ -32,7 +32,7 @@ export async function GET(request) {
                 OR: [{ username }, { customerId: username }],
                 ...(ownerId ? { ownerId } : {})
             },
-            select: { id: true, username: true, customerId: true, name: true, ownerId: true, agentId: true, technicianId: true }
+            select: { id: true, username: true, customerId: true, name: true, ownerId: true, technicianId: true }
         });
         if (!customer) {
             return NextResponse.json({ error: 'Pelanggan tidak ditemukan' }, { status: 404 });
@@ -40,7 +40,7 @@ export async function GET(request) {
 
         // Petugas lapangan hanya untuk pelanggan tugasnya
         if (isFieldStaff(user) &&
-            customer.agentId !== user.id && customer.technicianId !== user.id && !user.isTechnician) {
+            customer.technicianId !== user.id && !user.isTechnician) {
             return NextResponse.json({ error: 'Anda tidak punya izin untuk melakukan ini.' }, { status: 403 });
         }
 

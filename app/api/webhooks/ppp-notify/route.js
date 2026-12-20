@@ -105,16 +105,15 @@ async function getFcmTokensForOwner(ownerKey, pppUsername = '') {
         });
         managers.forEach(m => allowedUserIds.add(m.id));
 
-        // Staff / Agent / Technician HANYA menerima notifikasi pelanggan yang di-assign ke dirinya
+        // Teknisi HANYA menerima notifikasi pelanggan yang di-assign ke dirinya
         if (pppUsername) {
             const cust = await db.customer.findFirst({
                 where: {
                     ownerId: ownerUser.id,
                     username: { equals: pppUsername, mode: 'insensitive' },
                 },
-                select: { agentId: true, technicianId: true },
+                select: { technicianId: true },
             });
-            if (cust?.agentId) allowedUserIds.add(cust.agentId);
             if (cust?.technicianId) allowedUserIds.add(cust.technicianId);
         }
 
@@ -270,7 +269,7 @@ export async function GET(request) {
         if (isScopedStaff) {
             const myCustomers = await db.customer.findMany({
                 where: {
-                    OR: [{ agentId: user.id }, { technicianId: user.id }]
+                    OR: [{ technicianId: user.id }]
                 },
                 select: { username: true }
             });

@@ -25,8 +25,6 @@ export async function GET(request) {
             whereClause = { ownerId: currentUser.id };
         } else if (role === 'technician') {
             whereClause = { technicianId: currentUser.id, ownerId: currentUser.ownerId };
-        } else if ([ 'technician'].includes(role)) {
-            whereClause = { agentId: currentUser.id, ownerId: currentUser.ownerId };
         } else {
             // viewer or unauthorized
             whereClause = { ownerId: ownerId || 'impossible_id' };
@@ -66,7 +64,7 @@ export async function GET(request) {
         if (role !== 'superadmin') {
             baseWhere.ownerId = ownerId;
             if (role !== 'admin') {
-                // Admins match all by ownerId, agents need exactly their subset of usernames
+                // Admins match all by ownerId, teknisi need exactly their subset of usernames
                 const rawUsernames = customersList.map(c => c.username);
                 baseWhere.username = { in: rawUsernames };
             }

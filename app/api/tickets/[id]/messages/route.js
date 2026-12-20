@@ -109,7 +109,7 @@ export async function POST(request, { params }) {
         } else if (user.role === 'technician') {
             senderType = 'technician';
             // Only allow assigned technician or admin/superadmin to chat (or unassigned if customer belongs to them)
-            if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.technicianId === user.id || ticket.customer?.agentId === user.id))) {
+            if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.technicianId === user.id))) {
                 return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
         }
@@ -166,7 +166,7 @@ export async function POST(request, { params }) {
                 });
             }
         } 
-        // 2. If staff (technician/agent) sends a message -> notify customer
+        // 2. If staff (teknisi) sends a message -> notify customer
         else if (senderType === 'technician') {
             await sendNotification({
                 type: 'ticket_reply',

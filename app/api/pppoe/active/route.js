@@ -61,7 +61,7 @@ export async function GET(request) {
             if (user.role === 'admin' || user.role === 'manager') {
                 filterWhere = { ownerId: targetOwnerId };
             } else if (isLimitedStaff(user)) {
-                filterWhere = { ownerId: user.ownerId, OR: [{ technicianId: user.id }, { agentId: user.id }] };
+                filterWhere = { ownerId: user.ownerId, OR: [{ technicianId: user.id }] };
             } else {
                 filterWhere = { ownerId: 'impossible_id' };
             }

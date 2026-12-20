@@ -99,7 +99,7 @@ export async function GET(request) {
                         name: originalName,
                         customerId: String(maxId),
                         password: defaultPasswordHash,
-                        agentId: null,
+                        technicianId: null,
                         ownerId,
                     });
                 } else if (!existing.customerId) {

@@ -83,7 +83,7 @@ export async function POST(request) {
             where: {
                 ...staffOwnerCondition,
                 OR: [
-                    { agentNumber: { equals: cleanStaffCode, mode: 'insensitive' } },
+                    { staffNumber: { equals: cleanStaffCode, mode: 'insensitive' } },
                     { username: { equals: cleanStaffCode, mode: 'insensitive' } },
                     { id: cleanStaffCode }
                 ]
@@ -135,7 +135,6 @@ export async function POST(request) {
                     address: address.trim(),
                     coordinates: coordinates ? coordinates.trim() : customer.coordinates,
                     comment: comment !== undefined ? comment.trim() : customer.comment,
-                    agentId: staffUser.id,
                     technicianId: staffUser.id,
                     password: passwordHash,
                     activationCode: null,
@@ -161,7 +160,7 @@ export async function POST(request) {
                 message: 'Password baru berhasil disimpan. Silakan login dengan ID Pelanggan dan password baru Anda.'
             });
         }
-        // Combined 1 staff for both Sales (agentId) and Technician (technicianId)
+        // Satu petugas: teknisi
         const resolvedStaffId = staffUser.id;
 
         const activationValues = {
@@ -173,9 +172,8 @@ export async function POST(request) {
             address: address.trim(),
             coordinates: coordinates ? coordinates.trim() : (customer.coordinates || ''),
             comment: comment !== undefined ? comment.trim() : (customer.comment || ''),
-            agentId: resolvedStaffId,
             technicianId: resolvedStaffId,
-            staffCode: staffUser.agentNumber || staffUser.username,
+            staffCode: staffUser.staffNumber || staffUser.username,
             customerPasswordHash: passwordHash
         };
 
@@ -189,7 +187,6 @@ export async function POST(request) {
                 address: address.trim(),
                 phone: phone.trim(),
                 identityNumber: identityNumber ? identityNumber.trim() : null,
-                agentId: resolvedStaffId,
                 technicianId: resolvedStaffId,
                 coordinates: coordinates ? coordinates.trim() : null,
                 comment: comment ? comment.trim() : null,
@@ -207,7 +204,7 @@ export async function POST(request) {
             try {
                 await sendNotification({
                     title: 'Konfirmasi Aktivasi Pelanggan',
-                    message: `Pelanggan ${name.trim()} (${customer.customerId}) telah melengkapi identitas dengan ID Teknisi [${staffUser.agentNumber || staffUser.username}] dan menunggu konfirmasi.`,
+                    message: `Pelanggan ${name.trim()} (${customer.customerId}) telah melengkapi identitas dengan ID Teknisi [${staffUser.staffNumber || staffUser.username}] dan menunggu konfirmasi.`,
                     type: 'alert',
                     ownerId: customer.ownerId,
                     extraData: { screen: 'PendingRegistrations', registration: String(customer.username) }, // ketuk -> langsung ke formulir persetujuan
@@ -220,7 +217,7 @@ export async function POST(request) {
 
         return NextResponse.json({
             success: true,
-            message: `Data identitas dan password baru berhasil dikirim ke Petugas ${staffUser.fullName || staffUser.username} (${staffUser.agentNumber || '-'}). Silakan tunggu konfirmasi.`
+            message: `Data identitas dan password baru berhasil dikirim ke Petugas ${staffUser.fullName || staffUser.username} (${staffUser.staffNumber || '-'}). Silakan tunggu konfirmasi.`
         });
     } catch (error) {
         console.error('[POST /api/auth/activate] Error:', error);

@@ -24,7 +24,7 @@ export default function SystemAdminPage() {
         fullName: '',
         phone: '',
         address: '',
-        agentNumber: '', // Auto-generated usually, but editable?
+        staffNumber: '', // Auto-generated usually, but editable?
         radiusPool: '', // New field for Radius IP Pool
     });
     const [error, setError] = useState('');
@@ -98,7 +98,7 @@ export default function SystemAdminPage() {
             address: user.address || '',
             phone: user.phone || '',
             address: user.address || '',
-            agentNumber: user.agentNumber || '',
+            staffNumber: user.staffNumber || '',
             radiusPool: user.radiusPool || '',
         });
         setEditMode(true);
@@ -141,7 +141,7 @@ export default function SystemAdminPage() {
             fullName: '',
             phone: '',
             address: '',
-            agentNumber: '',
+            staffNumber: '',
             radiusPool: '',
         });
         setEditMode(false);
@@ -216,7 +216,7 @@ export default function SystemAdminPage() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className="px-2 py-1 rounded text-xs font-bold bg-blue-50 text-blue-600 border border-blue-200">
-                                            {admin.agentNumber || 'N/A'}
+                                            {admin.staffNumber || 'N/A'}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
@@ -273,7 +273,7 @@ export default function SystemAdminPage() {
                                     </div>
                                 </div>
                                 <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-600 text-white shadow-sm">
-                                    {admin.agentNumber || 'N/A'}
+                                    {admin.staffNumber || 'N/A'}
                                 </span>
                             </div>
 
@@ -370,8 +370,8 @@ export default function SystemAdminPage() {
                                         <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Agent ID (Auto)</label>
                                         <input
                                             type="text"
-                                            value={formData.agentNumber}
-                                            onChange={(e) => setFormData({ ...formData, agentNumber: e.target.value })}
+                                            value={formData.staffNumber}
+                                            onChange={(e) => setFormData({ ...formData, staffNumber: e.target.value })}
                                             className="w-full border border-gray-300 dark:border-gray-600 rounded p-2 bg-gray-50 dark:bg-gray-800 text-gray-500"
                                             placeholder="Auto-generated"
                                             readOnly={!editMode} // Usually read-only on create

@@ -27,7 +27,6 @@ export async function GET(request) {
             where.OR = [
                 { technicianId: user.id },
                 { customer: { technicianId: user.id } },
-                { customer: { agentId: user.id } },
                 { AND: [{ technicianId: null }, user.ownerId ? { ownerId: user.ownerId } : {}] }
             ];
             if (user.ownerId) where.ownerId = user.ownerId;
@@ -53,7 +52,6 @@ export async function GET(request) {
                         customerId: true,
                         name: true,
                         phone: true,
-                        agentId: true,
                         technicianId: true
                     }
                 },
@@ -109,7 +107,7 @@ export async function POST(request) {
             customerId = body.customerId;
         }
 
-        // Fetch customer details to get their assigned agent, technician, and owner
+        // Fetch customer details to get their assigned technician and owner
         const customer = await db.customer.findUnique({
             where: { id: customerId },
             include: { owner: true }
@@ -123,10 +121,8 @@ export async function POST(request) {
 
         // Auto-routing logic based on Category
         let assignedStaffId = null;
-        if (category === 'teknis') {
-            assignedStaffId = customer.technicianId; // Assign to their technician
-        } else if (category === 'tagihan') {
-            assignedStaffId = customer.agentId; // Assign to their agent
+        if (category === 'teknis' || category === 'tagihan') {
+            assignedStaffId = customer.technicianId; // Teknisi pelanggan
         }
 
         // Generate sequential ticket ID: TKT-YYYYMMDD-XXXX

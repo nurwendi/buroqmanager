@@ -198,7 +198,6 @@ export async function GET(request) {
                 let allowedUsernames = new Set();
                 let filterWhere = {
                     OR: [
-                        { agentId: user.id },
                         { technicianId: user.id }
                     ]
                 };
@@ -328,7 +327,8 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        const { name, password, profile, service = "pppoe", routerIds, comment, coordinates, technicianId, agentId } = body;
+        const { name, password, profile, service = "pppoe", routerIds, comment, coordinates } = body;
+        const technicianId = body.technicianId || body.agentId;
 
         if (!name || !password) {
             return NextResponse.json({ error: "Nama dan password wajib diisi." }, { status: 400 });
@@ -360,7 +360,6 @@ export async function POST(request) {
                     name: body.customerName,
                     address: body.customerAddress,
                     phone: body.customerPhone,
-                    agentId: agentId || userId,
                     password: password,
                     profile: profile,
                     service: service,

@@ -127,7 +127,7 @@ export async function POST(request) {
                     ],
                     ...(payment.ownerId ? { ownerId: payment.ownerId } : {})
                 },
-                include: { agent: true, technician: true }
+                include: { technician: true }
             });
 
             if (customer) {
@@ -136,7 +136,7 @@ export async function POST(request) {
                 try {
                     const existingCommissions = await db.commission.count({ where: { paymentId: payment.id } });
                     if (existingCommissions === 0) {
-                        const commissionsToCreate = buildCommissions(payment.amount, customer.agent, customer.technician)
+                        const commissionsToCreate = buildCommissions(payment.amount, customer.technician)
                             .map(c => ({ ...c, paymentId: payment.id }));
                         if (commissionsToCreate.length > 0) {
                             await db.commission.createMany({ data: commissionsToCreate });

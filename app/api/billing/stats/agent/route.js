@@ -155,7 +155,7 @@ export async function GET(request) {
 
             const involvedAgents = await db.user.findMany({
                 where: { id: { in: Array.from(involvedAgentIds) } },
-                select: { id: true, agentRate: true, technicianRate: true, role: true }
+                select: { id: true, technicianRate: true, role: true }
             });
             const agentMap = involvedAgents.reduce((acc, a) => { acc[a.id] = a; return acc; }, {});
 
@@ -200,8 +200,8 @@ export async function GET(request) {
                             partnerStats[comm.userId] = {
                                 id: comm.userId,
                                 name: comm.username,
-                                role: agentDetails.role || 'staff',
-                                rate: agentDetails.agentRate || 0,
+                                role: agentDetails.role || 'technician',
+                                rate: agentDetails.technicianRate || 0,
                                 technicianRate: agentDetails.technicianRate || 0,
                                 paidCount: 0,
                                 unpaidCount: 0,

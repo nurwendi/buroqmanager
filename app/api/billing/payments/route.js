@@ -14,12 +14,11 @@ async function calculateCommissions(amount, username, ownerId = null) {
     const customer = await db.customer.findFirst({
         where: { username, ...(ownerId ? { ownerId } : {}) },
         include: {
-            agent: { select: COMMISSION_USER_SELECT },
             technician: { select: COMMISSION_USER_SELECT }
         }
     });
     if (!customer) return [];
-    return buildCommissions(amount, customer.agent, customer.technician);
+    return buildCommissions(amount, customer.technician);
 }
 
 export async function GET(request) {
@@ -64,7 +63,6 @@ export async function GET(request) {
                 where: {
                     ownerId,
                     OR: [
-                        { agentId: user.id },
                         { technicianId: user.id }
                     ]
                 },
@@ -126,7 +124,6 @@ export async function GET(request) {
                 name: true,
                 customerId: true,
                 phone: true,
-                agent: { select: { username: true, fullName: true } },
                 technician: { select: { username: true, fullName: true } }
             }
         })
@@ -138,7 +135,7 @@ export async function GET(request) {
     });
 
     const enrichedPayments = payments.map(p => {
-        const agentComm = p.commissions.find(c => c.role === 'agent');
+        const agentComm = p.commissions.find(c => c.role === 'technician');
         const techComm = p.commissions.find(c => c.role === 'technician');
         const customer = customerObjMap.get(p.username);
         return {
@@ -146,8 +143,8 @@ export async function GET(request) {
             customerName: customer?.name || p.username,
             customerId: customer?.customerId || '-',
             customerPhone: customer?.phone || '',
-            agentName: customer?.agent?.username || agentComm?.username || '-',
-            agentFullName: agentComm?.user?.fullName || customer?.agent?.fullName || agentComm?.username || '-',
+            agentName: customer?.technician?.username || agentComm?.username || '-',
+            agentFullName: agentComm?.user?.fullName || customer?.technician?.fullName || agentComm?.username || '-',
             technicianName: customer?.technician?.username || techComm?.username || '-'
         };
     });
@@ -188,7 +185,7 @@ export async function POST(request) {
 
         // Petugas lapangan HANYA boleh mencatat pembayaran untuk pelanggan yang ditugaskan kepadanya
         if (isFieldStaff) {
-            if (!customer || (customer.agentId !== user.id && customer.technicianId !== user.id)) {
+            if (!customer || (customer.technicianId !== user.id)) {
                 return NextResponse.json({
                     error: 'Anda hanya dapat mencatat pembayaran untuk pelanggan tugas Anda'
                 }, { status: 403 });
@@ -448,7 +445,6 @@ export async function PATCH(request) {
                         ...ownerFilter
                     },
                     include: {
-                        agent: { select: COMMISSION_USER_SELECT },
                         technician: { select: COMMISSION_USER_SELECT }
                     }
                 });
@@ -465,7 +461,7 @@ export async function PATCH(request) {
 
                     if (customer) {
                         allCommissionsToCreate.push(
-                            ...buildCommissions(payment.amount, customer.agent, customer.technician)
+                            ...buildCommissions(payment.amount, customer.technician)
                                 .map(c => ({ ...c, paymentId: payment.id }))
                         );
                     }

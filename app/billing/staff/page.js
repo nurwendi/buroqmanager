@@ -187,7 +187,7 @@ export default function StaffBillingPage() {
                         </h2>
                         <div className="mt-2 flex items-center justify-center gap-2">
                            <span className="px-3 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest border border-indigo-100 dark:border-indigo-800">
-                              {({ technician: 'Teknisi', staff: 'Teknisi', agent: 'Teknisi', editor: 'Editor' })[user.role] || user.role}
+                              {user.role === 'technician' ? 'Teknisi' : user.role}
                            </span>
                         </div>
                     </div>

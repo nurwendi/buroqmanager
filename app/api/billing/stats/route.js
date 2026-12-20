@@ -33,7 +33,7 @@ export async function GET(request) {
         
         // IMPORTANT: For admin role, Customer.ownerId = admin's own id (currentUser.id).
         // currentUser.ownerId points to the superadmin parent — NOT the admin themselves.
-        // For staff/agent roles, ownerId correctly points to their admin owner.
+        // Untuk teknisi, ownerId correctly points to their admin owner.
         const effectiveOwnerId = role === 'admin'
             ? currentUser.id
             : (currentUser.ownerId || currentUser.id);
@@ -44,9 +44,7 @@ export async function GET(request) {
         } else if (role === 'manager' && currentUser.ownerId) {
             customerWhere = { ownerId: currentUser.ownerId };
         } else if (role === 'technician') {
-            customerWhere = { ownerId: currentUser.ownerId, OR: [{ technicianId: currentUser.id }, { agentId: currentUser.id }] };
-        } else if ([ 'technician'].includes(role)) {
-            customerWhere = { agentId: currentUser.id, ownerId: currentUser.ownerId };
+            customerWhere = { ownerId: currentUser.ownerId, technicianId: currentUser.id };
         } else if (role === 'superadmin') {
             const activeConnection = config.connections?.find(c => c.id === effectiveConnectionId);
             if (activeConnection && activeConnection.ownerId) {
@@ -58,11 +56,11 @@ export async function GET(request) {
             customerWhere = { ownerId: effectiveOwnerId || 'impossible_id' };
         }
 
-        const isAgentRole = [ 'technician'].includes(role);
+        const isStaffRole = [ 'technician'].includes(role);
         let paymentWhere = {};
 
         if (role !== 'superadmin') {
-            if (isAgentRole) {
+            if (isStaffRole) {
                 const myCustomers = await db.customer.findMany({
                     where: customerWhere,
                     select: { username: true }
@@ -246,7 +244,7 @@ export async function GET(request) {
             grossRevenue,
             netRevenue,
             staffCommission,
-            myCommission,  // personal commission for current user (agent/staff view)
+            myCommission,  // personal commission for current user (tampilan teknisi)
             todaysRevenue,
             pendingCount,
             totalUnpaid,

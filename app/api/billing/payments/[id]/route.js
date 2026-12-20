@@ -49,9 +49,9 @@ export async function PUT(request, { params }) {
                     username: currentPayment.username,
                     ...(effectiveOwnerId ? { ownerId: effectiveOwnerId } : {})
                 },
-                select: { agentId: true, technicianId: true }
+                select: { technicianId: true }
             });
-            if (!assignedCustomer || (assignedCustomer.agentId !== user.id && assignedCustomer.technicianId !== user.id)) {
+            if (!assignedCustomer || (assignedCustomer.technicianId !== user.id)) {
                 return NextResponse.json({ error: 'Pelanggan ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
         }

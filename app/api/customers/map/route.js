@@ -29,7 +29,6 @@ export async function GET(request) {
             // No filter
         } else if (isLimitedStaff(user)) {
             where.OR = [
-                { agentId: user.id },
                 { technicianId: user.id }
             ];
             if (user.ownerId) {
@@ -59,12 +58,6 @@ export async function GET(request) {
                     profile: {
                         select: {
                             name: true
-                        }
-                    },
-                    agent: {
-                        select: {
-                            fullName: true,
-                            username: true
                         }
                     },
                     technician: {
@@ -209,7 +202,7 @@ export async function GET(request) {
                 ssid: acs?.ssid || '-',
                 temperature: acs?.temperature || '-',
                 ontModel: acs ? `${acs.manufacturer || ''} ${acs.model || ''}`.trim() : '-',
-                staffName: c.technician?.fullName || c.agent?.fullName || c.technician?.username || c.agent?.username || '-'
+                staffName: c.technician?.fullName || c.technician?.username || '-'
             });
         }
 

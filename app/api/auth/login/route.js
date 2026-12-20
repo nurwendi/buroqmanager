@@ -108,7 +108,7 @@ export async function POST(request) {
                     customer.phone === '-' ||
                     !customer.address ||
                     customer.address === '-' ||
-                    (!customer.agentId && !customer.technicianId);
+                    (!customer.technicianId);
 
                 const storedPass = customer.password ? customer.password.trim() : '';
 
@@ -167,7 +167,6 @@ export async function POST(request) {
                                         ownerId: customer.ownerId,
                                         OR: [
                                             { isTechnician: true },
-                                            { isAgent: true },
                                             { role: { in: [ 'technician', 'manager'] } }
                                         ]
                                     },
@@ -177,7 +176,6 @@ export async function POST(request) {
                             : {
                                 OR: [
                                     { isTechnician: true },
-                                    { isAgent: true },
                                     { role: { in: [ 'technician', 'manager'] } }
                                 ]
                             };
@@ -186,15 +184,14 @@ export async function POST(request) {
                             select: {
                                 id: true,
                                 fullName: true,
-                                agentNumber: true,
+                                staffNumber: true,
                                 role: true,
                                 isTechnician: true,
-                                isAgent: true
                             },
-                            orderBy: { agentNumber: 'asc' }
+                            orderBy: { staffNumber: 'asc' }
                         });
 
-                        const existingStaffId = customer.technicianId || customer.agentId || '';
+                        const existingStaffId = customer.technicianId || '';
                         const existingStaffObj = staffList.find(s => s.id === existingStaffId);
 
                         // Token aktivasi khusus hanya berlaku 15 menit & ditolak di luar /api/auth/activate
@@ -220,9 +217,10 @@ export async function POST(request) {
                                 coordinates: customer.coordinates || '',
                                 comment: customer.comment || '',
                                 staffId: existingStaffId,
-                                staffCode: existingStaffObj?.agentNumber || ''
+                                staffCode: existingStaffObj?.staffNumber || ''
                             },
-                            staffList
+                            // agentNumber: alias sementara untuk aplikasi Portal versi lama
+                            staffList: staffList.map(s => ({ ...s, agentNumber: s.staffNumber }))
                         });
                     }
 
@@ -253,7 +251,6 @@ export async function POST(request) {
                 id: user.id,
                 ownerId: user.ownerId,
                 fullName: user.fullName,
-                isAgent: !!user.isAgent,
                 isTechnician: !!user.isTechnician,
                 pppoeUsername: user.pppoeUsername || (user.role === 'customer' ? user.username : undefined)
             };

@@ -23,15 +23,15 @@ export async function GET(request) {
 
         const results = [];
 
-        // Pre-fetch owner agentNumbers in a single query
+        // Pre-fetch owner staffNumbers in a single query
         const ownerIds = [...new Set(connections.map(c => c.ownerId).filter(Boolean))];
         const owners = ownerIds.length > 0
             ? await db.user.findMany({
                 where: { id: { in: ownerIds } },
-                select: { id: true, agentNumber: true }
+                select: { id: true, staffNumber: true }
             })
             : [];
-        const agentNumberMap = new Map(owners.map(o => [o.id, o.agentNumber || '99']));
+        const staffNumberMap = new Map(owners.map(o => [o.id, o.staffNumber || '99']));
 
         for (const conn of connections) {
             if (!conn.ownerId) {
@@ -42,7 +42,7 @@ export async function GET(request) {
             try {
                 const client = await getMikrotikClient(conn.id);
                 const secrets = await client.write('/ppp/secret/print');
-                const cleanAgentNumber = agentNumberMap.get(conn.ownerId) || '99';
+                const cleanAgentNumber = staffNumberMap.get(conn.ownerId) || '99';
 
                 // Batch-fetch all existing customers for this owner
                 const existingCustomers = await db.customer.findMany({

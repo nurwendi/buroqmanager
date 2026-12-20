@@ -15,37 +15,37 @@ export async function GET(request) {
         }
 
         const currentUser = await getUserFromRequest(request);
-        const isAgent = isTechnicianRole(currentUser) || currentUser?.isAgent;
+        const isStaff = isTechnicianRole(currentUser);
         const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'superadmin';
 
-        if (!currentUser || (!isAgent && !isAdmin)) {
+        if (!currentUser || (!isStaff && !isAdmin)) {
             return NextResponse.json({ error: 'Sesi Anda berakhir. Silakan login kembali.' }, { status: 401 });
         }
 
         const ownerId = isAdmin ? (currentUser.role === 'admin' ? currentUser.id : null) : null;
-        const agentId = isAgent ? currentUser.id : null;
+        const staffId = isStaff ? currentUser.id : null;
 
         // 1. Fetch all payments for the period
         const where = { month, year };
         if (ownerId) where.ownerId = ownerId;
 
-        // If agent, fetch their customers first to build the OR filter
-        let agentCustomerMap = null;
-        if (agentId) {
-            const agentCustomers = await db.customer.findMany({
+        // Teknisi: fetch their customers first to build the OR filter
+        let staffCustomerMap = null;
+        if (staffId) {
+            const staffCustomers = await db.customer.findMany({
                 where: {
                     ...(ownerId ? { ownerId } : {}),
-                    agentId
+                    technicianId: staffId
                 },
-                select: { username: true, customerId: true, name: true, agentId: true }
+                select: { username: true, customerId: true, name: true, technicianId: true }
             });
-            agentCustomerMap = {};
-            for (const c of agentCustomers) {
-                agentCustomerMap[c.username] = c;
+            staffCustomerMap = {};
+            for (const c of staffCustomers) {
+                staffCustomerMap[c.username] = c;
             }
             where.OR = [
-                { commissions: { some: { userId: agentId } } },
-                { username: { in: agentCustomers.map(c => c.username) } }
+                { commissions: { some: { userId: staffId } } },
+                { username: { in: staffCustomers.map(c => c.username) } }
             ];
         }
 
@@ -66,15 +66,15 @@ export async function GET(request) {
         });
 
         // Fetch customer details only for usernames present in these payments
-        let customerMap = agentCustomerMap || {};
-        if (!agentCustomerMap && payments.length > 0) {
+        let customerMap = staffCustomerMap || {};
+        if (!staffCustomerMap && payments.length > 0) {
             const paymentUsernames = [...new Set(payments.map(p => p.username).filter(Boolean))];
             const customers = await db.customer.findMany({
                 where: {
                     ...(ownerId ? { ownerId } : {}),
                     username: { in: paymentUsernames }
                 },
-                select: { username: true, customerId: true, name: true, agentId: true }
+                select: { username: true, customerId: true, name: true, technicianId: true }
             });
             for (const c of customers) {
                 customerMap[c.username] = c;
@@ -108,7 +108,7 @@ export async function GET(request) {
                     // If viewing as agent, we only sum OUR commissions for the "Total Expenses" field?
                     // Actually, for an agent report, totalRevenue is the gross from their customers,
                     // and totalCommissions should be what THEY earned.
-                    if (agentId && c.userId !== agentId) continue;
+                    if (staffId && c.userId !== staffId) continue;
                     
                     const commAmount = Number(c.amount);
                     totalCommissions += commAmount;
@@ -135,22 +135,23 @@ export async function GET(request) {
             }
         }
 
-        const ownerName = isAgent ? (currentUser.fullName || currentUser.username) :
+        const ownerName = isStaff ? (currentUser.fullName || currentUser.username) :
             (payments.find(p => p.owner)?.owner?.fullName ||
              payments.find(p => p.owner)?.owner?.username ||
              (currentUser.role === 'admin' ? currentUser.fullName || currentUser.username : 'Global'));
 
         return NextResponse.json({
             ownerName,
-            isAgentView: !!isAgent,
+            isStaffView: !!isStaff,
+            isAgentView: !!isStaff, // alias sementara untuk aplikasi versi lama
             summary: {
                 totalRevenue,
                 totalUnpaid,
                 totalCommissions,
-                netIncome: isAgent ? totalCommissions : (totalRevenue - totalCommissions)
+                netIncome: isStaff ? totalCommissions : (totalRevenue - totalCommissions)
             },
             methodBreakdown,
-            staffBreakdown: isAgent ? [] : Object.values(staffBreakdown),
+            staffBreakdown: isStaff ? [] : Object.values(staffBreakdown),
             allPayments: payments.map(p => {
                 const customer = customerMap[p.username] || {};
                 return {
@@ -164,7 +165,7 @@ export async function GET(request) {
                     status: p.status,
                     date: p.date,
                     description: p.description,
-                    agentName: p.commissions.find(c => c.role === 'agent')?.user?.fullName || p.commissions.find(c => c.role === 'agent')?.username || '-'
+                    agentName: p.commissions.find(c => c.role === 'technician')?.user?.fullName || p.commissions.find(c => c.role === 'technician')?.username || '-'
                 };
             })
         });

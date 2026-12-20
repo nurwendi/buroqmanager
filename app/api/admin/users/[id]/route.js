@@ -17,17 +17,16 @@ export async function PUT(request, { params }) {
         }
 
         if (body.role === 'viewer') {
-            return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager, editor, atau teknisi.' }, { status: 400 });
+            return NextResponse.json({ error: 'Role viewer sudah tidak digunakan. Gunakan manager atau teknisi.' }, { status: 400 });
         }
 
-        // Sales & teknisi disatukan: role petugas selalu 'technician', merangkap agen & teknisi, satu tarif fee
+        // Petugas lapangan: role 'technician', satu tarif fee (technicianRate)
+        if (body.staffNumber === undefined && body.agentNumber !== undefined) body.staffNumber = body.agentNumber;
+        delete body.agentNumber; delete body.isAgent; delete body.agentRate;
         if (isTechnicianRole(body)) {
             body.role = 'technician';
-            body.isAgent = true;
             body.isTechnician = true;
-            const rate = Number(body.technicianRate || body.agentRate || 0);
-            body.agentRate = rate;
-            body.technicianRate = rate;
+            body.technicianRate = Number(body.technicianRate || 0);
         }
 
         if (currentUser.role !== 'superadmin' && currentUser.role !== 'admin') {
@@ -37,11 +36,9 @@ export async function PUT(request, { params }) {
             const privilegedFields = [
                 'role',
                 'ownerId',
-                'agentRate',
                 'technicianRate',
-                'isAgent',
                 'isTechnician',
-                'agentNumber',
+                'staffNumber',
                 'prefix',
                 'radiusPool'
             ];
@@ -63,30 +60,30 @@ export async function PUT(request, { params }) {
         if (
             ['manager', 'technician'].includes(effectiveRole) &&
             effectiveOwnerId &&
-            (!targetUser.agentNumber || !targetUser.agentNumber.trim()) &&
-            (!body.agentNumber || !body.agentNumber.trim())
+            (!targetUser.staffNumber || !targetUser.staffNumber.trim()) &&
+            (!body.staffNumber || !body.staffNumber.trim())
         ) {
             const db = (await import('@/lib/db')).default;
             const owner = await db.user.findUnique({
                 where: { id: effectiveOwnerId },
-                select: { agentNumber: true }
+                select: { staffNumber: true }
             });
-            const ownerPrefix = (owner?.agentNumber && owner.agentNumber.trim() !== '') ? owner.agentNumber : '01';
+            const ownerPrefix = (owner?.staffNumber && owner.staffNumber.trim() !== '') ? owner.staffNumber : '01';
             const existingStaff = await db.user.findMany({
                 where: {
                     ownerId: effectiveOwnerId,
-                    agentNumber: { startsWith: ownerPrefix }
+                    staffNumber: { startsWith: ownerPrefix }
                 },
-                select: { agentNumber: true }
+                select: { staffNumber: true }
             });
             let maxSeq = 0;
             for (const u of existingStaff) {
-                if (u.agentNumber && u.agentNumber.length > ownerPrefix.length) {
-                    const seq = parseInt(u.agentNumber.substring(ownerPrefix.length), 10);
+                if (u.staffNumber && u.staffNumber.length > ownerPrefix.length) {
+                    const seq = parseInt(u.staffNumber.substring(ownerPrefix.length), 10);
                     if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
                 }
             }
-            body.agentNumber = `${ownerPrefix}${String(maxSeq + 1).padStart(3, '0')}`;
+            body.staffNumber = `${ownerPrefix}${String(maxSeq + 1).padStart(3, '0')}`;
         }
 
         if (body.username && targetUser.username !== body.username) {

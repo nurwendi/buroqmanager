@@ -235,7 +235,7 @@ export async function GET(request) {
                 }
             } else if (isLimitedStaff(currentUser)) {
                 filterWhere = {
-                    OR: [{ agentId: currentUser.id }, { technicianId: currentUser.id }]
+                    OR: [{ technicianId: currentUser.id }]
                 };
                 if (currentUser.ownerId) {
                     filterWhere = { AND: [{ ownerId: currentUser.ownerId }, filterWhere] };

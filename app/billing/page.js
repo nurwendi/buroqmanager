@@ -382,8 +382,8 @@ export default function BillingPage() {
     const getAgentName = (username, payment = null) => {
         if (payment?.agentName && payment.agentName !== '-') return payment.agentName;
         const customer = customersData[username];
-        if (!customer || !customer.agentId) return '-';
-        const agent = systemUsers.find(u => u.id === customer.agentId);
+        if (!customer || !customer.technicianId) return "-";
+        const agent = systemUsers.find(u => u.id === customer.technicianId);
         return agent ? agent.username : '-';
     };
 

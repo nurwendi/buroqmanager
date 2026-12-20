@@ -38,7 +38,6 @@ export async function GET(request) {
         ownerId: true,
         language: true,
         avatar: true,
-        isAgent: true,
         isTechnician: true,
         owner: {
           select: {
@@ -77,7 +76,6 @@ export async function GET(request) {
     language: freshUser.language,
     avatar: freshUser.avatar,
     suffix: freshUser.suffix,
-    isAgent: freshUser.isAgent,
     isTechnician: freshUser.isTechnician,
     ...(originalExp ? { exp: originalExp } : {})
   });

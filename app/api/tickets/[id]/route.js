@@ -23,7 +23,6 @@ export async function GET(request, { params }) {
                         phone: true,
                         address: true,
                         email: true,
-                        agentId: true,
                         technicianId: true
                     }
                 },
@@ -59,7 +58,7 @@ export async function GET(request, { params }) {
             }
         }
 
-        if (user.role === 'technician' && ticket.technicianId !== user.id && ticket.technicianId !== null && ticket.customer?.technicianId !== user.id && ticket.customer?.agentId !== user.id) {
+        if (user.role === 'technician' && ticket.technicianId !== user.id && ticket.technicianId !== null && ticket.customer?.technicianId !== user.id) {
             return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 

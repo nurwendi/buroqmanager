@@ -18,7 +18,8 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        const { usernames, agentId, technicianId } = body;
+        const { usernames } = body;
+        const technicianId = body.technicianId !== undefined ? body.technicianId : body.agentId;
 
         if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
             return NextResponse.json({ error: 'Pilih minimal satu pelanggan.' }, { status: 400 });
@@ -29,7 +30,6 @@ export async function POST(request) {
         const ownerId = tenantOwnerId(user);
 
         const updateData = {};
-        if (agentId !== undefined) updateData.agentId = agentId || null;
         if (technicianId !== undefined) updateData.technicianId = technicianId || null;
 
         // 2. Find existing customers in a single query
@@ -61,7 +61,6 @@ export async function POST(request) {
                 username,
                 ownerId: ownerId,
                 customerId: newIds[idx] || `CUST-${Date.now()}-${idx}`,
-                agentId: agentId || null,
                 technicianId: technicianId || null,
                 name: username
             }));

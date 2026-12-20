@@ -13,8 +13,6 @@ model User {
   passwordHash           String
   role                   String                  @default("staff")
   isTechnician           Boolean                 @default(false)
-  isAgent                Boolean                 @default(false)
-  agentRate              Float                   @default(0)
   technicianRate         Float                   @default(0)
   prefix                 String                  @default("")
   fullName               String                  @default("")
@@ -22,7 +20,7 @@ model User {
   email                  String                  @default("")
   address                String                  @default("")
   avatar                 String                  @default("")
-  agentNumber            String                  @default("")
+  staffNumber            String                  @default("") @map("agentNumber")
   createdAt              DateTime                @default(now())
   ownerId                String?
   language               String                  @default("auto")
@@ -32,7 +30,6 @@ model User {
   autoIsolationDate      Int                     @default(20)
   isolationType          String                  @default("disable")
   commissions            Commission[]
-  customersAsAgent       Customer[]              @relation("AgentCustomers")
   customersOwned         Customer[]              @relation("CustomerOwner")
   customersAsTechnician  Customer[]              @relation("TechnicianCustomers")
   logs                   Log[]                   @relation("LogOwner")
@@ -74,7 +71,6 @@ model Customer {
   phone         String                  @default("")
   email         String                  @default("")
   identityNumber String?
-  agentId       String?
   technicianId  String?
   coordinates   String?
   comment       String?
@@ -88,7 +84,6 @@ model Customer {
   activationCode          String?
   activationCodeExpiresAt DateTime?
   activationCodePurpose   String?   // 'activation' (pelanggan baru, perlu approval) | 'reset' (lupa password, tanpa approval)
-  agent         User?                   @relation("AgentCustomers", fields: [agentId], references: [id])
   owner         User?                   @relation("CustomerOwner", fields: [ownerId], references: [id])
   profile       Profile?                @relation(fields: [profileId], references: [id])
   technician    User?                   @relation("TechnicianCustomers", fields: [technicianId], references: [id])
@@ -97,7 +92,6 @@ model Customer {
 
   @@unique([username, ownerId])
   @@index([ownerId])
-  @@index([agentId])
   @@index([technicianId])
   @@index([profileId])
   @@index([username])
@@ -176,7 +170,6 @@ model Registration {
   address        String?
   phone          String?
   identityNumber String?
-  agentId        String?
   password       String?
   profile        String?
   service        String?

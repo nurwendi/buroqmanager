@@ -43,9 +43,9 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Pelanggan tidak ditemukan atau tidak berada di bawah wewenang Anda' }, { status: 404 });
         }
 
-        // Additional tenant check for staff/agent/technician if restricted to assigned customers
-        if ([ 'technician'].includes(user.role) && !user.isTechnician && !user.isAgent) {
-            if (customer.agentId !== user.id && customer.technicianId !== user.id) {
+        // Teknisi hanya untuk pelanggan miliknya
+        if (user.role === 'technician' && !user.isTechnician) {
+            if (customer.technicianId !== user.id) {
                 return NextResponse.json({ error: 'Akses ditolak: Anda hanya dapat mereset pelanggan yang ditugaskan kepada Anda' }, { status: 403 });
             }
         }

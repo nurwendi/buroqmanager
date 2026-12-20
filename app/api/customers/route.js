@@ -30,7 +30,6 @@ export async function GET(request) {
             // Global view for superadmin
         } else if (isLimitedStaff(user)) {
             where.OR = [
-                { agentId: user.id },
                 { technicianId: user.id }
             ];
             where.ownerId = user.ownerId || 'unassigned_tenant';
@@ -67,7 +66,6 @@ export async function GET(request) {
                 avatar: true,
                 email: true,
                 identityNumber: true,
-                agentId: true,
                 technicianId: true,
                 ownerId: true,
                 profileId: true,
@@ -81,7 +79,6 @@ export async function GET(request) {
             };
         } else {
             queryOptions.include = {
-                agent: { select: { username: true, id: true } },
                 technician: { select: { username: true, id: true } }
             };
         }
@@ -190,8 +187,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Username wajib diisi.' }, { status: 400 });
         }
 
-        let agentId = body.agentId || null;
-        let technicianId = body.technicianId || null;
+        let technicianId = body.technicianId || body.agentId || null; // klien lama mengirim agentId
         let ownerId = body.ownerId || null;
 
         if (user.role === 'admin') {
@@ -205,7 +201,6 @@ export async function POST(request) {
             ownerId = user.ownerId;
         }
 
-        if (user.isAgent && !agentId) agentId = user.id;
         if (user.isTechnician && !technicianId) technicianId = user.id;
 
         let existing = null;
@@ -234,7 +229,7 @@ export async function POST(request) {
                     return NextResponse.json({ error: "Data ini bukan milik akun Anda." }, { status: 403 });
                 }
                 if (isFieldStaff(user)) {
-                    if (existingCustomer.agentId !== user.id && existingCustomer.technicianId !== user.id) {
+                    if (existingCustomer.technicianId !== user.id) {
                         return NextResponse.json({ error: "Pelanggan ini tidak ditugaskan kepada Anda" }, { status: 403 });
                     }
                 }
@@ -249,14 +244,6 @@ export async function POST(request) {
             if (profileObj) effectiveProfileId = profileObj.id;
         }
 
-        if (agentId) {
-            const agent = await db.user.findUnique({ where: { id: agentId } });
-            if (!agent || (ownerId && agent.id !== ownerId && agent.ownerId !== ownerId && user.role !== 'superadmin')) {
-                agentId = null;
-            } else if (!ownerId) {
-                ownerId = agent.role === 'admin' ? agent.id : (agent.ownerId || null);
-            }
-        }
         if (technicianId) {
             const tech = await db.user.findUnique({ where: { id: technicianId } });
             if (!tech || (ownerId && tech.id !== ownerId && tech.ownerId !== ownerId && user.role !== 'superadmin')) {
@@ -320,7 +307,6 @@ export async function POST(request) {
                     email: email,
                     customerId: finalCustomerId,
                     identityNumber: identityNumber !== undefined ? identityNumber : undefined,
-                    agentId: agentId,
                     technicianId: technicianId,
                     ownerId: ownerId,
                     coordinates: coordinates || undefined,
@@ -340,7 +326,6 @@ export async function POST(request) {
                     email: email || "",
                     customerId: finalCustomerId,
                     identityNumber: identityNumber || null,
-                    agentId: agentId,
                     technicianId: technicianId,
                     ownerId: ownerId,
                     coordinates: coordinates || undefined,

@@ -182,7 +182,6 @@ export async function GET(request) {
             ? {
                 ownerId,
                 OR: [
-                    { agentId: user.id },
                     { technicianId: user.id }
                 ]
             }

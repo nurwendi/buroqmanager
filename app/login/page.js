@@ -42,7 +42,7 @@ export default function LoginPage() {
     // Real-time lookup for the entered Staff ID (Sales / Teknisi)
     const matchedStaff = activationForm.staffCode.trim()
         ? staffList.find(s =>
-            (s.agentNumber && s.agentNumber.toLowerCase() === activationForm.staffCode.trim().toLowerCase()) ||
+            (s.staffNumber && s.staffNumber.toLowerCase() === activationForm.staffCode.trim().toLowerCase()) ||
             (s.username && s.username.toLowerCase() === activationForm.staffCode.trim().toLowerCase()) ||
             s.id === activationForm.staffCode.trim()
         )
@@ -88,7 +88,7 @@ export default function LoginPage() {
                     address: data.customer?.address || '',
                     coordinates: data.customer?.coordinates || '',
                     comment: data.customer?.comment || '',
-                    staffCode: data.customer?.staffCode || (list.length === 1 ? (list[0].agentNumber || list[0].username) : ''),
+                    staffCode: data.customer?.staffCode || (list.length === 1 ? (list[0].staffNumber || list[0].username) : ''),
                     newPassword: '',
                     confirmPassword: ''
                 });
@@ -455,7 +455,7 @@ export default function LoginPage() {
                                 ) : matchedStaff ? (
                                     <p className="text-xs text-emerald-400 font-medium mt-1.5 flex items-center gap-1.5">
                                         <CheckCircle size={13} className="shrink-0" />
-                                        <span>Teknisi Terverifikasi: <strong>{matchedStaff.fullName || matchedStaff.username}</strong> ({matchedStaff.agentNumber || matchedStaff.username})</span>
+                                        <span>Teknisi Terverifikasi: <strong>{matchedStaff.fullName || matchedStaff.username}</strong> ({matchedStaff.staffNumber || matchedStaff.username})</span>
                                     </p>
                                 ) : (
                                     <p className="text-xs text-red-400 font-medium mt-1.5 flex items-center gap-1.5">
