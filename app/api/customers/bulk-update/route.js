@@ -18,8 +18,7 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        const { usernames } = body;
-        const technicianId = body.technicianId !== undefined ? body.technicianId : body.agentId;
+        const { usernames, technicianId } = body;
 
         if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
             return NextResponse.json({ error: 'Pilih minimal satu pelanggan.' }, { status: 400 });

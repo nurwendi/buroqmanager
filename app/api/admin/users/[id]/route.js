@@ -21,8 +21,6 @@ export async function PUT(request, { params }) {
         }
 
         // Petugas lapangan: role 'technician', satu tarif fee (technicianRate)
-        if (body.staffNumber === undefined && body.agentNumber !== undefined) body.staffNumber = body.agentNumber;
-        delete body.agentNumber; delete body.isAgent; delete body.agentRate;
         if (isTechnicianRole(body)) {
             body.role = 'technician';
             body.isTechnician = true;

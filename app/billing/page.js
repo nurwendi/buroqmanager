@@ -105,7 +105,7 @@ export default function BillingPage() {
             const [paymentsRes, statsRes, agentStatsRes] = await Promise.all([
                 fetch(`/api/billing/payments?month=${selectedMonth}&year=${selectedYear}`),
                 fetch('/api/billing/stats'),
-                fetch(`/api/billing/stats/agent?month=${selectedMonth}&year=${selectedYear}`) // Fetch agent stats
+                fetch(`/api/billing/stats/staff?month=${selectedMonth}&year=${selectedYear}`) // Fetch agent stats
             ]);
 
             if (paymentsRes.ok) setPayments(await paymentsRes.json());

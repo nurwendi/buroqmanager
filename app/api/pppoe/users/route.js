@@ -327,8 +327,7 @@ export async function POST(request) {
         }
 
         const body = await request.json();
-        const { name, password, profile, service = "pppoe", routerIds, comment, coordinates } = body;
-        const technicianId = body.technicianId || body.agentId;
+        const { name, password, profile, service = "pppoe", routerIds, comment, coordinates, technicianId } = body;
 
         if (!name || !password) {
             return NextResponse.json({ error: "Nama dan password wajib diisi." }, { status: 400 });

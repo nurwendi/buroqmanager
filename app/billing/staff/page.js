@@ -60,7 +60,7 @@ export default function StaffBillingPage() {
     const fetchStats = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`/api/billing/stats/agent?month=${selectedMonth}&year=${selectedYear}`);
+            const res = await fetch(`/api/billing/stats/staff?month=${selectedMonth}&year=${selectedYear}`);
             if (res.ok) {
                 const data = await res.json();
                 setStats(data.stats);
@@ -74,7 +74,7 @@ export default function StaffBillingPage() {
 
     const fetchYearlyStats = async () => {
         try {
-            const res = await fetch(`/api/billing/stats/agent?type=yearly&year=${selectedYear}`);
+            const res = await fetch(`/api/billing/stats/staff?type=yearly&year=${selectedYear}`);
             if (res.ok) {
                 const data = await res.json();
                 setYearlyStats(data.yearlyStats);
@@ -445,7 +445,7 @@ export default function StaffBillingPage() {
                     </p>
                     <div className="flex gap-4">
                         <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm border border-white/10">
-                            <span className="block text-xs text-indigo-300 uppercase tracking-widest">{t('billing.agentRate')}</span>
+                            <span className="block text-xs text-indigo-300 uppercase tracking-widest">{t('billing.feeRate')}</span>
                             <span className="text-lg font-bold">Variable</span>
                         </div>
                         <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm border border-white/10">

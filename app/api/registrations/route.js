@@ -54,8 +54,8 @@ export async function POST(request) {
     try {
         const body = await request.json();
         const { username, action, updatedData, type, targetUsername, newValues, identityNumber } = body;
-        // Teknisi penanggung jawab (klien lama mengirim agentId)
-        const staffId = body.technicianId || body.agentId || newValues?.technicianId || newValues?.agentId || null;
+        // Teknisi penanggung jawab
+        const staffId = body.technicianId || newValues?.technicianId || null;
 
         // Auth check
         const user = await getUserFromRequest(request);

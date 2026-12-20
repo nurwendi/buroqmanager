@@ -219,8 +219,7 @@ export async function POST(request) {
                                 staffId: existingStaffId,
                                 staffCode: existingStaffObj?.staffNumber || ''
                             },
-                            // agentNumber: alias sementara untuk aplikasi Portal versi lama
-                            staffList: staffList.map(s => ({ ...s, agentNumber: s.staffNumber }))
+                            staffList
                         });
                     }
 

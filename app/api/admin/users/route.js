@@ -33,8 +33,7 @@ export async function GET(request) {
         const safeUsers = users.map(({ passwordHash, ...user }) => ({
             ...user,
             // Ensure owner is flattened or available for display
-            ownerName: user.owner?.username || null,
-            agentNumber: user.staffNumber // alias sementara untuk aplikasi versi lama
+            ownerName: user.owner?.username || null
         }));
         
         return NextResponse.json(safeUsers);
@@ -91,8 +90,6 @@ export async function POST(request) {
 
         const body = await request.json();
         // Petugas lapangan: role 'technician', satu tarif fee (technicianRate)
-        if (body.staffNumber === undefined && body.agentNumber !== undefined) body.staffNumber = body.agentNumber;
-        delete body.agentNumber; delete body.isAgent; delete body.agentRate;
         if (isTechnicianRole(body)) {
             body.role = 'technician';
             body.isTechnician = true;

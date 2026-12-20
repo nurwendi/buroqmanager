@@ -143,7 +143,6 @@ export async function GET(request) {
         return NextResponse.json({
             ownerName,
             isStaffView: !!isStaff,
-            isAgentView: !!isStaff, // alias sementara untuk aplikasi versi lama
             summary: {
                 totalRevenue,
                 totalUnpaid,

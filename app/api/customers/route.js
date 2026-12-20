@@ -187,7 +187,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Username wajib diisi.' }, { status: 400 });
         }
 
-        let technicianId = body.technicianId || body.agentId || null; // klien lama mengirim agentId
+        let technicianId = body.technicianId || null;
         let ownerId = body.ownerId || null;
 
         if (user.role === 'admin') {
