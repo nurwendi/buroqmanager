@@ -63,10 +63,6 @@ export async function GET(request, { params }) {
             return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
         }
 
-        if ((user.role === 'agent' || user.role === 'partner') && ticket.technicianId !== user.id && ticket.customer?.agentId !== user.id && ticket.customer?.technicianId !== user.id && !(ticket.category === 'tagihan' && ticket.technicianId === null)) {
-            return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
-        }
-
         return NextResponse.json(ticket);
     } catch (error) {
         console.error(`[GET /api/tickets/${id}] Error:`, error);
@@ -130,7 +126,7 @@ export async function PATCH(request, { params }) {
         }
 
         // If a technician wants to mark a ticket as in-progress or resolved
-        if (user.role === 'technician' || user.role === 'agent' || user.role === 'partner') {
+        if (user.role === 'technician') {
             if (ticket.technicianId !== user.id) {
                 return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }

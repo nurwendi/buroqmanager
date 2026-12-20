@@ -468,12 +468,8 @@ export default function UsersPage() {
                 setCurrentUserId(data.user.id);
                 setCurrentUser(data.user);
 
-                let isAgent = data.user.isAgent || [ 'technician'].includes(data.user.role);
-                let isTech = data.user.isTechnician || data.user.role === 'technician';
-                if (data.user.role === 'partner' && data.user.isAgent && data.user.isTechnician) {
-                    isAgent = true;
-                    isTech = true;
-                }
+                const isAgent = data.user.isAgent || data.user.role === 'technician';
+                const isTech = data.user.isTechnician || data.user.role === 'technician';
                 setFormData(prev => ({
                     ...prev,
                     agentId: isAgent ? data.user.id : prev.agentId,
@@ -1160,12 +1156,8 @@ export default function UsersPage() {
         setEditMode(false);
         setEditingUserId(null);
 
-        let isAgent = currentUser?.isAgent || isTechnicianRole(currentUser);
-        let isTech = currentUser?.isTechnician || currentUser?.role === 'technician';
-        if (currentUser?.role === 'partner' && currentUser?.isAgent && currentUser?.isTechnician) {
-            isAgent = true;
-            isTech = true;
-        }
+        const isAgent = currentUser?.isAgent || isTechnicianRole(currentUser);
+        const isTech = currentUser?.isTechnician || currentUser?.role === 'technician';
 
         setFormData({
             name: '',

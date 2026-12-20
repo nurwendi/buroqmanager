@@ -112,11 +112,6 @@ export async function POST(request, { params }) {
             if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.technicianId === user.id || ticket.customer?.agentId === user.id))) {
                 return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
             }
-        } else if (user.role === 'agent' || user.role === 'partner') {
-            senderType = 'technician'; // treat agent/partner as responder in logs/type for simplicity
-            if (ticket.technicianId !== user.id && !(ticket.technicianId === null && (ticket.customer?.agentId === user.id || ticket.customer?.technicianId === user.id))) {
-                return NextResponse.json({ error: 'Tiket ini tidak ditugaskan kepada Anda.' }, { status: 403 });
-            }
         }
 
         // Auto-assign and update status upon staff reply

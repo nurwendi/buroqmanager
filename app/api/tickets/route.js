@@ -31,15 +31,7 @@ export async function GET(request) {
                 { AND: [{ technicianId: null }, user.ownerId ? { ownerId: user.ownerId } : {}] }
             ];
             if (user.ownerId) where.ownerId = user.ownerId;
-        } else if (user.role === 'agent' || user.role === 'partner') {
-            where.OR = [
-                { technicianId: user.id },
-                { customer: { agentId: user.id } },
-                { customer: { technicianId: user.id } },
-                { AND: [{ category: 'tagihan' }, { technicianId: null }, user.ownerId ? { ownerId: user.ownerId } : {}] }
-            ];
-            if (user.ownerId) where.ownerId = user.ownerId;
-        } else if (user.role === 'admin' || user.role === 'staff' || user.role === 'manager' || user.role === 'editor') {
+        } else if (user.role === 'admin' || user.role === 'manager') {
             const ownerId = tenantOwnerId(user);
             if (ownerId) {
                 where.ownerId = ownerId;

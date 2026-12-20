@@ -249,7 +249,7 @@ export async function GET(request) {
                     filteredPaymentsCount: filteredPayments.length
                 }
             });
-        } else if (currentUser.role === 'staff' || currentUser.role === 'agent' || currentUser.role === 'technician' || currentUser.role === 'editor') {
+        } else if (currentUser.role === 'technician') {
             // Staff View
             const myStats = {
                 totalRevenue: 0,

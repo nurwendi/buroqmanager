@@ -338,10 +338,7 @@ export async function POST(request) {
         const userId = user.id || '';
         const prefix = user.prefix || '';
 
-        let finalUsername = name;
-        if (userRole === 'partner' && prefix) {
-            finalUsername = `${prefix}${name}`;
-        }
+        const finalUsername = name;
 
         if ([ 'technician'].includes(userRole)) {
             const existingReg = await db.registration.findFirst({

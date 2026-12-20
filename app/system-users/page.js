@@ -101,7 +101,7 @@ export default function SystemUsersPage() {
         setFormData({
             username: user.username || '',
             password: '',
-            role: (!user.role || ['viewer', 'staff', 'agent'].includes(user.role)) ? 'technician' : user.role,
+            role: (!user.role || user.role === 'viewer') ? 'technician' : user.role,
             isAgent: user.isAgent || false,
             isTechnician: user.isTechnician || false,
             agentRate: user.agentRate || 0,
@@ -172,8 +172,7 @@ export default function SystemUsersPage() {
         switch (role) {
             case 'admin': return 'bg-purple-100 text-purple-800';
             case 'manager': return 'bg-teal-100 text-teal-800';
-            case 'editor': return 'bg-blue-100 text-blue-800';
-            case 'staff': case 'agent': case 'technician': return 'bg-orange-100 text-orange-800';
+            case 'technician': return 'bg-orange-100 text-orange-800';
             default: return 'bg-gray-100 text-gray-800';
         }
     };
@@ -293,8 +292,7 @@ export default function SystemUsersPage() {
                                 <div className="flex gap-2 mb-3">
                                     <span className={`px-2 py-0.5 text-xs font-bold rounded-full uppercase tracking-wider ${getRoleBadgeColor(user.role).replace('text-', 'dark:text-').replace('bg-', 'dark:bg-Opacity-')} `}>
                                         {user.role === 'admin' ? t('systemUsers.adminOwner') :
-                                            user.role === 'manager' ? t('systemUsers.managerNoUsers') :
-                                                user.role === 'editor' ? t('systemUsers.editorCanEdit') :
+                                            user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                     isTechnicianRole(user) ? 'Teknisi' : user.role}
                                     </span>
                                 </div>
@@ -386,8 +384,7 @@ export default function SystemUsersPage() {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadgeColor(user.role)}`}>
                                                 {user.role === 'admin' ? t('systemUsers.adminOwner') :
-                                                    user.role === 'manager' ? t('systemUsers.managerNoUsers') :
-                                                        user.role === 'editor' ? t('systemUsers.editorCanEdit') :
+                                                    user.role === 'manager' ? t('systemUsers.managerNoUsers') :
                                                             isTechnicianRole(user) ? 'Teknisi' : user.role}
                                             </span>
                                         </td>
@@ -565,9 +562,7 @@ export default function SystemUsersPage() {
                                             ? t('systemUsers.superadminInfo')
                                             : formData.role === 'manager'
                                                 ? 'Manager: melihat semua data & laporan, tidak bisa menambah user.'
-                                                : formData.role === 'editor'
-                                                    ? 'Editor: bisa mengubah data pelanggan & tagihan.'
-                                                    : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat fee.'}
+                                                : 'Teknisi: menangani pelanggan miliknya — pemasangan, tiket, penagihan — dan mendapat fee.'}
                                     </p>
                                 </div>
 
