@@ -49,7 +49,7 @@ export async function POST(request, { params }) {
 
         return NextResponse.json({
             success: true,
-            message: 'Backup restored successfully'
+            message: 'Backup berhasil dipulihkan.'
         });
     } catch (error) {
         console.error('Failed to restore backup:', error);
@@ -71,7 +71,7 @@ export async function DELETE(request, { params }) {
 
         return NextResponse.json({
             success: true,
-            message: 'Backup deleted successfully'
+            message: 'Backup berhasil dihapus.'
         });
     } catch (error) {
         console.error('Failed to delete backup:', error);

@@ -51,9 +51,9 @@ export async function POST(request) {
 
                 globalThis._routerCache?.clear();
 
-                return NextResponse.json({ success: true, message: 'Connection restarted' });
+                return NextResponse.json({ success: true, message: 'Koneksi berhasil dimulai ulang.' });
             } else {
-                return NextResponse.json({ success: false, message: 'No active connection found' });
+                return NextResponse.json({ success: false, message: 'Tidak ada koneksi aktif.' });
             }
         }
 

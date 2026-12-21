@@ -47,7 +47,7 @@ export async function POST(request) {
       });
     }
 
-    return NextResponse.json({ success: true, message: "Push token updated successfully" });
+    return NextResponse.json({ success: true, message: "Token notifikasi diperbarui." });
   } catch (error) {
     console.error("Error updating push token:", error);
     return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi beberapa saat." }, { status: 500 });

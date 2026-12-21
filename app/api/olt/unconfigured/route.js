@@ -16,7 +16,7 @@ export async function POST(request) {
         const result = await executeOltCommands(oltKey, ['show pon onu uncfg']);
 
         if (!result.success) {
-            return NextResponse.json({ status: 'error', message: 'Failed to connect' }, { status: 400 });
+            return NextResponse.json({ status: 'error', message: 'Gagal terhubung.' }, { status: 400 });
         }
 
         const output = result.combinedOutput;

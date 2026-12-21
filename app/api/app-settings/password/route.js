@@ -66,7 +66,7 @@ export async function POST(request) {
                 data: { password: hashed }
             });
 
-            return NextResponse.json({ success: true, message: 'Password changed successfully' });
+            return NextResponse.json({ success: true, message: 'Password berhasil diubah.' });
         }
 
         // Find system user
@@ -104,7 +104,7 @@ export async function POST(request) {
             data: { passwordHash }
         });
 
-        return NextResponse.json({ success: true, message: 'Password changed successfully' });
+        return NextResponse.json({ success: true, message: 'Password berhasil diubah.' });
     } catch (error) {
         console.error('Password change error:', error);
         return NextResponse.json({ error: 'Gagal mengganti password.' }, { status: 500 });

@@ -120,7 +120,7 @@ export async function POST(request) {
             });
         }
 
-        return NextResponse.json({ message: 'Settings saved successfully' });
+        return NextResponse.json({ message: 'Pengaturan berhasil disimpan.' });
     } catch (error) {
         console.error('Save billing settings error:', error);
         return NextResponse.json({ error: 'Gagal menyimpan pengaturan.' }, { status: 500 });

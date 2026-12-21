@@ -39,6 +39,7 @@ export async function GET(request) {
         language: true,
         avatar: true,
         isTechnician: true,
+        staffNumber: true,
         owner: {
           select: {
             username: true

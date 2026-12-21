@@ -124,7 +124,7 @@ export async function POST(request) {
                     console.error('Failed to send registration notification:', notifError);
                 }
 
-                return NextResponse.json({ success: true, message: "Registration submitted for approval" });
+                return NextResponse.json({ success: true, message: "Pendaftaran dikirim dan menunggu persetujuan admin." });
 
             } else if (type === 'edit' || type === 'delete') {
                 if (!targetUsername) {
@@ -226,7 +226,7 @@ export async function POST(request) {
                 }
             }
 
-            return NextResponse.json({ success: true, message: "Request rejected" });
+            return NextResponse.json({ success: true, message: "Permintaan ditolak." });
         }
 
         if (action === 'approve') {

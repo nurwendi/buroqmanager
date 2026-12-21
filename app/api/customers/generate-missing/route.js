@@ -91,7 +91,7 @@ export async function POST(request) {
 
         return NextResponse.json({
             success: true,
-            message: `Successfully generated customer numbers for ${updatedCount} users.`,
+            message: `ID pelanggan dibuat untuk ${updatedCount} pelanggan.`,
             updatedCount
         });
 

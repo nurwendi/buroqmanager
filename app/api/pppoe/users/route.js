@@ -389,7 +389,7 @@ export async function POST(request) {
 
             return NextResponse.json({
                 success: true,
-                message: "Registration submitted for approval. Please wait for admin confirmation."
+                message: "Pendaftaran dikirim dan menunggu persetujuan admin."
             });
         }
 

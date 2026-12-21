@@ -965,7 +965,7 @@ export default function UsersPage() {
             if (res.ok) {
                 const data = await res.json();
 
-                if (data.message && data.message.includes('approval')) {
+                if (data.message && /approval|persetujuan/i.test(data.message)) {
                     notify(data.message);
                     handleCloseModal();
                     return; // Stop here for pending registrations

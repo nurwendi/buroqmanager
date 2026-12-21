@@ -45,7 +45,7 @@ export async function DELETE(request, { params }) {
         await client.write(['/ppp/active/remove', `=.id=${targetId}`]);
         globalThis._routerCache?.clear();
 
-        return NextResponse.json({ success: true, message: 'Connection disconnected' });
+        return NextResponse.json({ success: true, message: 'Koneksi berhasil diputus.' });
     } catch (error) {
         console.error('Error disconnecting user:', error);
         return serverError(error);

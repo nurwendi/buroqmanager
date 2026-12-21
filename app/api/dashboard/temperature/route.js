@@ -96,7 +96,7 @@ export async function GET(request) {
             current: null,
             sensorName: null,
             history: [],
-            message: 'Temperature sensor not available on this device'
+            message: 'Sensor suhu tidak tersedia di perangkat ini.'
         });
 
     } catch (error) {

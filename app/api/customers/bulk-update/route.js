@@ -75,7 +75,7 @@ export async function POST(request) {
 
         return NextResponse.json({
             success: true,
-            message: `Successfully updated ${usernames.length} users.`
+            message: `${usernames.length} pelanggan berhasil diperbarui.`
         });
 
     } catch (error) {

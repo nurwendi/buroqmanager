@@ -387,12 +387,12 @@ export async function DELETE(request) {
         const result = await db.payment.deleteMany({ where });
 
         if (result.count === 0) {
-            return NextResponse.json({ message: 'No payments found to delete' }, { status: 404 });
+            return NextResponse.json({ message: 'Tidak ada pembayaran yang dihapus.' }, { status: 404 });
         }
 
         return NextResponse.json({
             success: true,
-            message: `Successfully deleted ${result.count} payments`
+            message: `${result.count} pembayaran berhasil dihapus.`
         });
 
     } catch (error) {
@@ -520,7 +520,7 @@ export async function PATCH(request) {
         return NextResponse.json({
             success: true,
             updatedCount,
-            message: `Successfully processed ${updatedCount} payments`
+            message: `${updatedCount} pembayaran berhasil diproses.`
         });
 
     } catch (error) {

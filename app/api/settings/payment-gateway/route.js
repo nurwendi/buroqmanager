@@ -80,7 +80,7 @@ export async function POST(request) {
             },
         });
 
-        return NextResponse.json({ success: true, message: 'Payment gateway configuration saved.' });
+        return NextResponse.json({ success: true, message: 'Pengaturan payment gateway disimpan.' });
     } catch (error) {
         console.error("Error saving gateway config:", error);
         return NextResponse.json({ error: 'Terjadi kesalahan di server. Coba lagi beberapa saat.' }, { status: 500 });
