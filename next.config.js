@@ -14,6 +14,15 @@ const nextConfig = {
     images: {
         unoptimized: isMobileBuild,
     },
+    // Link APK tetap, nama file unduhan bervesi (app/api/apk/[app]/route.js)
+    async rewrites() {
+        return {
+            beforeFiles: [
+                { source: '/billing-app.apk', destination: '/api/apk/admin' },
+                { source: '/portal-app.apk', destination: '/api/apk/portal' },
+            ],
+        };
+    },
     async headers() {
         return [
             {

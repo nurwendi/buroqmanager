@@ -1,20 +1,13 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { readReleased, apkDownloadName } from '@/lib/app-release';
 
 export const dynamic = 'force-dynamic';
 
 // Versi terbaru ditulis otomatis oleh "buroq.bat" (menu Rilis) ke data/app-versions.json di server
 // saat APK diunggah, sehingga tidak perlu mengubah kode setiap rilis. Nilai di bawah hanya cadangan dan
 // harus sama dengan APK yang sudah ada di server (jangan lebih tinggi, agar tidak menawarkan APK lama).
-function readReleased() {
-    try {
-        const p = path.join(process.cwd(), 'data', 'app-versions.json');
-        return JSON.parse(fs.readFileSync(p, 'utf8'));
-    } catch {
-        return {};
-    }
-}
 
 /**
  * ============================================================================
@@ -56,7 +49,7 @@ export async function GET(request) {
             version: '1.3.6',
             versionCode: 30,
             downloadUrl: 'https://bbs.buroqnet.id/portal-app.apk',
-            fileName: 'portal-app.apk',
+            fileName: apkDownloadName('customer', released),
             notes: customerNotes,
             releaseNotes: customerNotes.join('. ') + '.',
             forceUpdate: false,
@@ -68,7 +61,7 @@ export async function GET(request) {
             version: '1.3.6',
             versionCode: 39,
             downloadUrl: 'https://bbs.buroqnet.id/billing-app.apk',
-            fileName: 'billing-app.apk',
+            fileName: apkDownloadName('admin', released),
             notes: adminNotes,
             releaseNotes: adminNotes.join('. ') + '.',
             forceUpdate: false,
