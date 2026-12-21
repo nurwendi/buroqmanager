@@ -220,8 +220,7 @@ export async function POST(request) {
                                 staffId: existingStaffId,
                                 staffCode: existingStaffObj?.staffNumber || ''
                             },
-                            // agentNumber: nama lama untuk aplikasi pelanggan yang belum diperbarui
-                            staffList: staffList.map(s => ({ ...s, agentNumber: s.staffNumber }))
+                            staffList
                         });
                     }
 
