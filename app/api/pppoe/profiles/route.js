@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getMikrotikClient, getSharedRouterCache, setSharedRouterCache, clearSharedRouterCache } from '@/lib/mikrotik';
 import { getUserFromRequest } from '@/lib/api-auth';
 import { getConfig, resolveAuthorizedRouterId } from '@/lib/config';
+import { profilePriceFromComment } from '@/lib/price';
 
 const PROFILE_CACHE_TTL_MS = 120000;
 const PROFILE_WRITE_ROLES = ['superadmin', 'admin', 'manager'];
@@ -51,12 +52,10 @@ export async function GET(request) {
         const profilesWithPrice = profiles
             .filter(p => !['default', 'default-encryption', 'default-encription'].includes(p.name))
             .map(p => {
-                let price = '';
-                if (p.comment && p.comment.includes('price:')) {
-                    const match = p.comment.match(/price:(\d+)/);
-                    if (match) price = match[1];
-                }
-                return { ...p, price };
+                // Harga = "price:" di komentar; format lama (angka saja) ikut ditampilkan sebagai cadangan
+                const n = profilePriceFromComment(p.comment);
+                const price = n ? String(n) : '';
+                return { ...p, price, priceFromLegacyComment: Boolean(n && !/price\s*:/i.test(p.comment || '')) };
             });
 
         setSharedRouterCache(cacheKey, {
