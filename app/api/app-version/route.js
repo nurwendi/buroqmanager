@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { readReleased, apkDownloadName } from '@/lib/app-release';
+import { maybeNotifyAppUpdate } from '@/lib/app-update-notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,7 @@ export async function GET(request) {
         'Balas chat langsung dari notifikasi, perbaikan kestabilan',
     ];
 
+    maybeNotifyAppUpdate(); // push 'update tersedia' sekali per rilis (tidak ditunggu)
     const released = readReleased();
     const apps = {
         customer: {
