@@ -75,3 +75,4 @@ public/*.apk
 .gemini/
 .cursor/
 .idea/
+.deployed
