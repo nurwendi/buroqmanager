@@ -3,7 +3,7 @@ import { verifyPassword } from '@/lib/auth';
 import { signToken, passwordFingerprint } from '@/lib/security';
 import { rlGet, rlSet, rlDelete } from '@/lib/rate-limit';
 import { normalizeUserRole } from '@/lib/roles';
-import { isValidActivationCode, isUnactivatedPassword, isLegacyDefaultPasswordAllowed, LEGACY_DEFAULT_PASSWORD } from '@/lib/activation-code';
+import { isValidActivationCode, isUnactivatedPassword, isLegacyDefaultPasswordAllowed, LEGACY_DEFAULT_PASSWORD, ACTIVATION_CODE_MAX_FAILS } from '@/lib/activation-code';
 
 
 function getClientIp(request) {
@@ -120,6 +120,20 @@ export async function POST(request) {
                     if (isValidActivationCode(customer, password)) {
                         authenticated = true;
                         isUsingDefaultPassword = true;
+                        await rlDelete(`actfail_${customer.id}`);
+                    } else if (customer.activationCode && password !== LEGACY_DEFAULT_PASSWORD) {
+                        // Kode 4 angka: setelah beberapa kali salah (dari IP mana pun), kode dihanguskan.
+                        // Pelanggan minta kode baru ke teknisi/admin (reset password).
+                        const key = `actfail_${customer.id}`;
+                        const fails = ((await rlGet(key))?.attempts || 0) + 1;
+                        await rlSet(key, { attempts: fails, resetTime: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+                        if (fails >= ACTIVATION_CODE_MAX_FAILS) {
+                            await db.customer.update({ where: { id: customer.id }, data: { activationCode: null, activationCodeExpiresAt: null } });
+                            await rlDelete(key);
+                        }
+                    }
+                    if (authenticated) {
+                        // sudah benar
                     } else if (password === LEGACY_DEFAULT_PASSWORD && isLegacyDefaultPasswordAllowed()) {
                         authenticated = true;
                         isUsingDefaultPassword = true;
