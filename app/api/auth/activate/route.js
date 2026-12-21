@@ -129,7 +129,7 @@ export async function POST(request) {
                 where: { id: customer.id },
                 data: {
                     name: name.trim(),
-                    email: cleanEmail || customer.email || null,
+                    email: cleanEmail || customer.email || "",
                     phone: phone.trim(),
                     identityNumber: identityNumber ? identityNumber.trim() : customer.identityNumber,
                     address: address.trim(),
