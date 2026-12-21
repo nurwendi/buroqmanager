@@ -183,6 +183,7 @@ export async function POST(request) {
                             where: staffWhere,
                             select: {
                                 id: true,
+                                username: true,
                                 fullName: true,
                                 staffNumber: true,
                                 role: true,
@@ -219,7 +220,8 @@ export async function POST(request) {
                                 staffId: existingStaffId,
                                 staffCode: existingStaffObj?.staffNumber || ''
                             },
-                            staffList
+                            // agentNumber: nama lama untuk aplikasi pelanggan yang belum diperbarui
+                            staffList: staffList.map(s => ({ ...s, agentNumber: s.staffNumber }))
                         });
                     }
 
