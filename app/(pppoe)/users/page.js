@@ -783,7 +783,7 @@ export default function UsersPage() {
         if (!formData.profile || formData.profile === '' || formData.profile === 'default') missingFields.push(t('users.profile'));
         if (!formData.customerName) missingFields.push(t('users.fullName'));
         if (!formData.customerAddress) missingFields.push(t('users.address'));
-        // Determine effective Unified Staff ID (Sales / Technician)
+        // Determine effective Unified Staff ID (Teknisi)
         const selectedStaffId = formData.technicianId || ([ 'technician'].includes(userRole) ? currentUserId : '');
         const effectiveStaffId = selectedStaffId;
         const effectiveTechnicianId = selectedStaffId;
@@ -2353,7 +2353,7 @@ export default function UsersPage() {
                                     </div>
                                 </div>
 
-                                {/* Unified Staff (Sales / Technician) Selection - Restricted to Admin/Manager */}
+                                {/* Unified Staff (Teknisi) Selection - Restricted to Admin/Manager */}
                                 {['superadmin', 'admin', 'manager'].includes(userRole) && (
                                     <div className="mt-4">
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

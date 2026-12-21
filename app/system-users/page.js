@@ -559,7 +559,7 @@ export default function SystemUsersPage() {
                                 <div className="mb-6 space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
                                     <h3 className="text-sm font-medium text-gray-900 dark:text-white">Penugasan & Fee Teknisi</h3>
 
-                                    {/* Unified Petugas (Sales / Teknisi) Checkbox */}
+                                    {/* Petugas (teknisi) Checkbox */}
                                     <div className="flex items-start gap-3">
                                         <div className="flex items-center h-5">
                                             <input

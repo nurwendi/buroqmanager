@@ -195,7 +195,7 @@ export async function POST(request) {
             }
         });
 
-        // Notify assigned Staff (Sales/Technician) and Admin/Owner
+        // Notify assigned teknisi and Admin/Owner
         const recipientIds = new Set();
         recipientIds.add(resolvedStaffId);
         if (customer.ownerId) recipientIds.add(customer.ownerId);

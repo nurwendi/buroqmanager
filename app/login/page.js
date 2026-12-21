@@ -39,7 +39,7 @@ export default function LoginPage() {
         confirmPassword: ''
     });
 
-    // Real-time lookup for the entered Staff ID (Sales / Teknisi)
+    // Real-time lookup for the entered ID petugas (teknisi)
     const matchedStaff = activationForm.staffCode.trim()
         ? staffList.find(s =>
             (s.staffNumber && s.staffNumber.toLowerCase() === activationForm.staffCode.trim().toLowerCase()) ||
