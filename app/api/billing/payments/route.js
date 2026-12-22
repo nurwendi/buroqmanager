@@ -96,7 +96,7 @@ export async function GET(request) {
             commissions: {
                 include: {
                     user: {
-                        select: { fullName: true }
+                        select: { fullName: true, phone: true }
                     }
                 }
             }
@@ -125,7 +125,7 @@ export async function GET(request) {
                 name: true,
                 customerId: true,
                 phone: true,
-                technician: { select: { username: true, fullName: true } }
+                technician: { select: { username: true, fullName: true, phone: true } }
             }
         })
         : [];
@@ -147,6 +147,8 @@ export async function GET(request) {
             verifyUrl: receiptVerifyUrl(p.id),
             agentName: customer?.technician?.username || agentComm?.username || '-',
             agentFullName: agentComm?.user?.fullName || customer?.technician?.fullName || agentComm?.username || '-',
+            // No HP petugas untuk struk (dari komisi teknisi, atau teknisi pelanggan)
+            agentPhone: (agentComm?.user?.fullName ? agentComm?.user?.phone : customer?.technician?.phone) || agentComm?.user?.phone || customer?.technician?.phone || '',
             technicianName: customer?.technician?.username || techComm?.username || '-'
         };
     });
