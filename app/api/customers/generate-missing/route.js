@@ -25,7 +25,7 @@ export async function POST(request) {
 
         let maxId = 10000;
         for (const c of customers) {
-            if (c.customerId) {
+            if (/^\d+$/.test(String(c.customerId || ''))) {
                 const numPart = parseInt(c.customerId);
                 if (!isNaN(numPart) && numPart > maxId) {
                     maxId = numPart;
@@ -48,7 +48,7 @@ export async function POST(request) {
 
             const existing = customerMap.get(username);
 
-            if (!existing || !existing.customerId) {
+            if (!existing || !/^\d+$/.test(String(existing.customerId || ''))) {
                 maxId++;
                 const newCustomerId = String(maxId);
 

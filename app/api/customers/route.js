@@ -257,7 +257,7 @@ export async function POST(request) {
         }
 
         let finalCustomerId = null;
-        if (existingCustomer && existingCustomer.customerId) {
+        if (existingCustomer && /^\d+$/.test(String(existingCustomer.customerId || ''))) {
             finalCustomerId = existingCustomer.customerId;
         } else {
             finalCustomerId = await generateCustomerId(ownerId);

@@ -79,7 +79,7 @@ export async function GET(request) {
             let maxId = 10000;
             for (const c of customers) {
                 customerMap.set(String(c.username || '').trim().toLowerCase(), c);
-                if (c.customerId) {
+                if (/^\d+$/.test(String(c.customerId || ''))) {
                     const numPart = parseInt(c.customerId, 10);
                     if (!isNaN(numPart) && numPart > maxId) {
                         maxId = numPart;
@@ -102,7 +102,8 @@ export async function GET(request) {
                         technicianId: null,
                         ownerId,
                     });
-                } else if (!existing.customerId) {
+                } else if (!/^\d+$/.test(String(existing.customerId || ''))) {
+                    // ID pelanggan wajib angka: kosong atau bukan angka (mis. terisi username) dibuatkan ulang
                     maxId++;
                     toUpdate.push({ id: existing.id, customerId: String(maxId) });
                 }
