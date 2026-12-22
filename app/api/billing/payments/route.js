@@ -5,6 +5,7 @@ import { buildCommissions, COMMISSION_USER_SELECT } from '@/lib/commission';
 import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { isOwner, tenantOwnerId } from '@/lib/permissions';
 import { afterPaymentCompleted } from '@/lib/payment-effects';
+import { receiptVerifyUrl } from '@/lib/receipt-verify';
 
 const ALLOWED_PAYMENT_READ_ROLES = ['superadmin', 'admin', 'manager', 'technician', 'customer'];
 const ALLOWED_PAYMENT_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'technician'];
@@ -143,6 +144,7 @@ export async function GET(request) {
             customerName: customer?.name || p.username,
             customerId: customer?.customerId || '-',
             customerPhone: customer?.phone || '',
+            verifyUrl: receiptVerifyUrl(p.id),
             agentName: customer?.technician?.username || agentComm?.username || '-',
             agentFullName: agentComm?.user?.fullName || customer?.technician?.fullName || agentComm?.username || '-',
             technicianName: customer?.technician?.username || techComm?.username || '-'

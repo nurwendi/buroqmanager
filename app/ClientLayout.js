@@ -19,7 +19,7 @@ export default function ClientLayout({ children }) {
     const pathname = usePathname();
     const isLoginPage = pathname === '/login';
     const isInvoicePage = pathname.startsWith('/invoice') && !pathname.startsWith('/invoice-settings');
-    const isIsolirPage = pathname.startsWith('/isolir');
+    const isIsolirPage = pathname.startsWith('/isolir') || pathname.startsWith('/v/'); // /v/ = verifikasi struk publik
     const isPublicPage = isLoginPage || isInvoicePage || isIsolirPage;
 
     useEffect(() => {

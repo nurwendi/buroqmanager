@@ -11,6 +11,7 @@ export async function proxy(request) {
         pathname.startsWith('/login') ||
         pathname.startsWith('/invoice') ||
         pathname.startsWith('/isolir') ||
+        pathname.startsWith('/v/') ||
         pathname.startsWith('/_next') ||
         pathname === '/manifest.json' ||
         pathname === '/billing-app.apk' ||
@@ -33,6 +34,7 @@ export async function proxy(request) {
         (pathname.startsWith('/api/webhooks/ppp-notify') && request.method === 'POST') ||
         pathname.startsWith('/api/cron') ||
         pathname.startsWith('/api/app-version') ||
+        (pathname.startsWith('/api/verify/') && request.method === 'GET') || // token struk ditandatangani
         (pathname.startsWith('/api/chat/image/') && request.method === 'GET') || // memverifikasi tanda tangan / sesi sendiri
         (pathname === '/api/client-errors' && request.method === 'POST')
     ) {
