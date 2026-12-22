@@ -39,7 +39,7 @@ export default function LoginPage() {
         confirmPassword: ''
     });
 
-    // Real-time lookup for the entered ID petugas (teknisi)
+    // Real-time lookup for the entered ID teknisi (teknisi)
     const matchedStaff = activationForm.staffCode.trim()
         ? staffList.find(s =>
             (s.staffNumber && s.staffNumber.toLowerCase() === activationForm.staffCode.trim().toLowerCase()) ||
@@ -300,7 +300,7 @@ export default function LoginPage() {
                             </div>
                             <h2 className="text-lg font-bold text-white">Lengkapi Identitas & Ganti Password</h2>
                             <p className="text-xs text-slate-400 mt-1">
-                                Demi keamanan akun <span className="text-blue-400 font-semibold">{activationForm.customerId}</span>, silakan lengkapi identitas Anda, masukkan ID Petugas, dan ganti password default.
+                                Demi keamanan akun <span className="text-blue-400 font-semibold">{activationForm.customerId}</span>, silakan lengkapi identitas Anda, masukkan ID Teknisi, dan ganti password default.
                             </p>
                         </div>
 
@@ -533,7 +533,7 @@ export default function LoginPage() {
                                         <span>Mengirim...</span>
                                     </>
                                 ) : (
-                                    <span>Simpan & Ajukan Konfirmasi Petugas</span>
+                                    <span>Simpan & Ajukan Konfirmasi Teknisi</span>
                                 )}
                             </button>
                         </div>

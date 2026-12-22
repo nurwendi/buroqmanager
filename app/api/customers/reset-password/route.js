@@ -105,7 +105,7 @@ export async function POST(request) {
         return NextResponse.json({
             success: true,
             message: resetToDefault
-                ? `Kode aktivasi untuk ${customer.name || customer.username}:\n\nID Pelanggan: ${customer.customerId}\nKode Aktivasi: ${activationCode}\n\nBerikan kepada pelanggan. Login di aplikasi pelanggan dengan ID Pelanggan + kode ini sebagai password, lalu buat password baru${wasActivated ? ' (langsung aktif tanpa approval)' : ' (perlu approval petugas)'}. Berlaku sampai ${expiryText}.`
+                ? `Kode aktivasi untuk ${customer.name || customer.username}:\n\nID Pelanggan: ${customer.customerId}\nKode Aktivasi: ${activationCode}\n\nBerikan kepada pelanggan. Login di aplikasi pelanggan dengan ID Pelanggan + kode ini sebagai password, lalu buat password baru${wasActivated ? ' (langsung aktif tanpa approval)' : ' (perlu approval teknisi)'}. Berlaku sampai ${expiryText}.`
                 : `Password akun pelanggan ${customer.name || customer.username} berhasil diganti`,
             customerId: customer.customerId,
             username: customer.username,

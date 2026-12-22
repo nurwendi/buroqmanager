@@ -62,7 +62,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Data pelanggan tidak ditemukan.' }, { status: 404 });
         }
 
-        // Kode reset (lupa password) yang masih berlaku: tidak perlu approval petugas
+        // Kode reset (lupa password) yang masih berlaku: tidak perlu approval teknisi
         const isPasswordReset =
             customer.activationCodePurpose === 'reset' &&
             !!customer.activationCode &&
@@ -118,7 +118,7 @@ export async function POST(request) {
         });
         if (existingPending) {
             return NextResponse.json({
-                error: 'Pengajuan aktivasi Anda sudah dikirim dan sedang menunggu konfirmasi Petugas.'
+                error: 'Pengajuan aktivasi Anda sudah dikirim dan sedang menunggu konfirmasi Teknisi.'
             }, { status: 400 });
         }
 
@@ -160,7 +160,7 @@ export async function POST(request) {
                 message: 'Password baru berhasil disimpan. Silakan login dengan ID Pelanggan dan password baru Anda.'
             });
         }
-        // Satu petugas: teknisi
+        // Satu teknisi: teknisi
         const resolvedStaffId = staffUser.id;
 
         const activationValues = {
@@ -217,7 +217,7 @@ export async function POST(request) {
 
         return NextResponse.json({
             success: true,
-            message: `Data identitas dan password baru berhasil dikirim ke Petugas ${staffUser.fullName || staffUser.username} (${staffUser.staffNumber || '-'}). Silakan tunggu konfirmasi.`
+            message: `Data identitas dan password baru berhasil dikirim ke Teknisi ${staffUser.fullName || staffUser.username} (${staffUser.staffNumber || '-'}). Silakan tunggu konfirmasi.`
         });
     } catch (error) {
         console.error('[POST /api/auth/activate] Error:', error);

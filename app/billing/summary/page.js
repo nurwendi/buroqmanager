@@ -97,7 +97,7 @@ function BillingSummaryContent() {
             if (res.ok && data.redirect_url) {
                 window.location.href = data.redirect_url;
             } else {
-                notify(data.error || 'Pembayaran online belum tersedia. Silakan hubungi petugas.');
+                notify(data.error || 'Pembayaran online belum tersedia. Silakan hubungi teknisi.');
             }
         } catch (e) {
             notify('Gagal memulai pembayaran.');

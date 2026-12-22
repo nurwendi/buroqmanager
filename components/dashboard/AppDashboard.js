@@ -405,14 +405,25 @@ export default function AppDashboard() {
         <>
           {role === "admin" && <GettingStarted stats={s} />}
 
-          {/* Pengingat: petugas tanpa nomor HP (nomor dicetak di struk) */}
+          {/* Teknisi: nomor HP sendiri belum diisi (dicetak di struk) */}
+          {isTech && me && !String(me.phone || "").trim() && (
+            <div className="flex items-start gap-3 rounded-[20px] border border-warning-500/45 bg-warning-500/[0.07] p-4">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning-500/20 text-sm font-bold text-warning-600 dark:text-warning-400">!</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground">Nomor HP Anda belum diisi</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">Nomor HP teknisi dicetak di struk pembayaran. Minta admin melengkapinya di halaman pengguna.</span>
+              </span>
+            </div>
+          )}
+
+          {/* Pengingat: teknisi tanpa nomor HP (nomor dicetak di struk) */}
           {s.staffWithoutPhone?.length > 0 && (
             <Link href="/system-users" className="flex items-start gap-3 rounded-[20px] border border-warning-500/45 bg-warning-500/[0.07] p-4 transition-colors hover:border-warning-500/70">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning-500/20 text-sm font-bold text-warning-600 dark:text-warning-400">!</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-foreground">{s.staffWithoutPhone.length} petugas belum mengisi nomor HP</span>
+                <span className="block text-sm font-semibold text-foreground">{s.staffWithoutPhone.length} teknisi belum mengisi nomor HP</span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                  Nomor HP petugas dicetak di struk pembayaran. Lengkapi: {s.staffWithoutPhone.slice(0, 4).map((u) => u.fullName || u.username).join(", ")}{s.staffWithoutPhone.length > 4 ? ` dan ${s.staffWithoutPhone.length - 4} lainnya` : ""}
+                  Nomor HP teknisi dicetak di struk pembayaran. Lengkapi: {s.staffWithoutPhone.slice(0, 4).map((u) => u.fullName || u.username).join(", ")}{s.staffWithoutPhone.length > 4 ? ` dan ${s.staffWithoutPhone.length - 4} lainnya` : ""}
                 </span>
               </span>
               <span className={`shrink-0 text-[13px] ${gold}`}>Lengkapi ›</span>
@@ -503,7 +514,7 @@ export default function AppDashboard() {
                       <th className="px-2 py-2 font-medium">Invoice</th>
                       <th className="px-2 py-2 font-medium">Periode</th>
                       <th className="px-2 py-2 font-medium">Metode</th>
-                      <th className="px-2 py-2 font-medium">Petugas</th>
+                      <th className="px-2 py-2 font-medium">Teknisi</th>
                       <th className="px-2 py-2 text-right font-medium">Jumlah</th>
                     </tr>
                   </thead>

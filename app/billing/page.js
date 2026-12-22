@@ -635,7 +635,7 @@ ${when.time ? `Waktu       : ${when.time}\n` : ''}${periodLines}
 JUMLAH      : ${formatCurrency(total)}
 --------------------------------
 ${statusBlock}
-${petugas ? `--------------------------------\nPetugas     : ${petugas}\n` : ''}================================
+${petugas ? `--------------------------------\nTeknisi     : ${petugas}\n` : ''}================================
 Terima Kasih
 \`\`\`
 `;

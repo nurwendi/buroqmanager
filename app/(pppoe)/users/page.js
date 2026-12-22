@@ -1339,7 +1339,7 @@ export default function UsersPage() {
                                                 <div className="font-medium text-gray-700 dark:text-gray-200 truncate">{reg.address || reg.registrationData?.service || '-'}</div>
                                             </div>
                                             <div>
-                                                <div className="text-gray-400 mb-0.5">Petugas</div>
+                                                <div className="text-gray-400 mb-0.5">Teknisi</div>
                                                 <div className="font-medium text-gray-700 dark:text-gray-200">{agent ? `${agent.staffNumber ? `[${agent.staffNumber}] ` : ''}${agent.fullName || agent.username}` : '-'}</div>
                                             </div>
                                             <div>
@@ -1368,7 +1368,7 @@ export default function UsersPage() {
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('users.username')}</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.type')}</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('users.fullName')}</th>
-                                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Petugas</th>
+                                    <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Teknisi</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('users.phone')} / {t('users.profile')}</th>
                                     <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">{t('common.status')}</th>
                                     {(['superadmin', 'admin', 'manager', 'technician'].includes(userRole) || currentUser?.isTechnician) && (
@@ -1499,7 +1499,7 @@ export default function UsersPage() {
                             <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider z-10">{t('pppoe.offline')}</p>
                         </button>
 
-                        {/* Unassigned (Tanpa Petugas) */}
+                        {/* Unassigned (Tanpa Teknisi) */}
                         <button
                             onClick={() => setFilterStatus('unassigned')}
                             className={`p-4 flex flex-col items-center justify-center text-center transition-all duration-200 relative overflow-hidden group
@@ -1520,7 +1520,7 @@ export default function UsersPage() {
                             )}
 
                             <p className={`text-xl md:text-2xl font-bold transition-colors z-10 ${filterStatus === 'unassigned' ? 'text-amber-700 dark:text-amber-200' : 'text-amber-600 dark:text-amber-400'}`}>{unassignedUsersCount}</p>
-                            <p className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wider z-10">Tanpa Petugas</p>
+                            <p className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wider z-10">Tanpa Teknisi</p>
                         </button>
                     </div>
                 </div>
