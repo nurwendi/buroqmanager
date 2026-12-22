@@ -170,7 +170,18 @@ export async function GET(request) {
             }))
         ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10);
 
+        // Petugas (dan admin sendiri) yang belum mengisi nomor HP: nomor ini dicetak di struk pembayaran
+        let staffWithoutPhone = [];
+        if (role === 'admin') {
+            staffWithoutPhone = await db.user.findMany({
+                where: { OR: [{ id: currentUser.id }, { ownerId: currentUser.id }], phone: '' },
+                select: { id: true, username: true, fullName: true, role: true },
+                orderBy: { username: 'asc' },
+            }).catch(() => []);
+        }
+
         return NextResponse.json({
+            staffWithoutPhone,
             totalCustomers,
             activeCustomers,
             pppoeActive,

@@ -285,6 +285,7 @@ export default function AppDashboard() {
       pppoeActive: active,
       pppoeOffline: dash.pppoeOffline ?? Math.max(0, total - active),
       isolatedCount: dash.isolatedCount || 0,
+      staffWithoutPhone: Array.isArray(admin.staffWithoutPhone) ? admin.staffWithoutPhone : [],
       grossRevenue: bill.grossRevenue ?? 0,
       netRevenue: bill.netRevenue ?? 0,
       commission: role === "admin" || role === "manager" ? (bill.staffCommission ?? 0) : (bill.myCommission ?? bill.staffCommission ?? 0),
@@ -403,6 +404,20 @@ export default function AppDashboard() {
       ) : (
         <>
           {role === "admin" && <GettingStarted stats={s} />}
+
+          {/* Pengingat: petugas tanpa nomor HP (nomor dicetak di struk) */}
+          {s.staffWithoutPhone?.length > 0 && (
+            <Link href="/system-users" className="flex items-start gap-3 rounded-[20px] border border-warning-500/45 bg-warning-500/[0.07] p-4 transition-colors hover:border-warning-500/70">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning-500/20 text-sm font-bold text-warning-600 dark:text-warning-400">!</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground">{s.staffWithoutPhone.length} petugas belum mengisi nomor HP</span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                  Nomor HP petugas dicetak di struk pembayaran. Lengkapi: {s.staffWithoutPhone.slice(0, 4).map((u) => u.fullName || u.username).join(", ")}{s.staffWithoutPhone.length > 4 ? ` dan ${s.staffWithoutPhone.length - 4} lainnya` : ""}
+                </span>
+              </span>
+              <span className={`shrink-0 text-[13px] ${gold}`}>Lengkapi ›</span>
+            </Link>
+          )}
 
           {/* 1. Status pelanggan + keuangan (urutan sama dengan aplikasi) */}
           <section className="grid gap-4 lg:grid-cols-2">
