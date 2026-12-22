@@ -374,6 +374,7 @@ export async function GET(request) {
             pppoeActive: myActiveCount,
             pppoeOffline: pppoeOffline,
             pppoeTotal: pppoeStatus.total,
+            isolatedCount: pppoeStatus.isolated || 0,
             registeredCustomers,
             cpuLoad,
             memoryUsed,

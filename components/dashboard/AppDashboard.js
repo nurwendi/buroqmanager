@@ -284,6 +284,7 @@ export default function AppDashboard() {
       totalCustomers: total,
       pppoeActive: active,
       pppoeOffline: dash.pppoeOffline ?? Math.max(0, total - active),
+      isolatedCount: dash.isolatedCount || 0,
       grossRevenue: bill.grossRevenue ?? 0,
       netRevenue: bill.netRevenue ?? 0,
       commission: role === "admin" || role === "manager" ? (bill.staffCommission ?? 0) : (bill.myCommission ?? bill.staffCommission ?? 0),
@@ -421,7 +422,7 @@ export default function AppDashboard() {
           </section>
 
           {/* 2. Perlu ditindaklanjuti: tagihan belum dibayar + persetujuan */}
-          <section className="grid gap-4 sm:grid-cols-2">
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(() => {
               const all = (s.grossRevenue || 0) + (s.totalUnpaid || 0);
               const pct = all > 0 ? Math.round(((s.grossRevenue || 0) / all) * 100) : 0;
@@ -438,6 +439,11 @@ export default function AppDashboard() {
               <div className="flex items-center gap-2"><span className="flex-1 text-[13px] font-semibold text-foreground">Persetujuan</span>{s.pendingRegistrationsCount > 0 && <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-danger-500 px-1.5 text-xs font-bold text-white">{s.pendingRegistrationsCount > 99 ? "99+" : s.pendingRegistrationsCount}</span>}</div>
               <div className={`mt-2 text-[28px] font-semibold tabular-nums ${s.pendingRegistrationsCount > 0 ? "text-danger-500" : "text-foreground"}`}>{s.pendingRegistrationsCount || 0}</div>
               <div className="mt-1.5 text-xs text-muted-foreground">{s.pendingRegistrationsCount > 0 ? "pendaftaran & perubahan menunggu persetujuan" : "tidak ada yang menunggu"}</div>
+            </Link>
+            <Link href="/isolir" className="block rounded-[20px] border border-brand-500/25 bg-card/90 p-5 transition-colors hover:border-brand-500/50 sm:col-span-2 lg:col-span-1">
+              <div className="flex items-center justify-between"><span className="text-[13px] font-semibold text-foreground">Terisolir</span><span className={`text-[13px] ${gold}`}>Lihat ›</span></div>
+              <div className={`mt-2 text-[28px] font-semibold tabular-nums ${s.isolatedCount > 0 ? "text-danger-500" : "text-foreground"}`}>{s.isolatedCount || 0}</div>
+              <div className="mt-1.5 text-xs text-muted-foreground">{s.isolatedCount > 0 ? "pelanggan diblokir karena tunggakan" : "tidak ada pelanggan terisolir"}</div>
             </Link>
           </section>
 
