@@ -668,19 +668,32 @@
 
 /* Latar abstrak (gelombang emas + bentuk geometris); gambar dari Pengaturan tetap bisa menimpa */
 .app-space-bg {
-  /* Latar batik tipis (parang + kawung + mega mendung) dengan cahaya emas lembut di pojok kanan atas */
+  /* Latar motif struk digital (router, mega mendung, sirkuit, wayang) di tepi layar; tengah tetap polos.
+     Desktop: router kiri atas, wayang kiri bawah (di sebelah rail), kolom gelombang & awan di kanan. */
   background-color: var(--background);
   background-image:
-    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-400) 16%, transparent), transparent 65%),
-    url('/bg/batik-light.svg');
-  background-size: auto, 240px 240px;
-  background-repeat: no-repeat, repeat;
+    url('/bg/motif-tl-light.svg'),
+    url('/bg/motif-bl-light.svg'),
+    url('/bg/motif-r-light.svg'),
+    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-400) 14%, transparent), transparent 65%);
+  background-position: 88px 0, 88px 100%, 100% 50%, 0 0;
+  background-size: min(26vw, 360px) auto, min(30vw, 400px) auto, auto 100vh, auto;
+  background-repeat: no-repeat;
   background-attachment: fixed;
 }
 .dark .app-space-bg {
   background-image:
-    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-500) 14%, transparent), transparent 65%),
-    url('/bg/batik-dark.svg');
+    url('/bg/motif-tl-dark.svg'),
+    url('/bg/motif-bl-dark.svg'),
+    url('/bg/motif-r-dark.svg'),
+    radial-gradient(900px 520px at 100% -10%, color-mix(in oklch, var(--brand-500) 12%, transparent), transparent 65%);
+}
+/* HP & tablet kecil: rail pindah ke bawah, motif diperkecil agar tidak mengganggu konten */
+@media (max-width: 767px) {
+  .app-space-bg {
+    background-position: 0 56px, 0 calc(100% - 64px), 100% 100%, 0 0;
+    background-size: 44vw auto, 52vw auto, auto 62vh, auto;
+  }
 }
 
 @layer base {
