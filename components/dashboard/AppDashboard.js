@@ -3,8 +3,7 @@
 /**
  * Dashboard web yang SAMA dengan dashboard aplikasi Android (admin, teknisi, superadmin).
  * Urutan & isi kartu mengikuti billing-app/src/screens/Dashboard/*DashboardView.tsx:
- * bar atas -> pil pintasan -> panduan -> daftar pelanggan baru -> status pelanggan (donat)
- * -> keuangan bulan ini (+ menunggu) -> status router -> 5 invoice terbaru -> pengaturan & keluar.
+ * Status pelanggan (bar) + keuangan -> tagihan belum dibayar + persetujuan -> grafik & router -> pembayaran terbaru.
  * Superadmin: status server -> status pelanggan -> ringkasan -> menu utama -> pengaturan & keluar.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -218,6 +217,46 @@ function GoldLineChart({ data }) {
   );
 }
 
+
+// --- Kartu selaras dashboard aplikasi ---
+const rpShort = (n) => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1e9) return `Rp ${(v / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M`;
+  if (Math.abs(v) >= 1e6) return `Rp ${(v / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+  return fmtRp(v);
+};
+
+function StatusCard({ total, online, offline, href, onlineHref, offlineHref }) {
+  const sum = Math.max(online + offline, 0);
+  const pct = sum > 0 ? Math.round((online / sum) * 100) : 0;
+  return (
+    <section className="rounded-[20px] border border-brand-500/40 bg-card/90 p-5">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-base font-semibold text-foreground">Status pelanggan</h2>
+        <Link href={href} className={`text-[13px] ${gold}`}>Detail ›</Link>
+      </div>
+      <div className="mt-2.5 flex items-baseline gap-2"><span className="text-[32px] font-semibold tabular-nums text-foreground">{total}</span><span className="text-[13px] text-muted-foreground">pelanggan terdaftar</span></div>
+      <div role="img" aria-label={`${online} online, ${offline} offline`} className={`mt-3 flex h-3.5 overflow-hidden rounded-full ${offline > 0 ? "bg-danger-400" : "bg-foreground/10"}`}>
+        {online > 0 && <div className="bg-success-400" style={{ width: `${sum > 0 ? (online / sum) * 100 : 0}%` }} />}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-6 text-[13px]">
+        <Link href={onlineHref} className="flex items-center gap-2 hover:underline"><span className="h-2.5 w-2.5 rounded-full bg-success-400" /><span className="text-muted-foreground">Online</span><b className="text-[15px] tabular-nums text-foreground">{online}</b></Link>
+        <Link href={offlineHref} className="flex items-center gap-2 hover:underline"><span className="h-2.5 w-2.5 rounded-full bg-danger-400" /><span className="text-muted-foreground">Offline</span><b className="text-[15px] tabular-nums text-foreground">{offline}</b></Link>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">{sum > 0 ? `${pct}% pelanggan sedang online` : "Belum ada data koneksi"}</p>
+    </section>
+  );
+}
+
+function MoneyCell({ label, value, tone }) {
+  return (
+    <div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div title={fmtRp(value)} className={`mt-1 cursor-help text-xl font-semibold tabular-nums ${tone || "text-foreground"}`}>{rpShort(value)}</div>
+    </div>
+  );
+}
+
 export default function AppDashboard() {
   const { resolvedLanguage } = useLanguage();
   const router = useRouter();
@@ -259,6 +298,18 @@ export default function AppDashboard() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // Tekan "/" untuk langsung mencari pelanggan
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const el = document.getElementById("dash-search");
+      if (el) { e.preventDefault(); el.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   useLiveEvent("status", () => { if (typeof document === "undefined" || !document.hidden) load(); });
 
   const logout = async () => {
@@ -288,7 +339,7 @@ export default function AppDashboard() {
       {/* Kepala halaman */}
       <header className="flex flex-wrap items-center gap-3.5">
         <div className="min-w-[240px] flex-1">
-          <p className={`text-xs font-semibold tracking-[0.24em] ${gold}`}>{roleLabel}</p>
+          <p className={`text-xs font-semibold tracking-[0.24em] ${gold}`}>{roleLabel}{isTech && me.staffNumber ? ` · ID ${me.staffNumber}` : ""}</p>
           <h1 className="mt-1.5 text-[28px] font-semibold leading-tight text-foreground">Dashboard</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             Halo, {name} · {new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}
@@ -300,8 +351,14 @@ export default function AppDashboard() {
         <form role="search" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get("q"); router.push(`${isSuper ? "/superadmin/users" : "/users"}${q ? `?q=${encodeURIComponent(q)}` : ""}`); }}
           className="flex h-11 w-full items-center gap-2 rounded-xl border border-brand-500/25 bg-card/60 px-3.5 text-[13px] text-muted-foreground sm:w-[300px]">
           <Search size={16} aria-hidden="true" />
-          <input name="q" type="search" aria-label="Cari pelanggan" placeholder="Nama, ID, nomor HP…" className="flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+          <input id="dash-search" name="q" type="search" aria-label="Cari pelanggan" placeholder="Cari nama, ID, nomor HP…" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+          <kbd title="Tekan / untuk mencari" className={`hidden rounded-md border border-brand-500/40 px-1.5 text-[11px] font-semibold sm:inline ${gold}`}>/</kbd>
         </form>
+        {!isSuper && (
+          <Link href={isTech ? "/billing/staff" : "/billing?pay=1"} className={`inline-flex h-11 items-center gap-2 rounded-xl border border-brand-500/45 px-4 text-sm font-semibold ${gold}`}>
+            <Wallet size={17} aria-hidden="true" /> Catat pembayaran
+          </Link>
+        )}
         {!isSuper && (
           <Link href="/users?add=1" className="inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold text-black" style={{ background: "linear-gradient(135deg,var(--brand-300),var(--brand-600))" }}>
             + Pelanggan baru
@@ -321,10 +378,7 @@ export default function AppDashboard() {
                 <p className="text-xs text-muted-foreground">Terpakai: {gb(s.serverMemoryUsed)} / {gb(s.serverMemoryTotal)}</p>
               </div>
             </section>
-            <section className={`${card} p-5`}>
-              <SectionTitle title="Status Pelanggan" href="/superadmin/users" linkLabel="Detail" />
-              <Donut online={s.pppoeActive} offline={s.pppoeOffline} total={s.totalCustomers} labels={donutLabels} />
-            </section>
+            <StatusCard total={s.totalCustomers} online={s.pppoeActive} offline={s.pppoeOffline} href="/superadmin/users" onlineHref="/active" offlineHref="/superadmin/users" />
             <div className="flex gap-3">
               <StatCard href="/superadmin/users" title="Total Admin" value={s.adminCount ?? 0} subtitle="Akun admin" icon={ShieldCheck} tone="bg-brand-500/15 text-brand-700 dark:text-brand-300" />
               <StatCard href="/superadmin/users" title="Semua Pelanggan" value={s.totalCustomers} subtitle="Seluruh admin" icon={Users} tone="bg-success-500/15 text-success-700 dark:text-success-400" />
@@ -349,17 +403,42 @@ export default function AppDashboard() {
         <>
           {role === "admin" && <GettingStarted stats={s} />}
 
-          {/* Angka utama */}
-          <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <Kpi href="/active" label="Pelanggan online" value={<>{s.pppoeActive}<span className="text-[15px] font-normal text-muted-foreground"> / {s.totalCustomers}</span></>}
-              sub={`${memPct(s.pppoeActive, s.totalCustomers)}% terhubung · ${s.pppoeOffline} offline`} subTone="text-success-600 dark:text-success-400">
-              <div className="mt-3 h-1 rounded-full bg-foreground/10"><div className="h-full rounded-full bg-brand-500" style={{ width: `${memPct(s.pppoeActive, s.totalCustomers)}%` }} /></div>
-            </Kpi>
-            <Kpi href={isTech ? "/billing/staff" : "/reports/financial"} label="Pendapatan bulan ini" value={fmtRp(s.grossRevenue)} tone="text-brand-600 dark:text-brand-300"
-              sub={`Bersih ${fmtRp(s.netRevenue)} · ${isTech ? "fee saya" : "fee teknisi"} ${fmtRp(s.commission)}`} />
-            <Kpi href="/billing" warn label="Tunggakan" value={fmtRp(s.totalUnpaid)} tone="text-warning-600 dark:text-warning-400" sub="Belum dibayar bulan ini" />
-            <Kpi href="/users" label="Perlu ditangani" value={(s.pendingRegistrationsCount || 0) + (s.pendingPaymentsCount || 0)}
-              sub={`${s.pendingRegistrationsCount || 0} pendaftaran · ${s.pendingPaymentsCount || 0} pembayaran`} />
+          {/* 1. Status pelanggan + keuangan (urutan sama dengan aplikasi) */}
+          <section className="grid gap-4 lg:grid-cols-2">
+            <StatusCard total={s.totalCustomers} online={s.pppoeActive} offline={s.pppoeOffline} href="/users" onlineHref="/users?status=online" offlineHref="/users?status=offline" />
+            <section className={`${card} p-5`}>
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-base font-semibold text-foreground">Keuangan bulan ini</h2>
+                <Link href={isTech ? "/billing/staff" : "/reports/financial"} className={`text-[13px] ${gold}`}>Laporan ›</Link>
+              </div>
+              <div className="mt-3.5 grid grid-cols-3 gap-3">
+                <MoneyCell label="Pendapatan" value={s.grossRevenue} tone="text-brand-600 dark:text-brand-300" />
+                <MoneyCell label={isTech ? "Fee saya" : "Fee teknisi"} value={s.commission} />
+                <MoneyCell label="Laba bersih" value={s.netRevenue} tone="text-success-600 dark:text-success-400" />
+              </div>
+              <p className="mt-3.5 text-xs text-muted-foreground">Arahkan kursor ke angka untuk nilai lengkap</p>
+            </section>
+          </section>
+
+          {/* 2. Perlu ditindaklanjuti: tagihan belum dibayar + persetujuan */}
+          <section className="grid gap-4 sm:grid-cols-2">
+            {(() => {
+              const all = (s.grossRevenue || 0) + (s.totalUnpaid || 0);
+              const pct = all > 0 ? Math.round(((s.grossRevenue || 0) / all) * 100) : 0;
+              return (
+                <Link href={isTech ? "/billing/staff" : "/billing"} className="block rounded-[20px] border border-warning-500/45 bg-warning-500/[0.07] p-5 transition-colors hover:border-warning-500/70">
+                  <div className="flex items-center justify-between"><span className="text-[13px] font-semibold text-warning-700 dark:text-warning-400">Tagihan belum dibayar</span><span className={`text-[13px] ${gold}`}>Lihat ›</span></div>
+                  <div title={fmtRp(s.totalUnpaid)} className="mt-2 text-[28px] font-semibold tabular-nums text-warning-600 dark:text-warning-400">{rpShort(s.totalUnpaid)}</div>
+                  <div className="mt-1.5 flex justify-between text-xs"><span className="text-muted-foreground">{s.pendingPaymentsCount ? `${s.pendingPaymentsCount} tagihan` : " "}</span>{all > 0 && <span className={`font-semibold ${gold}`}>{pct}% terkumpul</span>}</div>
+                  {all > 0 && <div className="mt-2 h-1.5 rounded-full bg-foreground/10"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>}
+                </Link>
+              );
+            })()}
+            <Link href="/users" className={`block rounded-[20px] border p-5 transition-colors ${s.pendingRegistrationsCount > 0 ? "border-danger-500/50 hover:border-danger-500/80" : "border-brand-500/25 hover:border-brand-500/50"} bg-card/90`}>
+              <div className="flex items-center gap-2"><span className="flex-1 text-[13px] font-semibold text-foreground">Persetujuan</span>{s.pendingRegistrationsCount > 0 && <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-danger-500 px-1.5 text-xs font-bold text-white">{s.pendingRegistrationsCount > 99 ? "99+" : s.pendingRegistrationsCount}</span>}</div>
+              <div className={`mt-2 text-[28px] font-semibold tabular-nums ${s.pendingRegistrationsCount > 0 ? "text-danger-500" : "text-foreground"}`}>{s.pendingRegistrationsCount || 0}</div>
+              <div className="mt-1.5 text-xs text-muted-foreground">{s.pendingRegistrationsCount > 0 ? "pendaftaran & perubahan menunggu persetujuan" : "tidak ada yang menunggu"}</div>
+            </Link>
           </section>
 
           {/* Grafik + router */}
@@ -401,8 +480,9 @@ export default function AppDashboard() {
                     <tr className="text-left text-xs text-muted-foreground">
                       <th className="px-2 py-2 font-medium">Pelanggan</th>
                       <th className="px-2 py-2 font-medium">Invoice</th>
-                      <th className="px-2 py-2 font-medium">Tanggal</th>
+                      <th className="px-2 py-2 font-medium">Periode</th>
                       <th className="px-2 py-2 font-medium">Metode</th>
+                      <th className="px-2 py-2 font-medium">Petugas</th>
                       <th className="px-2 py-2 text-right font-medium">Jumlah</th>
                     </tr>
                   </thead>
@@ -411,8 +491,9 @@ export default function AppDashboard() {
                       <tr key={it.id} className="border-t border-foreground/[0.06]">
                         <td className="px-2 py-3 text-foreground">{it.customerName || "-"}</td>
                         <td className="px-2 py-3 text-muted-foreground">{it.invoiceNumber || "-"}</td>
-                        <td className="px-2 py-3 text-foreground">{it.date ? new Date(it.date).toLocaleDateString(resolvedLanguage === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-"}</td>
-                        <td className="px-2 py-3 text-foreground">{String(it.method || "cash").toUpperCase()}</td>
+                        <td className="px-2 py-3 text-foreground">{it.month !== undefined && it.year ? new Date(it.year, it.month, 1).toLocaleDateString(resolvedLanguage === "en" ? "en-US" : "id-ID", { month: "short", year: "numeric" }) : (it.date ? new Date(it.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-")}</td>
+                        <td className="px-2 py-3 text-foreground">{String(it.method || "cash").toLowerCase() === "cash" ? "Tunai" : String(it.method).toLowerCase() === "transfer" ? "Transfer" : String(it.method || "-")}</td>
+                        <td className="px-2 py-3 text-foreground">{it.staffName || "-"}</td>
                         <td className={`px-2 py-3 text-right font-semibold tabular-nums ${gold}`}>{fmtRp(it.amount)}</td>
                       </tr>
                     ))}

@@ -181,7 +181,10 @@ export async function GET(request) {
                     amount: true,
                     date: true,
                     method: true,
-                    notes: true
+                    notes: true,
+                    month: true,
+                    year: true,
+                    commissions: { select: { user: { select: { fullName: true, username: true } } }, take: 1 }
                 }
             }),
             db.customer.count({ where: customerWhere }),
@@ -233,7 +236,10 @@ export async function GET(request) {
             amount: Number(p.amount),
             date: p.date,
             method: p.method || 'cash',
-            notes: p.notes || ''
+            notes: p.notes || '',
+            month: p.month,
+            year: p.year,
+            staffName: p.commissions?.[0]?.user?.fullName || p.commissions?.[0]?.user?.username || ''
         }));
 
         const activeCustomers = 0; // Handled client-side via live Mikrotik query or ignored

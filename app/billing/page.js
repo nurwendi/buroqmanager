@@ -23,6 +23,8 @@ export default function BillingPage() {
     const [agentStats, setAgentStats] = useState(null); // New state for agent stats
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+    // /billing?pay=1 (tombol Catat pembayaran di dashboard) -> langsung buka formulir
+    useEffect(() => { if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pay') === '1') setShowModal(true); }, []);
     const [showInvoiceModal, setShowInvoiceModal] = useState(false);
     const [selectedInvoice, setSelectedInvoice] = useState(null);
 
